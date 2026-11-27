@@ -180,7 +180,7 @@ body{margin:0;background:var(--bg)}
       <h1>VIVI Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd176</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd178</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -440,6 +440,10 @@ body{margin:0;background:var(--bg)}
       <details style="margin-top:8px"><summary class="note" id="pb-sum"></summary><div class="tbl" style="margin-top:6px"><table><thead><tr><th>Бүлэг</th><th>Харилцагч</th><th>Данс</th><th>Ангилал</th><th>Салбар</th></tr></thead><tbody id="pb-list"></tbody></table></div></details>
     </div>
     <div class="card" id="perf-card" hidden><div class="row" style="justify-content:space-between"><h2 style="margin:0">⚡ Ачаалалт (хурд)</h2><button class="btn" id="perf-refresh">Шинэчлэх</button></div><div id="perf-body" class="note" style="margin-top:8px"></div></div>
+    <div class="card" id="pf-card" hidden><h2 style="margin:0 0 6px">⏱ Хурдны шинжилгээ</h2>
+      <p class="note" style="margin:0 0 8px">Асаагаад (апп дахин ачаална) цэс бүрийг нэг нэгээр нээнэ — утсан дээр ч болно. Цэс бүр сангаас хэдэн бичлэг, хэдэн KB уншиж, хэдэн секунд зарцуулсныг, таб нээх, дэлгэц зурах, «POS-оос татах» зэрэг хүнд үйлдлийн хугацааг бүртгэнэ. «⚠ өснө» мөрүүд бүх түүхийг уншдаг — хугацаа өнгөрөх тусам удааширна. Дууссаны дараа CSV татаж, унтраана уу.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="pf-on"></button><button class="btn primary" id="pf-show">Үр дүн харах</button><button class="btn" id="pf-csv">⬇ CSV татах</button><button class="btn" id="pf-clr">Цэвэрлэх</button><span class="note" id="pf-msg"></span></div>
+      <div id="pf-body" style="margin-top:10px"></div></div>
     <div class="card" id="aud-card" hidden>
       <h2>Нөөц хуулбар ба устгасан бичлэг</h2>
       <p class="note" style="margin:0 0 8px">Шөнө бүр (03:00-оос хойш) бүх өгөгдлийг <b>kontrolavivi@gmail.com</b>-ийн Google Drive-д «VIVI backup / огноо» хавтсанд хадгална — сүүлийн 30 хоног ба сар бүрийн 1-ний хуулбар үлдэнэ. Хэн нэгэн бичлэг устгавал доор харагдана, «↩ Сэргээх»-ээр буцаана.</p>
@@ -1111,7 +1115,56 @@ body{margin:0;background:var(--bg)}
 </div>
 
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// upd177: the Excel library (880 KB) no longer blocks the start — it loads in the background once the app is up.
+// An import or export started before it arrives waits for it and then runs (file pickers, drag & drop, Excel buttons).
+window.VIVI_XLSX = (() => {
+  const SRC = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; let p = null;
+  const load = () => window.XLSX ? Promise.resolve(window.XLSX) : p || (p = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = SRC; sc.async = true;
+    sc.onload = () => window.XLSX ? res(window.XLSX) : (p = null, rej(new Error('xlsx')));
+    sc.onerror = () => { p = null; sc.remove(); rej(new Error('xlsx')); };
+    document.head.appendChild(sc); }));
+  const kick = () => { load().catch(() => {}); };
+  const idle = f => window.requestIdleCallback ? requestIdleCallback(f, {timeout: 2500}) : setTimeout(f, 1200);
+  addEventListener('load', () => setTimeout(() => idle(kick), 600));
+  ['pointerdown', 'keydown', 'dragenter'].forEach(ev => addEventListener(ev, kick, {capture: true, once: true, passive: true}));
+  const XL_SEL = '[data-wh-list],[data-wh-listall],[data-wh-rcvx],[data-wh-smart],[data-wd-purchase],[data-pm-ndsh],#hr-att-x,#pay-ndsh-sel';
+  const isXl = el => el.matches(XL_SEL) || /xls|excel|-exp/i.test((el.id || '') + ' ' + (el.title || '') + ' ' + (el.textContent || '').slice(0, 80));
+  const busy = (el, on) => { try{ el.style.cursor = on ? 'progress' : ''; document.body.style.cursor = on ? 'progress' : ''; }catch(e){} };
+  addEventListener('click', e => {
+    if (window.XLSX) return; const el = e.target && e.target.closest && e.target.closest('button,[role="button"]'); if (!el || !isXl(el)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); busy(el, true);
+    load().catch(() => {}).then(() => { busy(el, false); el.click(); });
+  }, true);
+  addEventListener('change', e => {
+    const el = e.target; if (window.XLSX || !el || el.type !== 'file' || !el.files || !el.files.length) return;
+    e.stopImmediatePropagation(); busy(el, true);
+    load().catch(() => {}).then(() => { busy(el, false); el.dispatchEvent(new Event('change', {bubbles: true})); });
+  }, true);
+  return {load};
+})();
+</script>
+<script>
+// ===== upd178: ⏱ Хурдны шинжилгээ (POS самбарын адил) — зөвхөн асаасан үед (localStorage vivi_perf=1) цэс бүрээр
+//   сангаас уншсан бичлэг, KB, хугацаа, таб нээх хугацаа, дэлгэц зурах хугацаа, хүнд товчны (POS-оос татах…) хугацааг бүртгэж CSV татна.
+//   Унтраалттай үед юу ч бүртгэхгүй, апп удаашрахгүй.
+const PF = (() => {
+  let on = false; try{ on = localStorage.getItem('vivi_perf') === '1'; }catch(e){}
+  let L = []; try{ L = JSON.parse(localStorage.getItem('vivi_perf_log') || '[]') || []; }catch(e){ L = []; }   // унтраасны дараа ч CSV татаж болно
+  let sv = 0, tab = null;
+  const save = () => { if (sv) return; sv = setTimeout(() => { sv = 0; try{ localStorage.setItem('vivi_perf_log', JSON.stringify(L.slice(-3000))); }catch(e){} }, 1500); };
+  const phase = () => { const app = document.getElementById('app'); if (!app || app.hidden) return 'Нэвтрэх';
+    const b = document.querySelector('nav.tabs button[aria-selected="true"]'); return b ? String((b.firstChild && b.firstChild.textContent) || b.textContent).trim() : '—'; };
+  const add = r => { if (!on) return r; r.ph = r.ph || phase(); r.t = new Date().toISOString(); L.push(r); if (L.length > 3000) L.shift(); save(); return r; };
+  // таб нээхэд: дарснаас дэлгэц зурагдаж дуустал
+  const tabStart = (t, t0) => { if (on) tab = {t, t0}; };
+  const rendered = ms => { if (!on) return; if (ms >= 30) add({k: 'render', q: 'дэлгэц зурах', n: '', kb: '', ms: Math.round(ms)});
+    if (tab){ const x = tab; tab = null; requestAnimationFrame(() => add({k: 'tab', q: 'таб нээх', n: '', kb: '', ms: Math.round(performance.now() - x.t0)})); } };
+  const act = name => { const t0 = performance.now(), ph = phase(); return extra => add({ph, k: 'action', q: name + (extra ? ' · ' + extra : ''), n: '', kb: '', ms: Math.round(performance.now() - t0)}); };
+  return {on, add, phase, tabStart, rendered, act, list: () => L, clear(){ L = []; try{ localStorage.removeItem('vivi_perf_log'); }catch(e){} }};
+})();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -3596,7 +3649,7 @@ let reqFilter = 'pending', bankFilter = 'all', cashFilter = 'open', cashStore = 
 let pendingRun = null, lastFiles = null;
 
 // ---------- tabs ----------
-function showTab(t){ $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); $$('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== t); try{ localStorage.setItem('vivi-tab', t); }catch(e){}  if (window.VIVI_NEED) VIVI_NEED(t); if (typeof render === 'function') render(); }
+function showTab(t){ if (PF.on) PF.tabStart(t, performance.now()); $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); $$('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== t); try{ localStorage.setItem('vivi-tab', t); }catch(e){}  if (window.VIVI_NEED) VIVI_NEED(t); if (typeof render === 'function') render(); }
 $$('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 try{ const t = localStorage.getItem('vivi-tab'); if (t) showTab(t); }catch(e){}
 function bindFilter(id, set){ $(id).addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; $$(id+' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.f); render(); }); }
@@ -3795,7 +3848,7 @@ function render(){ if (_rT) return; _rT = setTimeout(() => { _rT = 0; renderNow(
 function renderNow(){
   if (_rT){ clearTimeout(_rT); _rT = 0; } const t0 = performance.now();
   MB_PASS = true; MB_MEMO = null; PU_PASS = null;
-  try{ renderBody(); } finally { MB_PASS = false; MB_MEMO = null; PU_PASS = null; const ms = performance.now() - t0; PERF.renders++; PERF.renderMs += ms; PERF.maxMs = Math.max(PERF.maxMs, ms); if (!PERF.first && S.requests.length) PERF.first = Math.round(performance.now() - PERF.t0); }
+  try{ renderBody(); } finally { MB_PASS = false; MB_MEMO = null; PU_PASS = null; const ms = performance.now() - t0; PERF.renders++; PERF.renderMs += ms; PERF.maxMs = Math.max(PERF.maxMs, ms); if (!PERF.first && S.requests.length){ PERF.first = Math.round(performance.now() - PERF.t0); PF.add({k: 'start', q: 'эхний дэлгэц (хүсэлтүүд ирсэн)', n: S.requests.length, kb: '', ms: PERF.first}); } PF.rendered(ms); }
 }
 function renderBody(){
   const drafts = keepDrafts('#req-list input, #req-list select, #cash-body textarea, #pl-fixed input');
@@ -3878,6 +3931,7 @@ function renderInner(){
   try{ renderNav(); }catch(e){ console.warn('nav', e); }
   if (pVis('daily')) try{ renderDaily(); }catch(e){ console.warn('daily', e); }
   if (pVis('set')) try{ renderPerf(); }catch(e){ console.warn('perf', e); }
+  if (pVis('set')) try{ renderPf(); }catch(e){ console.warn('pf', e); }
 }
 function reqCard(r, matches){
   const s = reqStatus(r), a = S.approvals[r.id];
@@ -3963,14 +4017,14 @@ $('#rev-run').addEventListener('change', e => { revSel = e.target.value; pending
 // any period: rebuild the control from the kept statements + daily reports (nothing uploaded)
 $('#rev-view').addEventListener('click', async () => {
   const a = $('#rev-v0').value, z = $('#rev-v1').value, msg = $('#rev-view-msg'); if (!a || !z || z < a){ msg.textContent = 'Хугацаагаа сонгоно уу.'; return; }
-  const btn = $('#rev-view'); btn.disabled = true; msg.textContent = 'Хуулга ачаалж байна…';
+  const btn = $('#rev-view'); btn.disabled = true; msg.textContent = 'Хуулга ачаалж байна…'; const pfA = PF.act('Орлого тулгалт: Харах ' + a + '…' + z);
   try{ const RR = await rangeRaw(a, z); const F = mergeFiles(RR.files); if (!F.some(f => f.type === 'bank')){ msg.textContent = 'Энэ хугацааны хадгалсан хуулга алга — дээр хуулгаа оруулна уу.'; return; }
     parsedFiles.length = 0; parsedFiles.push(...F.filter(f => f.type !== 'smart' || f.file !== 'Өдрийн тайлан')); revPerTouched = true; $('#rev-per-row').hidden = false; $('#rev-d0').value = a; $('#rev-d1').value = z;
     $('#cash-filelist').innerHTML = `<div><span class="chip c-acc">↺</span> Хадгалсан хуулга: ${F.filter(f => f.type === 'bank').length} данс${F.some(f => f.type === 'merchant') ? ', ' + F.filter(f => f.type === 'merchant').length + ' мерчант файл' : ''} (${RR.runs} хяналтаас)</div>`;
     msg.textContent = 'Тооцоолж байна…'; await runRev(); if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах, «Үр дүнг хадгалах» боломжтой.`; }
     else msg.textContent = $('#cash-msg').textContent; }
   catch(err){ console.error(err); msg.textContent = '⚠️ ' + String(err && (err.message || err)).slice(0, 160); }
-  finally{ btn.disabled = false; }
+  finally{ pfA(); btn.disabled = false; }
 });
 $('#rev-run-del').addEventListener('click', async () => {
   const r = selectedRun(); if (!r || r.id === 'latest' || !confirm(`${r.d0} – ${r.d1} хяналтыг устгах уу?`)) return;
@@ -4260,7 +4314,7 @@ $('#bal-form').addEventListener('submit', async e => {
 // ---------- cash upload (owner) ----------
 const parsedFiles = [];
 async function handleFiles(fl){
-  if (typeof XLSX === 'undefined'){ $('#cash-msg').textContent = 'Excel уншигч ачаалагдаагүй байна.'; return; }
+  if (typeof XLSX === 'undefined'){ $('#cash-msg').textContent = 'Excel уншигч ачаалж байна…'; try{ await VIVI_XLSX.load(); $('#cash-msg').textContent = ''; }catch(e){ $('#cash-msg').textContent = 'Excel уншигч ачаалагдаагүй байна — интернэтээ шалгаад дахин оролдоно уу.'; return; } }
   try{ await handleFiles0(fl); }
   catch(err){ console.error('rev', err); $('#cash-save').disabled = true; $('#cash-msg').innerHTML = '<span style="color:var(--bad)">⚠️ Тооцоолоход алдаа гарлаа: ' + esc(String(err && (err.message || err)).slice(0, 200)) + '</span> — энэ мөрийн зургийг эзэмшигчид илгээнэ үү.'; }
 }
@@ -5931,7 +5985,7 @@ $('#dr-pos-go').addEventListener('click', async () => {
   if (a > z) [a, z] = [z, a]; if (z > today()) z = today();
   const ds = []; for (let d = a; d <= z && ds.length < 92; d = shiftDay(d, 1)) ds.push(d);
   if (ds.length >= 92) return $('#dr-msg').textContent = 'Нэг удаад 3 сараас ихгүй.';
-  const btn = $('#dr-pos-go'); btn.disabled = true; $('#dr-filelist').innerHTML = ''; $('#dr-save').disabled = true; DR.parsed = null;
+  const btn = $('#dr-pos-go'); btn.disabled = true; $('#dr-filelist').innerHTML = ''; $('#dr-save').disabled = true; DR.parsed = null; const pfA = PF.act('POS-оос татах ' + a + '…' + z);
   try{
     $('#dr-msg').textContent = 'POS-д нэвтэрч байна…'; const {db: pdb, email} = await POSFB.login(); drPosWho();
     $('#dr-msg').textContent = 'Өртөг уншиж байна…'; const C = await POSFB.costs(pdb);
@@ -5961,7 +6015,7 @@ $('#dr-pos-go').addEventListener('click', async () => {
     const c = e && e.code || '';
     $('#dr-msg').innerHTML = /permission/.test(c) ? `<span style="color:var(--bad)">POS эрхгүй: ${esc(await POSFB.who().catch(() => '') || 'энэ Gmail')} POS самбарын «👤 Хэрэглэгч»-д бүртгэлгүй эсвэл «Борлуулалтын тайлан» эрхгүй байна. POS самбарт эзэмшигчээр орж нэмнэ үү.</span>`
       : /popup/.test(c) ? 'Google цонх нээгдсэнгүй (popup хаагдсан) — дахин «POS-оос татах» дарна уу.' : `<span style="color:var(--bad)">Алдаа: ${esc(c || e.message || e)}</span>`;
-  }finally{ btn.disabled = false; }
+  }finally{ btn.disabled = false; pfA(); }
 });
 $('#dr-save').addEventListener('click', async () => {
   const P = DR.parsed; if (!P || !db) return;
@@ -8283,17 +8337,31 @@ function prodRender(){ prRender(); }
 // ===== ⚡ load measurement: when each live query first answered, how many documents, roughly how many KB =====
 (function(){
   const F = window.firebase && firebase.firestore; if (!F || !F.Query || !F.DocumentReference) return;
-  const label = x => { try{ if (x.path) return x.path; const q = x._delegate && x._delegate._query; const p = q && q.path && q.path.segments ? q.path.segments.join('/') : '?';
-    const f = q && q.filters && q.filters.length ? ' (' + q.filters.map(y => (y.field && y.field.segments ? y.field.segments.join('.') : '') + ' ' + (y.op || '')).join(', ') + ')' : ''; return p + f; }catch(e){ return '?'; } };
+  const appOf = x => { try{ const n = x.firestore && x.firestore.app && x.firestore.app.name; return n && n !== '[DEFAULT]' ? 'POS: ' : ''; }catch(e){ return ''; } };
+  const label = x => { try{ if (x.path) return appOf(x) + x.path; const q = x._delegate && x._delegate._query; const p = q && q.path && q.path.segments ? q.path.segments.join('/') : '?';
+    const f = q && q.filters && q.filters.length ? ' (' + q.filters.map(y => (y.field && y.field.segments ? y.field.segments.join('.') : '') + ' ' + (y.op || '')).join(', ') + ')' : ''; return appOf(x) + p + f + (q && q.limit != null ? ' limit ' + q.limit : ''); }catch(e){ return '?'; } };
+  // «⚠ өснө»: огноо/хугацааны хязгааргүй, limit-гүй цуглуулгыг бүхэлд нь уншдаг — өдөр өнгөрөх тусам томорно
+  const STATIC = /^(config|users|meta|access|hrapp|cash|wh_config|pos_config|pos_cost|pos_itemcost|pos_panel_users)$/;
+  const grows = x => { try{ if (x instanceof F.DocumentReference) return false; const q = x._delegate && x._delegate._query; if (!q || q.limit != null) return false;
+    const seg = q.path && q.path.segments || [], col = seg[seg.length - 1] || ''; if (STATIC.test(col)) return false;
+    return !(q.filters || []).some(y => { const f = y.field && y.field.segments ? y.field.segments.join('.') : ''; return /^(date|dt|at|day|d|month|ym|iso|createdAt|from|to|run|cur)$/i.test(f) && /^(>=|>|==|in|<|<=)$/.test(String(y.op || '')); }); }catch(e){ return false; } };
+  const sizeOf = snap => { let docs = 0, b = 0; if (snap.docs){ docs = snap.docs.length; for (const d of snap.docs) b += JSON.stringify(d.data()).length; } else if (snap.exists){ docs = 1; b = JSON.stringify(snap.data()).length; } return {docs, kb: Math.round(b / 1024)}; };
+  const wrapGet = proto => { const o = proto.get; if (!o || o._perf) return;
+    proto.get = function(...a){ if (!PF.on) return o.apply(this, a); const ph = PF.phase(), q = label(this), g = grows(this), t0 = performance.now();
+      return o.apply(this, a).then(snap => { try{ const z = sizeOf(snap); PF.add({ph, k: 'get', q, n: z.docs, kb: z.kb, ms: Math.round(performance.now() - t0), grows: g}); }catch(e){} return snap; }); };
+    proto.get._perf = true; };
   const wrap = proto => { const o = proto.onSnapshot; if (!o || o._perf) return;
     proto.onSnapshot = function(...a){ const i = a.findIndex(f => typeof f === 'function'); if (i < 0) return o.apply(this, a);
       const cb = a[i], rec = {path: label(this), at: Math.round(performance.now() - PERF.t0), first: null, docs: 0, kb: 0, n: 0}; PERF.col.push(rec);
-      a[i] = function(snap){ rec.n++; if (rec.first == null){ rec.first = Math.round(performance.now() - PERF.t0);
+      const pf = PF.on ? {ph: PF.phase(), k: 'listen', q: rec.path, n: 0, kb: 0, ms: 0, upd: 0, grows: grows(this), t0: performance.now()} : null;
+      a[i] = function(snap){ rec.n++;
+        if (pf){ try{ if (pf.t0){ const z = sizeOf(snap); pf.n = z.docs; pf.kb = z.kb; pf.ms = Math.round(performance.now() - pf.t0); delete pf.t0; PF.add(pf); } else pf.upd += snap.docChanges ? snap.docChanges().length : 1; }catch(e){} }
+        if (rec.first == null){ rec.first = Math.round(performance.now() - PERF.t0);
           try{ if (snap.docs){ rec.docs = snap.docs.length; let b = 0; for (const d of snap.docs) b += JSON.stringify(d.data()).length; rec.kb = Math.round(b / 1024); } else { rec.docs = snap.exists ? 1 : 0; rec.kb = snap.exists ? Math.round(JSON.stringify(snap.data()).length / 1024) : 0; } }catch(e){} }
         return cb.apply(this, arguments); };
       return o.apply(this, a); };
     proto.onSnapshot._perf = true; };
-  try{ wrap(F.Query.prototype); wrap(F.DocumentReference.prototype); }catch(e){ console.warn('perf', e); }
+  try{ wrap(F.Query.prototype); wrap(F.DocumentReference.prototype); wrapGet(F.Query.prototype); wrapGet(F.DocumentReference.prototype); }catch(e){ console.warn('perf', e); }
 })();
 function renderPerf(){
   const c = $('#perf-card'); if (!c) return; c.hidden = !isOwner; if (!isOwner) return;
@@ -8308,6 +8376,40 @@ function renderPerf(){
     <p class="note" style="margin:6px 0 0">«Нээсэн» = эхэлснээс хойш хэдэн секундэд холболт нээгдсэн (3 с-ээс хойш = тухайн цэсийг нээхэд). Хэсэг тус бүр анх нээгдэхдээ л татагдана.</p>`;
 }
 (function(){ const b = document.getElementById('perf-refresh'); if (b) b.addEventListener('click', () => renderPerf()); })();
+
+// ----- ⏱ Хурдны шинжилгээ: карт, үр дүн (Excel шиг толгойтой хүснэгт), CSV -----
+let PF_SHOW = false;
+const pfSince = () => { let m = ''; for (const r of S.requests || []){ const c = String(r.createdAt || '').slice(0, 10); if (c && (!m || c < m)) m = c; } return m || '2026-10-30'; };
+function pfRows(){
+  const days = Math.max(1, Math.round((Date.now() - new Date(pfSince() + 'T12:00:00+08:00')) / 864e5)), yr = n => Math.round(n * 365 / days);
+  const K = {listen: 'шууд', get: 'нэг удаа', tab: 'таб нээх', render: 'дэлгэц зурах', action: 'үйлдэл', start: 'эхлэл'};
+  return {days, rows: PF.list().map(r => [String(r.t || '').replace('T', ' ').slice(0, 19), r.ph || '', r.q || '', K[r.k] || r.k || '', r.n === '' || r.n == null ? '' : +r.n, r.kb === '' || r.kb == null ? '' : +r.kb, +((+r.ms || 0) / 1000).toFixed(2), +r.upd || 0, r.grows ? '⚠ өснө' : '', r.grows && +r.n ? yr(+r.n) : ''])};
+}
+function renderPf(){
+  const c = $('#pf-card'); if (!c) return; c.hidden = !isOwner; if (!isOwner) return;
+  $('#pf-on').textContent = PF.on ? '⏹ Унтраах' : '▶ Асаах';
+  $('#pf-msg').textContent = PF.on ? 'Асаалттай — ' + PF.list().length + ' мөр бүртгэсэн' : (PF.list().length ? 'Унтраалттай — өмнөх ' + PF.list().length + ' мөр хадгалагдсан' : 'Унтраалттай');
+  if (!PF_SHOW){ $('#pf-body').innerHTML = ''; return; }
+  const {days, rows} = pfRows();
+  const by = new Map(); for (const r of rows){ const x = by.get(r[1]) || by.set(r[1], [r[1], 0, 0, 0, 0, 0, 0]).get(r[1]);
+    if (r[3] === 'шууд' || r[3] === 'нэг удаа'){ x[1]++; x[2] += +r[4] || 0; x[3] += +r[5] || 0; x[4] = Math.max(x[4], r[6]); if (r[8]) x[6] += +r[4] || 0; }
+    if (r[3] === 'таб нээх') x[5] = Math.max(x[5], r[6]); }
+  $('#pf-body').innerHTML = `<p class="note" style="margin:0 0 6px">Систем ${esc(pfSince())}-аас (${days} өдөр) · «1 жилийн дараа» = «⚠ өснө» уншилтын бичлэгийг өдрийн өсөлтөөр тооцоолсон.</p>
+    <h3 style="margin:8px 0 4px;font-size:14px">Цэс бүрээр</h3>${xlTable('pf-ph', ['Цэс', 'Уншилт', 'Бичлэг', 'KB', 'Хамгийн удаан уншилт, сек', 'Таб нээх, сек', 'Үүнээс өсөх бичлэг'], [...by.values()].map(x => [x[0], x[1], x[2], x[3], x[4], x[5], x[6]]), [1, 2, 3, 6])}
+    <h3 style="margin:12px 0 4px;font-size:14px">Мөр бүр</h3>${xlTable('pf-all', ['Цаг', 'Цэс', 'Асуулга / үйлдэл', 'Төрөл', 'Бичлэг', 'KB', 'сек', 'Дараа ирсэн өөрчлөлт', 'Бүх түүх', '1 жилийн дараа (бичлэг)'], rows, [4, 5, 7])}`;
+}
+function pfCsv(){
+  const {rows} = pfRows(), H = ['time', 'menu', 'query', 'type', 'docs', 'kb', 'sec', 'updates', 'grows', 'docs_after_1y'];
+  const csv = '﻿' + [H, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = 'vivi_kontrola_hurd_' + today() + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+(function(){
+  const on = $('#pf-on'); if (!on) return;
+  on.addEventListener('click', () => { try{ localStorage.setItem('vivi_perf', PF.on ? '0' : '1'); }catch(e){} location.reload(); });
+  $('#pf-show').addEventListener('click', () => { PF_SHOW = !PF_SHOW; $('#pf-show').textContent = PF_SHOW ? 'Үр дүн нуух' : 'Үр дүн харах'; renderPf(); });
+  $('#pf-csv').addEventListener('click', pfCsv);
+  $('#pf-clr').addEventListener('click', () => { if (!confirm('Бүртгэсэн бүх мөрийг устгах уу?')) return; PF.clear(); renderPf(); });
+})();
 // ===================== HR: employee cards, maternity leave, schedule & attendance, leave, hiring and leaving =====================
 // hremp/{id} — the employee card · hrleave/{id} — leave · hrsched/{unit}_{YYYY-MM} — schedule (plan) and attendance (att) · hrrec/{id} — a vacancy with its candidates
 const HR = {att: [], sites: {}, cfg: {}, attD: '', attM: '', emp: [], lv: [], sch: {}, rec: [], t: 'emp', q: '', unit: '', st: 'cur', open: '', edit: false, m: '', sunit: '', mode: 'plan', code: 'Б', lvF: 'pend', init: false};
