@@ -180,7 +180,7 @@ body{margin:0;background:var(--bg)}
       <h1>VIVI Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd175</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd176</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -3758,13 +3758,18 @@ function reqStatus(r){
   return 'pending';
 }
 function changedSinceApproval(r){ const a = S.approvals[r.id]; return a && a.decision === 'approved' && (Math.abs((+a.amount||0) - (+r.amount||0)) > 0.5 || normAcc(a.payeeAcc) !== normAcc(r.payeeAcc)); }
-function matchBank(){
-  const used = new Set(), res = {};
+// upd176: one bank ↔ request match per render pass (it was computed 2× per render, every transfer against every request)
+let MB_PASS = false, MB_MEMO = null, PU_PASS = null;
+function matchBank(){ if (MB_PASS && MB_MEMO) return MB_MEMO; const res = matchBankNow(); if (MB_PASS) MB_MEMO = res; return res; }
+function matchBankNow(){
+  const used = new Set(), res = {}, byAcc = new Map();
+  for (const r of S.requests){ const k = normAcc(r.payeeAcc); let a = byAcc.get(k); if (!a) byAcc.set(k, a = []); a.push(r); }   // same order as S.requests
+  const PU = MB_PASS ? (PU_PASS = PU_PASS || {}) : {};
   const txs = S.banktx.slice().sort((a,b) => String(a.dt).localeCompare(String(b.dt)));
   for (const t of txs){
     const to = normAcc(t.toAcc);
     if (VIVI.OWN.has(to)) { res[t.id] = {st:'internal', label:'Дотоод шилжүүлэг', cls:'c-grey'}; continue; }
-    const cands = S.requests.filter(r => normAcc(r.payeeAcc) === to && !used.has(r.id));
+    const cands = (byAcc.get(to) || []).filter(r => !used.has(r.id));
     const same = cands.filter(r => Math.abs((+r.amount||0) - (+t.amount||0)) <= 1);
     const appr = same.filter(r => ['approved','paid'].includes(reqStatus(r)));
     if (appr.length){ used.add(appr[0].id); res[t.id] = {st:'ok', label:'Зөвшөөрөлтэй', cls:'c-ok', req: appr[0].id}; continue; }
@@ -3772,7 +3777,7 @@ function matchBank(){
     if (rm && rm.st === 'ok'){ res[t.id] = rm; continue; }
     if (same.length){ res[t.id] = {st:'warn', label: reqStatus(same[0]) === 'rejected' ? 'Татгалзсан хүсэлт' : 'Зөвшөөрөөгүй', cls:'c-warn', req: same[0].id}; continue; }
     if (cands.length){ res[t.id] = {st:'warn', label:'Дүн зөрүүтэй', cls:'c-warn', req: cands[0].id}; continue; }
-    { const pl = payUsedLabel(t); if (pl){ res[t.id] = pl; continue; } }
+    { const pl = payUsedLabel(t, PU); if (pl){ res[t.id] = pl; continue; } }
     if (/\s(ФС|ДР|АГ|ОФ|НС|Н|ОХ)\s*$/i.test(t.desc||'')) { res[t.id] = {st:'warn', label:'Цалин? Жагсаалттай тулга', cls:'c-warn'}; continue; }
     if (rm){ res[t.id] = rm; continue; }
     res[t.id] = {st:'none', label:'Хүсэлтгүй', cls:'c-bad'};
@@ -3789,7 +3794,8 @@ let _rT = 0;
 function render(){ if (_rT) return; _rT = setTimeout(() => { _rT = 0; renderNow(); }, 40); }
 function renderNow(){
   if (_rT){ clearTimeout(_rT); _rT = 0; } const t0 = performance.now();
-  try{ renderBody(); } finally { const ms = performance.now() - t0; PERF.renders++; PERF.renderMs += ms; PERF.maxMs = Math.max(PERF.maxMs, ms); if (!PERF.first && S.requests.length) PERF.first = Math.round(performance.now() - PERF.t0); }
+  MB_PASS = true; MB_MEMO = null; PU_PASS = null;
+  try{ renderBody(); } finally { MB_PASS = false; MB_MEMO = null; PU_PASS = null; const ms = performance.now() - t0; PERF.renders++; PERF.renderMs += ms; PERF.maxMs = Math.max(PERF.maxMs, ms); if (!PERF.first && S.requests.length) PERF.first = Math.round(performance.now() - PERF.t0); }
 }
 function renderBody(){
   const drafts = keepDrafts('#req-list input, #req-list select, #cash-body textarea, #pl-fixed input');
@@ -9525,11 +9531,12 @@ function renderNav(){
   const nav = document.querySelector('nav.tabs'); if (nav) nav.style.display = g && g.vis.length > 1 ? '' : 'none';   // a group with one tab (Чат, Тохиргоо) needs no second row
 }
 
-function payUsedLabel(t){                     // bank tab: salary transfers explained by an approved payroll list
-  if (!PS.lists.length && !Object.keys(payExempt()).length) return null;
-  const m = payModel(), u = m.used.get(t.id);
+function payUsedLabel(t, C){                  // bank tab: salary transfers explained by an approved payroll list
+  C = C || (MB_PASS ? (PU_PASS = PU_PASS || {}) : {}); if (!C.ex) C.ex = payExempt();   // upd176: built once per pass, not once per transfer
+  if (!PS.lists.length && !Object.keys(C.ex).length) return null;
+  const m = C.m || (C.m = payModel()), u = m.used.get(t.id);
   if (u){ const l = PS.lists.find(x => x.id === u.list); return {st: payStatus(l) === 'approved' ? 'ok' : 'warn', label: 'Цалин: ' + perLabel(l) + (payStatus(l) === 'approved' ? '' : ' (зөвшөөрөөгүй)'), cls: payStatus(l) === 'approved' ? 'c-ok' : 'c-warn'}; }
-  const EX = payExempt(); const ex = Object.keys(EX).find(a => PAY.sameAcc(a, PAY.accShort(t.toAcc)));
+  const EX = C.ex; const ex = Object.keys(EX).find(a => PAY.sameAcc(a, PAY.accShort(t.toAcc)));
   if (ex && PAY.SAL_ACCS.includes(PAY.accShort(t.fromAcc))) return {st: 'ok', label: '✓ ' + EX[ex], cls: 'c-grey'};
   return null;
 }
