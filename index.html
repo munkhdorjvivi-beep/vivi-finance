@@ -290,6 +290,39 @@ section[data-panel="flow"][data-flv="fc"] #fl-bar{display:none!important}
 details.why{margin:8px 0 0}
 details.why > summary{cursor:pointer;color:var(--muted);font-size:13px}
 details.why > .note{margin:6px 0 0}
+
+/* upd191 */
+.rv-kpis .s{font-size:12px;color:var(--muted);margin-top:2px}
+.rv-kpis .ok .v{color:var(--ok,#2e7d4f)}
+
+/* ===== upd192: «Өнөөдөр» ===== */
+.td-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line)}
+.td-row:first-child{border-top:0}
+.td-n{min-width:34px;height:26px;padding:0 8px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:var(--sunk);color:var(--muted)}
+.td-row.bad .td-n{background:var(--badge,#d7192f);color:#fff}
+.td-row.ok .td-n{background:#e3f3e8;color:#2e7d4f}
+#td-kpis .kpi:not(:has(#k-bal)){display:none}
+#td-kpis .kpis{display:block;margin-bottom:12px}
+.td-t{flex:1;min-width:0}.td-t b{display:block}.td-t .note{display:block}
+
+/* ===== upd193: every table — Excel-like header (sort, search, tick values); totals and export follow the filter ===== */
+#app table:not(.ds-cal):not(.hr-grid):not(.rv-grid) > thead th:not([data-h]):not([data-xlh]):not([data-psort]):not([data-flsort]):not([data-prsort]):not(:empty){cursor:pointer}
+#app table:not(.ds-cal):not(.hr-grid):not(.rv-grid) > thead th:not([data-h]):not([data-xlh]):not([data-psort]):not([data-flsort]):not([data-prsort]):not(:empty)::after{content:' ▾';color:var(--muted);font-size:10px}
+#app table > thead th[data-xf]::after{content:' 🔽'!important}
+#app table > thead th[data-xs="1"]::after{content:' ▲'!important}#app table > thead th[data-xs="-1"]::after{content:' ▼'!important}
+#xh-pop{position:absolute;z-index:1000;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px;width:260px;max-width:calc(100vw - 16px);font-size:13px}
+#xh-pop .r{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+#xh-pop .vals{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 6px;margin:6px 0}
+#xh-pop .vals label{display:flex;gap:6px;align-items:center;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#xh-pop input[type=checkbox]{width:auto}
+tr.xh-foot td{font-weight:700;background:var(--sunk)}
+#rv-grid table > thead th{cursor:default!important}#rv-grid table > thead th::after{content:none!important}
+
+/* ===== upd194 ===== */
+#rq-batch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;margin:0 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+#rq-batch input,.rq-pick{width:auto}
+.rq-pick{transform:scale(1.25);margin:4px 8px 0 0;flex:none}
+.x-ptr{margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -336,20 +369,21 @@ details.why > .note{margin:6px 0 0}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd189</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd194</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
 
   <section class="kpis" aria-label="Тойм">
     <div class="kpi warn" data-kgo="req" role="button" tabindex="0" title="Хүлээгдэж буй хүсэлтүүд рүү"><div class="l">Хүлээгдэж буй хүсэлт ›</div><div class="v" id="k-pend">–</div><div class="s" id="k-pend-s">&nbsp;</div></div>
-    <div class="kpi bad" data-kgo="bank" role="button" tabindex="0" title="Зөвшөөрөлгүй гүйлгээнүүд рүү"><div class="l">Зөвшөөрөлгүй гүйлгээ ›</div><div class="v" id="k-unm">–</div><div class="s" id="k-unm-s">&nbsp;</div></div>
+    <div class="kpi bad" data-kgo="bank" role="button" tabindex="0" title="Хүсэлтгүй гүйлгээнүүд рүү"><div class="l">Хүсэлтгүй гүйлгээ ›</div><div class="v" id="k-unm">–</div><div class="s" id="k-unm-s">&nbsp;</div></div>
     <div class="kpi bad" data-kgo="cash" role="button" tabindex="0" title="Тайлбаргүй бэлэн мөнгө рүү"><div class="l">Тайлбаргүй бэлэн мөнгөний өдөр ›</div><div class="v" id="k-cash">–</div><div class="s" id="k-cash-s">&nbsp;</div></div>
     <div class="kpi" data-kgo="bal" role="button" tabindex="0" title="Дансны үлдэгдэл рүү"><div class="l">Сүүлийн дансны үлдэгдэл ›</div><div class="v" id="k-bal">–</div><div class="s" id="k-bal-s">&nbsp;</div></div>
   </section>
 
   <div id="duty-banner" class="duty" hidden></div>
   <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="today" aria-selected="false">Өнөөдөр</button>
     <button role="tab" data-tab="req" aria-selected="true">Төлбөрийн хүсэлт<span class="n" id="t-req" hidden></span></button>
     <button role="tab" data-tab="daily" aria-selected="false">Өдрийн тайлан</button>
     <button role="tab" data-tab="anal" aria-selected="false">Борлуулалтын шинжилгээ</button>
@@ -373,6 +407,11 @@ details.why > .note{margin:6px 0 0}
   </nav>
 
   <!-- REQUESTS -->
+  <!-- upd192: «Өнөөдөр» — what has to be done today, in one place -->
+  <section class="panel" data-panel="today" hidden>
+    <div id="td-kpis"></div>
+    <div class="card"><h2 style="margin:0 0 4px">Хийх ажил</h2><p class="note" style="margin:0 0 8px">Улаан тоотой мөр бүр — шийдвэрлэх ажил. «Нээх» дарж тухайн хэсэгт очно.</p><div id="td-list"></div></div>
+  </section>
   <section class="panel" data-panel="req" data-mode="one">
     <div id="req-ct-due"></div>
     <div class="filter chips" id="req-mode"><button data-m="one" aria-pressed="true">Төлбөрийн хүсэлт</button><button data-m="rec" aria-pressed="false">🔁 Давтамжит гүйлгээ<span class="n badge" hidden></span></button></div>
@@ -626,7 +665,7 @@ details.why > .note{margin:6px 0 0}
     <div class="card">
       <h2>Мэдэгдэл</h2>
       <p class="note" style="margin:0 0 10px">Шинэ хүсэлт ирэхэд эзэмшигчид, шийдвэр гарахад нягтланд утсан дээр мэдэгдэл очно (дээд талын «🔔» товчоор утас бүр дээр асаана).</p>
-      <label class="row" style="gap:8px"><input type="checkbox" id="nt-unapproved" style="width:auto"> Зөвшөөрөлгүй гүйлгээ (хүсэлтгүй шилжүүлэг) гарахад надад мэдэгдэх</label>
+      <label class="row" style="gap:8px"><input type="checkbox" id="nt-unapproved" style="width:auto"> Хүсэлтгүй гүйлгээ (зөвшөөрөлгүй шилжүүлэг) гарахад надад мэдэгдэх</label>
       <p class="note" style="margin:6px 0 0">Өөрсдийн данс хоорондын шилжүүлгийг тооцохгүй. Цалингийн данснаас гарсан шилжүүлгийг зөвшөөрсөн цалингийн жагсаалттай тулгаж, жагсаалтад байхгүй бол тусад нь мэдэгдэнэ.</p>
     </div>
     <div class="card">
@@ -3930,10 +3969,10 @@ function cpRead(){ cpRows = [...document.querySelectorAll('#cp-plan tr')].map(tr
 function renderCP(){
   if (!$('#cp-card') || !$('#cp-card').offsetParent) return;   // upd187: only when on screen («Мөнгөн урсгал» → Прогноз)
   if (!cpDirty || !$('#cp-plan').children.length) $('#cp-plan').innerHTML = cpPlanHTML();
-  const bals = S.balances.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))), last = bals.at(-1), t = today();
+  const bals = balsAll().slice().sort((a, b) => String(a.date).localeCompare(String(b.date))), last = bals.at(-1), t = today();
   if (!$('#cp-end').value) $('#cp-end').value = addD(t, 30);
   if (S.plan && S.plan.avgIn && document.activeElement !== $('#cp-avg') && !$('#cp-avg').value) $('#cp-avg').value = fmt(S.plan.avgIn);
-  if (!last){ $('#cp-kpis').innerHTML = '<div class="banner" style="background:var(--warn-soft)">Эхлэх үлдэгдэл алга — «Дансны үлдэгдэл» хэсэгт дансны үлдэгдлээ бүртгэнэ үү.</div>'; $('#cp-chart').innerHTML = ''; $('#cp-days').innerHTML = ''; return; }
+  if (!last){ $('#cp-kpis').innerHTML = '<div class="banner" style="background:var(--warn-soft)">Эхлэх үлдэгдэл алга — банкны хуулга оруулах эсвэл «Дансны үлдэгдэл» хэсэгт гараар бүртгэнэ үү.</div>'; $('#cp-chart').innerHTML = ''; $('#cp-days').innerHTML = ''; return; }
   const total = BAL_ACCS.reduce((q, [k]) => q + (+((last.items || {})[k]) || 0), 0);
   const known = typeof DR !== 'undefined' && DR.canFlow, out = known && typeof drFlowTx === 'function' ? drFlowTx(last.date, addD(t, -1)) : [];
   const reqAmt = (S.requests || []).filter(r => reqStatus(r) === 'approved').reduce((q, r) => q + (+r.amount || 0), 0);
@@ -3943,10 +3982,10 @@ function renderCP(){
   const pkShare = pkRun ? Math.min(1, pkRun.waterfall.credit.pk / pkRun.waterfall.credit.smart) : 0;
   const P = DAILY.cashPlan({pkShare, start: {date: last.date, total}, today: t, end: $('#cp-end').value || addD(t, 30), days: typeof DR !== 'undefined' ? Object.values(DR.days) : [], out, outKnown: known, plan: items, reqAmt, avgIn: parseAmt($('#cp-avg').value) || 0});
   const lowCls = P.min < 0 ? 'bad' : P.min < 20000000 ? 'warn' : 'ok';
-  $('#cp-kpis').innerHTML = `<div class="kpi"><div class="l">Эхлэх: бүртгэсэн үлдэгдэл ${esc(last.date)}</div><div class="v">${fmt(total)}</div><div class="s">бүх данс</div></div>
-    <div class="kpi"><div class="l">Өнөөдөр (${esc(t)}) өглөө байх ёстой</div><div class="v">${P.todayOpen == null ? '–' : fmt(P.todayOpen)}</div><div class="s">${P.missing.length ? '⚠ тайлангүй өдөр: ' + P.missing.join(', ') : 'бодит орлого' + (known ? ', бодит зарлагаар' : ', төлөвлөсөн зарлагаар')}</div></div>
-    <div class="kpi ${lowCls}"><div class="l">Хамгийн бага үлдэгдэл</div><div class="v">${fmt(P.min)}</div><div class="s">${esc(P.minD)}${P.firstNeg ? ' · ⚠ ' + esc(P.firstNeg) + '-нд мөнгө хүрэлцэхгүй' : ''}</div></div>
-    <div class="kpi"><div class="l">${esc($('#cp-end').value)}-ны орой</div><div class="v">${fmt(P.endBal)}</div><div class="s">өнөөдрөөс: +${fmt(P.sumIn)} орлого · −${fmt(P.sumOut)} зарлага · өдөрт ≈ ${fmt(P.avgAll)}</div></div>`;
+  $('#cp-kpis').innerHTML = `<div class="kpi"><div class="l">Эхлэх: бүртгэсэн үлдэгдэл ${esc(last.date)}</div><div class="v">${fmt0(total)}</div><div class="s">бүх данс</div></div>
+    <div class="kpi"><div class="l">Өнөөдөр (${esc(t)}) өглөө байх ёстой</div><div class="v">${P.todayOpen == null ? '–' : fmt0(P.todayOpen)}</div><div class="s">${P.missing.length ? '⚠ тайлангүй өдөр: ' + P.missing.join(', ') : 'бодит орлого' + (known ? ', бодит зарлагаар' : ', төлөвлөсөн зарлагаар')}</div></div>
+    <div class="kpi ${lowCls}"><div class="l">Хамгийн бага үлдэгдэл</div><div class="v">${fmt0(P.min)}</div><div class="s">${esc(P.minD)}${P.firstNeg ? ' · ⚠ ' + esc(P.firstNeg) + '-нд мөнгө хүрэлцэхгүй' : ''}</div></div>
+    <div class="kpi"><div class="l">${esc($('#cp-end').value)}-ны орой</div><div class="v">${fmt0(P.endBal)}</div><div class="s">өнөөдрөөс: +${fmt0(P.sumIn)} орлого · −${fmt0(P.sumOut)} зарлага · өдөрт ≈ ${fmt0(P.avgAll)}</div></div>`;
   // chart: the balance line, red below zero, today marked
   const R = P.rows, W = 900, H = 170, mn = Math.min(0, ...R.map(r => r.close)), mx = Math.max(...R.map(r => r.close), 1), X = i => 40 + i * (W - 50) / Math.max(1, R.length - 1), Y = v => 10 + (mx - v) / (mx - mn || 1) * (H - 30);
   const ti = R.findIndex(r => r.date === t);
@@ -3957,7 +3996,7 @@ function renderCP(){
     <text x="2" y="${Y(mx) + 4}" font-size="10" fill="#777">${(mx / 1e6).toFixed(0)} сая</text><text x="2" y="${Y(0) + 4}" font-size="10" fill="#d9534f">0</text>
     ${R.map((r, i) => i % Math.ceil(R.length / 10) === 0 ? `<text x="${X(i)}" y="${H - 4}" font-size="10" fill="#777" text-anchor="middle">${r.date.slice(5)}</text>` : '').join('')}</svg>`;
   const WD = ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'];
-  $('#cp-days').innerHTML = R.map(r => `<tr class="${r.close < 0 ? 'sev-bad' : ''}${r.date === t ? '" style="font-weight:700' : ''}"><td class="mono">${esc(r.date)} ${WD[r.wd]}</td><td class="n">${fmt(r.open)}</td><td class="n">${fmt(r.in)}${r.inSrc === 'avg' ? ' <span class="note">≈</span>' : ''}${r.cr >= 1 ? `<div class="note">үүнээс зээл ${fmt(Math.round(r.cr))}</div>` : ''}</td><td class="n">${r.out ? '−' + fmt(r.out) : ''}</td><td class="note" style="white-space:normal">${r.items.map(i => esc(i.name) + (r.items.length > 1 ? ' ' + fmt(i.amt) : '')).join(' · ')}</td><td class="n"><b>${fmt(r.close)}</b></td></tr>`).join('');
+  $('#cp-days').innerHTML = R.map(r => `<tr class="${r.close < 0 ? 'sev-bad' : ''}${r.date === t ? '" style="font-weight:700' : ''}"><td class="mono">${esc(r.date)} ${WD[r.wd]}</td><td class="n">${fmt0(r.open)}</td><td class="n">${fmt0(r.in)}${r.inSrc === 'avg' ? ' <span class="note">≈</span>' : ''}${r.cr >= 1 ? `<div class="note">үүнээс зээл ${fmt0(Math.round(r.cr))}</div>` : ''}</td><td class="n">${r.out ? '−' + fmt0(r.out) : ''}</td><td class="note" style="white-space:normal">${r.items.map(i => esc(i.name) + (r.items.length > 1 ? ' ' + fmt0(i.amt) : '')).join(' · ')}</td><td class="n"><b>${fmt0(r.close)}</b></td></tr>`).join('');
 }
 document.addEventListener('input', e => { if (e.target.closest('#cp-plan')){ cpDirty = true; cpRead(); renderCP(); } });
 document.addEventListener('change', e => { if (e.target.closest('#cp-plan') && e.target.dataset.k === 'freq'){ cpRead(); $('#cp-plan').innerHTML = cpPlanHTML(); renderCP(); } if (e.target.id === 'cp-end' || e.target.id === 'cp-avg') renderCP(); });
@@ -5857,7 +5896,7 @@ function plCashflow(){
   const box = $('#pl-cf'); if (!box) return; const M = PLS.cfM || PLS.lastM;   // upd189: PLS.cfM = the period of «Мөнгөн урсгал» if (!M || !DR.canFlow){ box.innerHTML = '<p class="note">Мөнгөн урсгал харахад «Банкны гүйлгээ» ба «Дансны үлдэгдэл» эрх хэрэгтэй.</p>'; return; }
   const a = M.a, z = M.z, end = shiftDay(z, 1);
   if (typeof stmtFromRuns === 'function') stmtFromRuns(a, z);
-  const bals = S.balances.map(b => ({date: b.date, at: b.at, total: BAL_ACCS.reduce((q, [k]) => q + (+((b.items || {})[k]) || 0), 0)})).sort((x, y) => x.date.localeCompare(y.date));
+  const bals = balsAll().map(b => ({date: b.date, at: b.at, total: BAL_ACCS.reduce((q, [k]) => q + (+((b.items || {})[k]) || 0), 0)})).sort((x, y) => x.date.localeCompare(y.date));
   const open = bals.filter(b => b.date <= a).pop() || null, close = bals.find(b => b.date === end) || null;
   const out = drFlowTx(open && open.date < a ? open.date : a, z);
   const pkRun = (S.runs || []).filter(r => r.waterfall && r.waterfall.credit && r.waterfall.credit.smart > 0 && r.waterfall.credit.pk != null).sort((x, y) => String(y.d1).localeCompare(String(x.d1)))[0];
@@ -5870,7 +5909,7 @@ function plCashflow(){
   let openV = open ? open.total : null; if (open && open.date < a){ const pre = DAILY.flow(Object.values(DR.days), out, bals, open.date, shiftDay(a, -1), 0); openV = pre.exp ? pre.exp.value : open.total; }
   const calcEnd = openV != null ? openV + net : null, diff = calcEnd != null && close ? close.total - calcEnd : null;
   const hm = b => b && b.at ? ' ' + fmtDT(b.at).slice(11) : '';
-  const line = (l, v, o = {}) => `<tr${o.b ? ' style="font-weight:700"' : ''}${o.bg ? ` style="background:${o.bg}${o.b ? ';font-weight:700' : ''}"` : ''}><td style="padding-left:${o.ind ? 22 : 8}px">${l}</td><td class="n">${v == null ? '—' : (o.sign ? sgnC(v) : fmt(v))}</td><td class="note">${o.note || ''}</td></tr>`;
+  const line = (l, v, o = {}) => `<tr${o.b ? ' style="font-weight:700"' : ''}${o.bg ? ` style="background:${o.bg}${o.b ? ';font-weight:700' : ''}"` : ''}><td style="padding-left:${o.ind ? 22 : 8}px">${l}</td><td class="n">${v == null ? '—' : (o.sign ? sgnC(v) : fmt0(v))}</td><td class="note">${o.note || ''}</td></tr>`;
   PLS.cfOpen = PLS.cfOpen || {};
   const NM = plNameIndex(), accOf = t => PAY.accShort(t.toAcc || t.cp || '');
   const who = t => { const ac = accOf(t); return ac ? 'acc:' + ac : 'name:' + (t.toName || t.name || 'данс тодорхойгүй'); };
@@ -5881,7 +5920,7 @@ function plCashflow(){
     if (open){ const by = {}; for (const t of L){ const w = who(t), o = by[w] = by[w] || {w, n: 0, a: 0, tx: []}; o.n++; o.a += t.amount; o.tx.push(t); }
       for (const o of Object.values(by).sort((x, y) => y.a - x.a)){ const ok = k + '|' + o.w, op2 = PLS.cfOpen[ok];
         h += `<tr data-cf-open="${esc(ok)}" style="cursor:pointer;background:var(--sunk)"><td style="padding-left:40px">${op2 ? '▾' : '▸'} <b>${whoLabel(o.w, o.tx)}</b> <span class="note">${o.n} удаа</span></td><td class="n">${sgnC(-o.a)}</td><td class="note">${esc(o.tx.map(t => t.date.slice(5)).sort().filter((d, i, A) => A.indexOf(d) === i).slice(0, 8).join(', '))}${o.tx.length > 8 ? '…' : ''}</td></tr>`;
-        if (op2) h += o.tx.sort((x, y) => String(x.dt).localeCompare(String(y.dt))).map(t => `<tr style="background:var(--sunk)"><td style="padding-left:58px" class="note mono">${esc(String(t.dt).replace('T', ' ').slice(0, 16))} · ${esc(ACC_LABEL[VIVI.norm(t.fromAcc || t.acc)] || t.fromAcc || t.acc || '')}</td><td class="n note">${fmt(t.amount)}</td><td class="note">${esc(t.desc || '')} <span class="chip c-grey">${t.src === 'stmt' ? 'хуулга' : 'имэйл'}</span></td></tr>`).join(''); } }
+        if (op2) h += o.tx.sort((x, y) => String(x.dt).localeCompare(String(y.dt))).map(t => `<tr style="background:var(--sunk)"><td style="padding-left:58px" class="note mono">${esc(String(t.dt).replace('T', ' ').slice(0, 16))} · ${esc(ACC_LABEL[VIVI.norm(t.fromAcc || t.acc)] || t.fromAcc || t.acc || '')}</td><td class="n note">${fmt0(t.amount)}</td><td class="note">${esc(t.desc || '')} <span class="chip c-grey">${t.src === 'stmt' ? 'хуулга' : 'имэйл'}</span></td></tr>`).join(''); } }
     return h; }).join('');
   // stock and receivables
   const crSales = Object.entries(F.creditBy), spSold = crSales.filter(([f]) => /store\s*pay|стор\s*пэй|сторпэй/i.test(f)).reduce((q, [, v]) => q + v, 0), stSold = crSales.filter(([f]) => !/store\s*pay|стор\s*пэй|сторпэй|pocket|покет|zero/i.test(f) && /^Зээл:/.test(f)).reduce((q, [, v]) => q + v, 0);
@@ -5900,28 +5939,28 @@ function plCashflow(){
       3) Дараа нь тэр илүү мөнгөөр: <b>бараа</b> худалдан авсан, <b>зээл</b> төлсөн, <b>эзэмшигч</b> хувьдаа авсан.<br>
       4) <b>Мөнгөний цэвэр өөрчлөлт</b> хасах бол — орсноос их мөнгө гарсан: дансны үлдэгдэл буурсан (жишээ нь зээл их төлсөн).<br>
       5) <b>Тайлбаргүй зөрүү</b> — тооцоолсон ба нягтлангийн бүртгэсэн үлдэгдлийн зөрүү. Бага байвал бүх мөнгө тайлбартай.</div></details>`;
-  box.innerHTML = guide + (unk > 0 ? `<div class="banner" style="background:var(--warn-soft)">⚠️ <b>${fmt(unk)} ₮</b> зарлага ангилагдаагүй («Бусад / тодруулах») — одоогоор «үйл ажиллагааны зардал»-д орсон. «Дотоод тайлан» › «Тодруулах» хэсэгт ангилбал (бараа, зээл, түрээс…) зөв мөрөнд шилжинэ.</div>` : '') + `${miss.length ? `<div class="banner" style="background:var(--warn-soft)">${miss.map(esc).join('<br>')}</div>` : ''}
+  box.innerHTML = guide + (unk > 0 ? `<div class="banner" style="background:var(--warn-soft)">⚠️ <b>${fmt0(unk)} ₮</b> зарлага ангилагдаагүй («Бусад / тодруулах») — одоогоор «үйл ажиллагааны зардал»-д орсон. «Дотоод тайлан» › «Тодруулах» хэсэгт ангилбал (бараа, зээл, түрээс…) зөв мөрөнд шилжинэ.</div>` : '') + `${miss.length ? `<div class="banner" style="background:var(--warn-soft)">${miss.map(esc).join('<br>')}</div>` : ''}
     <div class="tbl"><table><tbody>
       ${line(`<b>Эхлэх үлдэгдэл</b> (${esc(a)} өглөө${open && open.date < a ? `; ${esc(open.date)}-ны бүртгэлээс тооцсон` : hm(open)})`, openV, {b: 1})}
       ${line('<b>+ Борлуулалтаас орсон</b>', inT, {b: 1, note: 'Smart-ын төлбөрийн хэлбэрээр'})}
       ${line('Карт, QPay, шилжүүлэг (шимтгэлгүй)', inP.bank, {ind: 1})}${line('Бэлэн мөнгө', inP.cash, {ind: 1, note: 'тушаасан гэж үзсэн'})}
       ${line('StorePay', inP.sp, {ind: 1, note: 'өмнөх сарын StorePay борлуулалт — сарын дараа орно'})}${inP.pk >= 1 ? line('Pocket', inP.pk, {ind: 1, note: 'тухайн өдөртөө'}) : ''}
       ${line('<b>− ' + CF_LABEL.op + '</b>', -opT, {b: 1, sign: 1})}${det('op')}
-      ${line('= Үйл ажиллагааны мөнгөн урсгал', opCash, {b: 1, sign: 1, bg: 'var(--sunk)', note: `= орсон ${fmt(inT)} − зардал ${fmt(opT)} · эерэг бол дэлгүүрүүд өөрсдийгөө санхүүжүүлж, илүү мөнгө үлдээж байна`})}
+      ${line('= Үйл ажиллагааны мөнгөн урсгал', opCash, {b: 1, sign: 1, bg: 'var(--sunk)', note: `= орсон ${fmt0(inT)} − зардал ${fmt0(opT)} · эерэг бол дэлгүүрүүд өөрсдийгөө санхүүжүүлж, илүү мөнгө үлдээж байна`})}
       ${line('<b>− ' + CF_LABEL.stock + '</b>', -buy, {b: 1, sign: 1})}${det('stock')}
       ${line('<b>− ' + CF_LABEL.debt + '</b>', -gs('debt'), {b: 1, sign: 1})}${det('debt')}
       ${line('<b>− ' + CF_LABEL.owner + '</b>', -gs('owner'), {b: 1, sign: 1})}${det('owner')}
-      ${line('= Мөнгөний цэвэр өөрчлөлт', net, {b: 1, sign: 1, bg: 'var(--sunk)', note: `= ${fmt(opCash)} − бараа ${fmt(buy)} − зээл ${fmt(gs('debt'))} − эзэмшигч ${fmt(gs('owner'))}`})}
+      ${line('= Мөнгөний цэвэр өөрчлөлт', net, {b: 1, sign: 1, bg: 'var(--sunk)', note: `= ${fmt0(opCash)} − бараа ${fmt0(buy)} − зээл ${fmt0(gs('debt'))} − эзэмшигч ${fmt0(gs('owner'))}`})}
       ${line(`<b>Тооцоолсон хаалтын үлдэгдэл</b> (${esc(end)} өглөө)`, calcEnd, {b: 1})}
       ${line(`Бүртгэсэн бодит үлдэгдэл (${esc(end)}${hm(close)})`, close ? close.total : null)}
       ${diff != null ? line('<b>Тайлбаргүй зөрүү</b>', diff, {b: 1, sign: 1, bg: Math.abs(diff) > 1000000 ? 'var(--bad-soft, #fde8e8)' : 'var(--ok-soft, #e8f6ec)', note: Math.abs(diff) > 1000000 ? '«Борлуулалт → Хүлээгдэж буй үлдэгдэл»-ийн 🔎 хэсгээс шалгана' : 'бараг таарч байна'}) : ''}
     </tbody></table></div>
     <div class="row" style="gap:16px;flex-wrap:wrap;margin-top:10px;align-items:flex-start">
-      <div style="flex:1;min-width:280px"><b>📦 Бараа</b><div class="note" style="margin-top:4px">Зарагдсан барааны өртөг: <b>${fmt(cogs)}</b><br>Худалдан авсан (төлсөн): <b>${fmt(buy)}</b><br>${cogs - buy >= 0 ? `→ нөөц ~<b>${fmt(cogs - buy)}</b>-аар буурч мөнгө болсон — энэ барааг дараа нь нөхөж авах хэрэгтэй` : `→ нөөц ~<b>${fmt(buy - cogs)}</b>-аар өссөн — мөнгө бараанд суусан`}</div></div>
-      <div style="flex:1;min-width:280px"><b>🧾 Авлага</b><div class="note" style="margin-top:4px">StorePay-ээр зарсан (дараа сард орно): <b>${fmt(spSold)}</b><br>Ажилтан, гэр бүл зээлээр авсан бараа: <b>${fmt(stSold)}</b></div></div>
+      <div style="flex:1;min-width:280px"><b>📦 Бараа</b><div class="note" style="margin-top:4px">Зарагдсан барааны өртөг: <b>${fmt0(cogs)}</b><br>Худалдан авсан (төлсөн): <b>${fmt0(buy)}</b><br>${cogs - buy >= 0 ? `→ нөөц ~<b>${fmt0(cogs - buy)}</b>-аар буурч мөнгө болсон — энэ барааг дараа нь нөхөж авах хэрэгтэй` : `→ нөөц ~<b>${fmt0(buy - cogs)}</b>-аар өссөн — мөнгө бараанд суусан`}</div></div>
+      <div style="flex:1;min-width:280px"><b>🧾 Авлага</b><div class="note" style="margin-top:4px">StorePay-ээр зарсан (дараа сард орно): <b>${fmt0(spSold)}</b><br>Ажилтан, гэр бүл зээлээр авсан бараа: <b>${fmt0(stSold)}</b></div></div>
     </div>
     <h3 style="margin:14px 0 6px">7 хоногоор</h3>
-    <div class="tbl"><table><thead><tr><th>7 хоног</th><th class="n">Орсон</th><th class="n">Үйл ажиллагаа</th><th class="n">Бараа</th><th class="n">Зээл</th><th class="n">Эзэмшигч</th><th class="n">Цэвэр</th></tr></thead><tbody>${Object.entries(W).sort().map(([k, o]) => { const n = o.in - o.op - o.stock - o.debt - o.owner; return `<tr><td class="mono">${esc(k > a ? k : a)} – ${esc(shiftDay(k, 6) < z ? shiftDay(k, 6) : z)}</td><td class="n">${fmt(o.in)}</td><td class="n">−${fmt(o.op)}</td><td class="n">−${fmt(o.stock)}</td><td class="n">−${fmt(o.debt)}</td><td class="n">−${fmt(o.owner)}</td><td class="n"><b>${sgnC(n)}</b></td></tr>`; }).join('')}</tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>7 хоног</th><th class="n">Орсон</th><th class="n">Үйл ажиллагаа</th><th class="n">Бараа</th><th class="n">Зээл</th><th class="n">Эзэмшигч</th><th class="n">Цэвэр</th></tr></thead><tbody>${Object.entries(W).sort().map(([k, o]) => { const n = o.in - o.op - o.stock - o.debt - o.owner; return `<tr><td class="mono">${esc(k > a ? k : a)} – ${esc(shiftDay(k, 6) < z ? shiftDay(k, 6) : z)}</td><td class="n">${fmt0(o.in)}</td><td class="n">−${fmt0(o.op)}</td><td class="n">−${fmt0(o.stock)}</td><td class="n">−${fmt0(o.debt)}</td><td class="n">−${fmt0(o.owner)}</td><td class="n"><b>${sgnC(n)}</b></td></tr>`; }).join('')}</tbody></table></div>
     <div class="row" style="margin-top:8px"><button class="btn" type="button" id="pl-cf-x">📥 Гүйлгээний жагсаалт (Excel)</button></div>
     <p class="note">Мөр дээр дарвал задарна: ангилал → хүлээн авагч → гүйлгээ бүр. Гарсан мөнгө: банкны хуулга (хяналтад оруулсан) + хуулгагүй өдрүүдэд имэйл мэдэгдэл. Данс хоорондын шилжүүлэг тооцохгүй. 👤 тэмдэглэсэн гүйлгээ «Эзэмшигч» мөрөнд.</p>`;
 }
@@ -6444,36 +6483,60 @@ function drDiag(F, E, outAll){
   return `<details open style="margin-top:10px"><summary><b>🔎 ${esc(c.date)}-ны зөрүү ${sgn(c.diff)} — боломжит шалтгаан</b></summary><ul style="margin:6px 0 0 18px;padding:0">${L.map(([k, h]) => `<li style="margin:4px 0">${k === 'bad' ? '❗ ' : k === 'ok' ? '✓ ' : ''}${h}</li>`).join('')}</ul>
     ${ch.length ? `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Данс</th><th class="n">${esc(E.from)}</th><th class="n">${esc(c.date)}</th><th class="n">Бодит өөрчлөлт</th></tr></thead><tbody>${ch.map(x => `<tr><td>${esc(x[0])}</td><td class="n">${fmt(x[2])}</td><td class="n">${fmt(x[3])}</td><td class="n">${sgn(x[1])}</td></tr>`).join('')}<tr style="font-weight:700"><td>Нийт</td><td class="n">${fmt(E.open)}</td><td class="n">${fmt(c.actual)}</td><td class="n">${sgn(c.actual - E.open)} <span class="note">(тооцоогоор ${sgn(exp)})</span></td></tr></tbody></table></div><p class="note">Аль дансны өсөлт бага/сөрөг байгааг хараарай — тэр дансны хуулгыг шалгавал шалтгаан тодорно.</p>` : ''}</details>`;
 }
+
+// ===================== upd190: one source of balances — bank statement first, the hand-entered one where there is no statement =====================
+const fmt0 = n => fmt(Math.round(+n || 0) || 0), sgn0 = n => { const v = Math.round(+n || 0) || 0; return (v > 0 ? '+' : '') + fmt(v); };   // whole ₮ on screen (exact amounts stay in Excel)
+const BALX = {key: '', list: []};
+function balsAll(){
+  const man = (S.balances || []).filter(b => b.date), st = DR.stmt || {}, key = man.length + '|' + man.map(b => b.at || '').sort().pop() + '|' + Object.keys(st).length + '|' + Object.values(st).reduce((q, D) => q + Object.keys(D.days || {}).length, 0) + '|' + today();
+  if (BALX.key === key) return BALX.list;
+  const M = balMap(), seen = new Set(Object.values(st).map(D => D.acc)), byDate = Object.fromEntries(man.map(b => [b.date, b]));
+  const endBal = (a, d) => { const D = st[a + '_' + d.slice(0, 7)], x = D && D.days && D.days[d.slice(8)]; return x && x.bal != null ? +x.bal : null; };
+  const out = []; let carry = {}; const from = shiftDay(today(), -100), manOld = man.filter(b => b.date < from).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  for (const b of manOld){ out.push({...b, src: b.src === 'stmt' ? 'stmt' : 'man'}); if (b.src !== 'stmt') carry = {...carry, ...(b.items || {})}; }
+  for (let d = from; d <= today(); d = shiftDay(d, 1)){ const prev = shiftDay(d, -1), m = byDate[d], isMan = !!(m && m.src !== 'stmt'), items = {}; let nS = 0, bad = false, uc = false;
+    for (const [k] of BAL_ACCS){ const accs = (M[k] || []).filter(a => seen.has(a)); let v = 0, ok = accs.length > 0;
+      for (const a of accs){ const x = endBal(a, prev); if (x == null){ ok = false; break; } v += x; }
+      if (ok){ items[k] = Math.round(v * 100) / 100; nS++; }
+      else if (m && (m.items || {})[k] != null) items[k] = +m.items[k] || 0;
+      else if (accs.length){ bad = true; break; }                 // this account has statements, but not for this day → no reliable balance
+      else { items[k] = +carry[k] || 0; if (items[k]) uc = true; } }                          // an account without any statement: the last hand-entered amount
+    if (m && (bad || !nS)){ out.push({...m, src: isMan ? 'man' : 'stmt'}); if (isMan) carry = {...carry, ...(m.items || {})}; continue; }
+    if (bad || !nS) continue;
+    out.push({id: 'stmt-' + d, date: d, at: (m && m.at) || d + 'T00:00:00.000Z', items, src: isMan || uc ? 'mix' : 'stmt', by: m && m.by}); if (isMan) carry = {...carry, ...(m.items || {})}; }
+  BALX.key = key; BALX.list = out; return out;
+}
+const balSrcLabel = b => !b ? '' : b.src === 'stmt' ? 'банкны хуулгаас' : b.src === 'mix' ? 'банкны хуулгаас (хуулгагүй данс — гараар бүртгэснээр)' : 'гараар бүртгэсэн';
 function renderFlow(a, z){
   $('#dr-flow-card').hidden = !DR.canFlow; if (!DR.canFlow) return;
-  const bals = S.balances.map(b => ({date: b.date, total: BAL_ACCS.reduce((q, [k]) => q + (+((b.items || {})[k]) || 0), 0)}));
+  const bals = balsAll().map(b => ({date: b.date, total: BAL_ACCS.reduce((q, [k]) => q + (+((b.items || {})[k]) || 0), 0)}));
   // the expected balance rolls forward from the last recorded balance, so outflows are needed from that day on
   const openD = (bals.filter(b => b.date <= a).sort((x, y) => x.date.localeCompare(y.date)).pop() || {}).date || a;
   if (typeof stmtFromRuns === 'function') stmtFromRuns(openD < a ? openD : a, z);   // statements of saved revenue controls
   const outAll = drFlowTx(openD < a ? openD : a, z), out = outAll.filter(t => t.date >= a);
   const pkRun = (S.runs || []).filter(r => r.waterfall && r.waterfall.credit && r.waterfall.credit.smart > 0 && r.waterfall.credit.pk != null).sort((x, y) => String(y.d1).localeCompare(String(x.d1)))[0];
   const F = DAILY.flow(Object.values(DR.days), outAll, bals, a, z, pkRun ? Math.min(1, pkRun.waterfall.credit.pk / pkRun.waterfall.credit.smart) : 0), T = F.tot;
-  $('#dr-flow-kpis').innerHTML = `<div class="kpi"><div class="l">Банкинд орох ёстой (бэлэн бус)</div><div class="v">${fmt(T.bank)}</div><div class="s">шимтгэл ${fmt(T.fee)}</div></div>
-    <div class="kpi warn"><div class="l">Бэлэн — тушаагдах ёстой</div><div class="v">${fmt(T.cash)}</div><div class="s">зээлээр зарсан: ${Object.entries(F.creditBy).map(([f, v]) => `${esc(f)} ${fmt(v)}`).join(' · ') || '0'} (StorePay сарын дараа орно) · энэ хугацаанд зээлээс орох: ${fmt(T.crIn)}</div></div>
-    <div class="kpi bad"><div class="l">Гарсан шилжүүлэг</div><div class="v">${fmt(T.out)}</div><div class="s">${out.length} гүйлгээ</div></div>
-    <div class="kpi ${T.net < 0 ? 'bad' : 'ok'}"><div class="l">Цэвэр урсгал</div><div class="v">${sgn(T.net)}</div><div class="s">орох − гарсан</div></div>`;
+  $('#dr-flow-kpis').innerHTML = `<div class="kpi"><div class="l">Банкинд орох ёстой (бэлэн бус)</div><div class="v">${fmt0(T.bank)}</div><div class="s">шимтгэл ${fmt0(T.fee)}</div></div>
+    <div class="kpi warn"><div class="l">Бэлэн — тушаагдах ёстой</div><div class="v">${fmt0(T.cash)}</div><div class="s">зээлээр зарсан: ${Object.entries(F.creditBy).map(([f, v]) => `${esc(f)} ${fmt0(v)}`).join(' · ') || '0'} (StorePay сарын дараа орно) · энэ хугацаанд зээлээс орох: ${fmt0(T.crIn)}</div></div>
+    <div class="kpi bad"><div class="l">Гарсан шилжүүлэг</div><div class="v">${fmt0(T.out)}</div><div class="s">${out.length} гүйлгээ</div></div>
+    <div class="kpi ${T.net < 0 ? 'bad' : 'ok'}"><div class="l">Цэвэр урсгал</div><div class="v">${sgn0(T.net)}</div><div class="s">орох − гарсан</div></div>`;
   const E = F.exp;
   if (!E) $('#dr-exp').innerHTML = `<div class="banner" style="background:var(--warn-soft)">Хүлээгдэж буй үлдэгдэл тооцохын тулд «Дансны үлдэгдэл» хэсэгт эхлэх өдрийн (эсвэл түүнээс өмнөх) үлдэгдлийг бүртгэнэ үү.</div>`;
   else { const P = E.parts || {}, spGot = drSpGot(E.from, shiftDay(E.at, -1));
-    $('#dr-exp').innerHTML = `<div class="banner"><div>Бүртгэсэн үлдэгдэл <b>${esc(E.from)}</b>: <b>${fmt(E.open)} ₮</b> → <b>${esc(E.at)}-ны өглөөний хүлээгдэж буй үлдэгдэл: ${fmt(E.value)} ₮</b></div>
+    $('#dr-exp').innerHTML = `<div class="banner"><div>Эхлэх үлдэгдэл <b>${esc(E.from)}</b>: <b>${fmt0(E.open)} ₮</b> → <b>${esc(E.at)}-ны өглөөний хүлээгдэж буй үлдэгдэл: ${fmt0(E.value)} ₮</b></div>
       <table style="margin-top:6px;width:auto;font-size:13px"><tbody>
-        <tr><td>Эхлэх үлдэгдэл (${esc(E.from)})</td><td class="n">${fmt(E.open)}</td><td class="note"></td></tr>
-        <tr><td>+ Бэлэн бус борлуулалт (карт, QPay, шилжүүлэг; шимтгэлгүй)</td><td class="n">${fmt(P.bank)}</td><td class="note">Smart-ын тайлангаар</td></tr>
-        <tr><td>+ Бэлэн мөнгө</td><td class="n">${fmt(P.cash)}</td><td class="note"><b>таамаг:</b> банкинд тушаасан гэж үзсэн — үлдэгдэл бүртгэхээс өмнө тушаагаагүй бол үлдэгдэлд харагдахгүй</td></tr>
-        <tr style="background:var(--warn-soft)"><td><b>+ StorePay</b></td><td class="n"><b>${fmt(P.sp)}</b></td><td class="note"><b>таамаг:</b> ${P.spFrom && P.spFrom.length ? esc(P.spFrom[0]) + (P.spFrom.length > 1 ? ' – ' + esc(P.spFrom.at(-1)) : '') + '-ний' : 'сарын өмнөх'} StorePay борлуулалт сарын дараа орсон гэж үзсэн${spGot != null ? ` · <b>хуулгаар бодитоор орсон: ${fmt(spGot)}</b>${Math.abs(spGot - P.sp) > 1000 ? ` <span class="chip ${spGot < P.sp ? 'c-bad' : 'c-ok'}">${sgn(spGot - P.sp)}</span>` : ' ✓'}` : ' · хуулгаар шалгаагүй (хуулга оруулбал харагдана)'}</td></tr>
-        ${P.pk >= 1 ? `<tr><td>+ Pocket</td><td class="n">${fmt(P.pk)}</td><td class="note"><b>таамаг:</b> тухайн өдрийн Pocket борлуулалтыг нягтлан тэр өдөртөө данс руу татсан гэж үзсэн${(g => g != null ? ` · <b>хуулгаар орсон: ${fmt(g)}</b>${Math.abs(g - P.pk) > 1000 ? ` <span class="chip ${g < P.pk ? 'c-bad' : 'c-ok'}">${sgn(g - P.pk)}</span>` : ' ✓'}` : '')(drSpGot(E.from, shiftDay(E.at, -1), 'pk'))}</td></tr>` : ''}
-        <tr><td>− Гарсан шилжүүлэг</td><td class="n">−${fmt(P.out)}</td><td class="note">имэйл + хуулга</td></tr>
-        <tr style="font-weight:700"><td>= Хүлээгдэж буй</td><td class="n">${fmt(E.value)}</td><td class="note">StorePay-гүйгээр: ${fmt(E.value - P.sp)} · StorePay, бэлэнгүйгээр: ${fmt(E.value - P.sp - P.cash)}</td></tr>
+        <tr><td>Эхлэх үлдэгдэл (${esc(E.from)})</td><td class="n">${fmt0(E.open)}</td><td class="note"></td></tr>
+        <tr><td>+ Бэлэн бус борлуулалт (карт, QPay, шилжүүлэг; шимтгэлгүй)</td><td class="n">${fmt0(P.bank)}</td><td class="note">Smart-ын тайлангаар</td></tr>
+        <tr><td>+ Бэлэн мөнгө</td><td class="n">${fmt0(P.cash)}</td><td class="note"><b>таамаг:</b> банкинд тушаасан гэж үзсэн — үлдэгдэл бүртгэхээс өмнө тушаагаагүй бол үлдэгдэлд харагдахгүй</td></tr>
+        <tr style="background:var(--warn-soft)"><td><b>+ StorePay</b></td><td class="n"><b>${fmt0(P.sp)}</b></td><td class="note"><b>таамаг:</b> ${P.spFrom && P.spFrom.length ? esc(P.spFrom[0]) + (P.spFrom.length > 1 ? ' – ' + esc(P.spFrom.at(-1)) : '') + '-ний' : 'сарын өмнөх'} StorePay борлуулалт сарын дараа орсон гэж үзсэн${spGot != null ? ` · <b>хуулгаар бодитоор орсон: ${fmt0(spGot)}</b>${Math.abs(spGot - P.sp) > 1000 ? ` <span class="chip ${spGot < P.sp ? 'c-bad' : 'c-ok'}">${sgn0(spGot - P.sp)}</span>` : ' ✓'}` : ' · хуулгаар шалгаагүй (хуулга оруулбал харагдана)'}</td></tr>
+        ${P.pk >= 1 ? `<tr><td>+ Pocket</td><td class="n">${fmt0(P.pk)}</td><td class="note"><b>таамаг:</b> тухайн өдрийн Pocket борлуулалтыг нягтлан тэр өдөртөө данс руу татсан гэж үзсэн${(g => g != null ? ` · <b>хуулгаар орсон: ${fmt0(g)}</b>${Math.abs(g - P.pk) > 1000 ? ` <span class="chip ${g < P.pk ? 'c-bad' : 'c-ok'}">${sgn0(g - P.pk)}</span>` : ' ✓'}` : '')(drSpGot(E.from, shiftDay(E.at, -1), 'pk'))}</td></tr>` : ''}
+        <tr><td>− Гарсан шилжүүлэг</td><td class="n">−${fmt0(P.out)}</td><td class="note">имэйл + хуулга</td></tr>
+        <tr style="font-weight:700"><td>= Хүлээгдэж буй</td><td class="n">${fmt0(E.value)}</td><td class="note">StorePay-гүйгээр: ${fmt0(E.value - P.sp)} · StorePay, бэлэнгүйгээр: ${fmt0(E.value - P.sp - P.cash)}</td></tr>
       </tbody></table>${E.missing.length ? `<div class="note" style="color:var(--bad)">Өдрийн тайлангүй өдөр (орлого тооцогдоогүй): ${E.missing.join(', ')}</div>` : ''}</div>`
-    $('#dr-exp').innerHTML += (F.checks.length ? `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Өдөр (өглөө)</th><th class="n">Хүлээгдэж буй</th><th class="n">Бүртгэсэн бодит</th><th class="n">Зөрүү</th></tr></thead><tbody>${F.checks.map(c => `<tr class="${Math.abs(c.diff) > 100000 ? 'sev-bad' : 'sev-ok'}"><td class="mono">${esc(c.date)}</td><td class="n">${fmt(c.expected)}</td><td class="n">${fmt(c.actual)}</td><td class="n">${Math.abs(c.diff) > 100000 ? `<span class="chip c-bad">${sgn(c.diff)}</span>` : sgn(c.diff)}</td></tr>`).join('')}</tbody></table></div>` + drDiag(F, E, outAll) : ''); }
-  $('#dr-flow').innerHTML = F.rows.slice().reverse().map(r => `<tr><td class="mono">${esc(r.date)}${r.has ? '' : ' <span class="chip c-warn">тайлангүй</span>'}</td><td class="n">${fmt(r.bank)}</td><td class="n">${fmt(r.cash)}</td><td class="n">${fmt(r.credit)}${r.crSp >= 1 ? `<div class="note" style="color:var(--warn)">StorePay орох ${fmt(Math.round(r.crSp))}</div>` : ''}${r.crPk >= 1 ? `<div class="note">Pocket ${fmt(Math.round(r.crPk))}</div>` : ''}</td><td class="n">${r.out ? '−' + fmt(r.out) : '0'}</td><td class="n"><b>${sgn(r.net)}</b></td></tr>`).join('');
-  $('#dr-out').innerHTML = F.cats.length ? F.cats.map(c => `<tr><td>${esc(VIVI_CAT_LABEL(c.cat))}</td><td class="n">${c.n}</td><td class="n">${fmt(c.a)}</td></tr>`).join('') + `<tr style="font-weight:700"><td>Нийт</td><td class="n">${out.length}</td><td class="n">${fmt(T.out)}</td></tr>` : '<tr><td colspan="3" class="empty">Гарсан шилжүүлэг алга (имэйл ирээгүй).</td></tr>';
-  $('#dr-outlist').innerHTML = out.sort((x, y) => String(y.dt).localeCompare(String(x.dt))).slice(0, 300).map(t => `<tr><td class="mono">${esc(String(t.dt).replace('T', ' ').slice(0, 16))}</td><td>${esc(ACC_LABEL[VIVI.norm(t.fromAcc)] || t.fromAcc)}</td><td>${esc(t.toName || '')}<div class="note mono">${esc(t.toAcc || '')}</div></td><td class="n">${fmt(t.amount)}</td><td>${esc(t.desc || '')}</td><td><span class="chip ${t.mine ? 'c-warn' : 'c-grey'}">${esc(t.mine ? '👤 Миний хувийн зардал' : VIVI_CAT_LABEL(t.cat))}</span> <span class="note">${t.src === 'stmt' ? 'хуулга' : 'имэйл'}</span>${isOwner ? ` <button class="btn" type="button" data-tx-mine="${esc(t.id)}" style="padding:1px 6px" title="${t.mine ? 'Хувийн зардал биш' : 'Миний хувийн зардал гэж тэмдэглэх'}">${t.mine ? '↺' : '👤'}</button>` : ''}</td></tr>`).join('');
+    $('#dr-exp').innerHTML += (F.checks.length ? `<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Өдөр (өглөө)</th><th class="n">Хүлээгдэж буй</th><th class="n">Бүртгэсэн бодит</th><th class="n">Зөрүү</th></tr></thead><tbody>${F.checks.map(c => `<tr class="${Math.abs(c.diff) > 100000 ? 'sev-bad' : 'sev-ok'}"><td class="mono">${esc(c.date)}</td><td class="n">${fmt0(c.expected)}</td><td class="n">${fmt0(c.actual)}</td><td class="n">${Math.abs(c.diff) > 100000 ? `<span class="chip c-bad">${sgn0(c.diff)}</span>` : sgn0(c.diff)}</td></tr>`).join('')}</tbody></table></div>` + drDiag(F, E, outAll) : ''); }
+  $('#dr-flow').innerHTML = F.rows.slice().reverse().map(r => `<tr><td class="mono">${esc(r.date)}${r.has ? '' : ' <span class="chip c-warn">тайлангүй</span>'}</td><td class="n">${fmt0(r.bank)}</td><td class="n">${fmt0(r.cash)}</td><td class="n">${fmt0(r.credit)}${r.crSp >= 1 ? `<div class="note" style="color:var(--warn)">StorePay орох ${fmt0(Math.round(r.crSp))}</div>` : ''}${r.crPk >= 1 ? `<div class="note">Pocket ${fmt0(Math.round(r.crPk))}</div>` : ''}</td><td class="n">${r.out ? '−' + fmt0(r.out) : '0'}</td><td class="n"><b>${sgn0(r.net)}</b></td></tr>`).join('');
+  $('#dr-out').innerHTML = F.cats.length ? F.cats.map(c => `<tr><td>${esc(VIVI_CAT_LABEL(c.cat))}</td><td class="n">${c.n}</td><td class="n">${fmt0(c.a)}</td></tr>`).join('') + `<tr style="font-weight:700"><td>Нийт</td><td class="n">${out.length}</td><td class="n">${fmt0(T.out)}</td></tr>` : '<tr><td colspan="3" class="empty">Гарсан шилжүүлэг алга (имэйл ирээгүй).</td></tr>';
+  $('#dr-outlist').innerHTML = out.sort((x, y) => String(y.dt).localeCompare(String(x.dt))).slice(0, 300).map(t => `<tr><td class="mono">${esc(String(t.dt).replace('T', ' ').slice(0, 16))}</td><td>${esc(ACC_LABEL[VIVI.norm(t.fromAcc)] || t.fromAcc)}</td><td>${esc(t.toName || '')}<div class="note mono">${esc(t.toAcc || '')}</div></td><td class="n">${fmt0(t.amount)}</td><td>${esc(t.desc || '')}</td><td><span class="chip ${t.mine ? 'c-warn' : 'c-grey'}">${esc(t.mine ? '👤 Миний хувийн зардал' : VIVI_CAT_LABEL(t.cat))}</span> <span class="note">${t.src === 'stmt' ? 'хуулга' : 'имэйл'}</span>${isOwner ? ` <button class="btn" type="button" data-tx-mine="${esc(t.id)}" style="padding:1px 6px" title="${t.mine ? 'Хувийн зардал биш' : 'Миний хувийн зардал гэж тэмдэглэх'}">${t.mine ? '↺' : '👤'}</button>` : ''}</td></tr>`).join('');
 }
 
 document.addEventListener('click', async e => { const b = e.target.closest('[data-tx-mine]'); if (!b || !isOwner || !db) return; const id = b.dataset.txMine, on = !((DR.marks || {})[id] || {}).own;
@@ -8154,7 +8217,7 @@ function flRender(){
       <div class="kpi"><div class="l">+ Орсон (гаднаас)</div><div class="v">${fmt(sumR('inn'))}</div><div class="s">дотоод шилжүүлэг ${fmt(sumR('iin'))}</div></div>
       <div class="kpi"><div class="l">− Гарсан (гадагш)</div><div class="v">${fmt(sumR('out'))}</div><div class="s">дотоод шилжүүлэг ${fmt(sumR('iout'))}</div></div>
       <div class="kpi ${brk || missDays.length ? 'warn' : ''}"><div class="l">= Хаалтын үлдэгдэл (${esc(last ? last.d : M.z)})</div><div class="v">${last ? fmt(last.close) : '–'}</div><div class="s">${brk ? chip('c-bad', brk + ' зөрүү') : chip('c-ok', '✓ тэнцэж байна')} ${missDays.length ? chip('c-warn', missDays.length + ' өдөр хуулга дутуу') : ''}</div></div>
-      <div class="kpi ${noneN ? 'bad' : ''}" data-flst="none" role="button" tabindex="0" style="cursor:pointer"><div class="l">Хүсэлтгүй зарлага ›</div><div class="v">${noneN}</div><div class="s">${fmt(noneAmt)} ₮</div></div>
+      <div class="kpi ${noneN ? 'bad' : ''}" data-flst="none" role="button" tabindex="0" style="cursor:pointer"><div class="l">Хүсэлтгүй гүйлгээ ›</div><div class="v">${noneN}</div><div class="s">${fmt(noneAmt)} ₮</div></div>
     </div>
     <p class="note" style="margin:8px 0 0">«Тэнцэж байна» = өмнөх өдрийн хаалтын үлдэгдэл + орсон − гарсан нь банкны хуулгын хаалтын үлдэгдэлтэй таарч байна. Хуулгагүй данс тооцоонд орохгүй тул «хуулга дутуу» өдрийг эхлээд нөхнө үү. Хувийн данс (${[...DR_OUTSIDE].join(', ')}) тооцоонд орохгүй.</p>`;
   // days
@@ -9574,7 +9637,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-goto-data]
 function renderData(){
   renderDutyBanner(); try{ renderDailyRecent(); }catch(e){ console.warn('daily recent', e); }
   try{ renderUpBox('#up-rev', ['stmt'], true); renderUpBox('#up-pl', ['stmt'], true); renderUpBox('#up-paystmt', ['stmt']); renderUpBox('#up-aging', ['aging']); renderUpBox('#up-lpp', ['lpp']); renderUpBox('#up-inv', ['inv']); renderUpBox('#up-payroll', ['payroll']); }catch(e){ console.warn('upbox', e); }
-  if (!$('#ds-cal')) return; const P = document.querySelector('[data-panel="data"]'); if (!P || P.hidden) return;
+  if (!$('#ds-cal')) return; const P = document.querySelector('[data-panel="data"]'); if (!P || (P.hidden && !pVis('today'))) return;   // upd192: the month closing is shown in «Өнөөдөр»
   if (!DS.init){ DS.init = true; DS.month = shiftDay(today(), -1).slice(0, 7);
     $('#ds-month').addEventListener('change', e => { DS.month = e.target.value; renderData(); });
     $('#ds-prev').addEventListener('click', () => { DS.month = shiftDay(DS.month + '-01', -1).slice(0, 7); renderData(); });
@@ -9844,7 +9907,7 @@ function chatBtn(r){ const c = CH.chats.find(x => x.id === 'req_' + r.id); retur
 // ----- upd182: menu bar order (dark bar: header + main menu, then the white sub-menu strip), request form fold for the owner -----
 function rqFold(fold){ const c = $('#req-form-card'), b = $('#rq-fold'); if (!c || !b) return; c.classList.toggle('collapsed', !!fold); b.textContent = fold ? '＋ Шинэ хүсэлт бичих' : '▲ Хураах'; }
 (function(){ const b = document.getElementById('rq-fold'); if (b) b.addEventListener('click', () => rqFold(!$('#req-form-card').classList.contains('collapsed'))); })();
-const NAV_GROUPS = [['fin', '💰 Санхүү', ['req', 'rqs', 'bank', 'rev', 'flow', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl']],
+const NAV_GROUPS = [['fin', '💰 Санхүү', ['today', 'req', 'rqs', 'bank', 'rev', 'flow', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl']],
   ['hr', '👥 HR', ['hr']], ['chat', '💬 Чат', ['chat']], ['set', '⚙ Тохиргоо', ['set', 'data']]];
 const navGrpOf = t => (NAV_GROUPS.find(g => g[2].includes(t)) || NAV_GROUPS[0])[0];
 let NAV_G = '';
@@ -9917,8 +9980,12 @@ function renderRevGrid(run){
   const {cell, lastZ} = rvCells(run), L = Object.values(cell), W = run.waterfall || {};
   let ts = 0, tb = 0; for (const k of Object.keys(CH_LABEL)) if (W[k]){ ts += W[k].smart; tb += W[k].bank; }
   const nb = L.filter(o => o.st === 'bad').length, nw = L.filter(o => o.st === 'wait').length, left = L.filter(o => o.st === 'bad').reduce((a, o) => a + o.left, 0);
-  K.innerHTML = `<div><div class="l">POS борлуулалт</div><div class="v">${fmt(Math.round(ts))} ₮</div></div><div><div class="l">Дансанд орсон</div><div class="v">${fmt(Math.round(tb))} ₮</div></div>`
-    + `<div class="${nb ? 'bad' : ''}"><div class="l">Шалгах зөрүү (хаагдаагүй)</div><div class="v">${nb ? sgn(Math.round(left)) + ' ₮' : '0 ₮'}</div></div><div><div class="l">Шалгах / хүлээгдэж буй нүд</div><div class="v"><span style="color:${nb ? 'var(--bad)' : 'inherit'}">${nb}</span> / ${nw}</div></div>`;
+  // upd191: what was due by now and came / what could not come yet / what has to be checked — so the header never looks like missing money
+  const waitAmt = L.filter(o => o.st === 'wait').reduce((a, o) => a + (o.smart - o.bank), 0), other = (tb - ts) + waitAmt - left;
+  K.innerHTML = `<div><div class="l">POS борлуулалт</div><div class="v">${fmt(Math.round(ts))} ₮</div><div class="s">дансанд орсон ${fmt(Math.round(tb))} ₮</div></div>`
+    + `<div><div class="l">⏳ Хүлээгдэж буй — хараахан орох ёсгүй</div><div class="v">${fmt(Math.round(waitAmt))} ₮</div><div class="s">${nw} нүд · дараагийн хуулгаар шалгана</div></div>`
+    + `<div class="${nb ? 'bad' : 'ok'}"><div class="l">Шалгах зөрүү (хаагдаагүй)</div><div class="v">${nb ? sgn(Math.round(left)) + ' ₮' : '✓ 0 ₮'}</div><div class="s">${nb ? nb + ' нүд — улаан нүдэн дээр дарна' : 'шалгах зүйл алга'}</div></div>`
+    + `<div><div class="l">Бусад: шимтгэл, хаасан зөрүү, илүү орсон</div><div class="v">${sgn(Math.round(other))} ₮</div><div class="s">POS − хүлээгдэж буй + зөрүү + бусад = орсон</div></div>`;
   const stores = [...new Set(L.map(o => o.store))].sort((a, b) => L.filter(o => o.store === b).reduce((x, o) => x + o.smart, 0) - L.filter(o => o.store === a).reduce((x, o) => x + o.smart, 0));
   const rows = [...new Set(L.map(o => o.d + (RV.mode === 'form' ? '|' + o.ch : '')))].sort((a, b) => a < b ? 1 : a > b ? -1 : 0);
   if (!RV.sel || !cell[RV.sel]){ const f = L.filter(o => o.st === 'bad').sort((a, b) => a.d < b.d ? 1 : -1)[0]; RV.sel = f ? f.k : ''; }
@@ -10006,6 +10073,10 @@ function flvSync(){ const P = document.querySelector('section[data-panel="flow"]
   $$('#fl-view [data-flv-b]').forEach(b => { b.hidden = !can[b.dataset.flvB]; b.setAttribute('aria-pressed', b.dataset.flvB === v); });
   if (P.dataset.flv !== v) P.dataset.flv = v; return v; }
 function flvRender(){ const v = flvSync();
+  { let el = $('#fl-balsrc'); if (!el){ el = document.createElement('div'); el.id = 'fl-balsrc'; el.className = 'note'; el.style.marginTop = '8px'; $('#fl-head').appendChild(el); }
+    const L = balsAll(), o = v === 'fc' ? L.slice().sort((x, y) => String(x.date).localeCompare(String(y.date))).pop() : (L.filter(b => b.date <= FL.a).sort((x, y) => String(x.date).localeCompare(String(y.date))).pop() || L.filter(b => b.date > FL.a && b.date <= shiftDay(FL.z, 1)).sort((x, y) => String(x.date).localeCompare(String(y.date)))[0]);
+    const t = v === 'day' ? 'Үлдэгдэл: банкны хуулгаас (данс бүрээр).' : o ? `Эхлэх үлдэгдэл: <b>${esc(o.date)}</b> өглөө — ${balSrcLabel(o)}.` : 'Эхлэх үлдэгдэл алга: банкны хуулга оруулах эсвэл «Дансны үлдэгдэл»-д гараар бүртгэнэ.';
+    if (el.innerHTML !== t) el.innerHTML = t; }
   if (v === 'day') flRender(); else { $('#fl-from').value = FL.a; $('#fl-to').value = FL.z; }
   if (v === 'exp') renderFlow(FL.a, FL.z);
   if (v === 'fc') renderCP();
@@ -10095,7 +10166,129 @@ function foldWhy(root){ if (!root) return; root.querySelectorAll('p.note').forEa
     const body = document.createElement('div'); body.className = 'rv-in'; [...inner.childNodes].filter(x => x !== sm).forEach(x => body.appendChild(x)); inner.appendChild(body); man.replaceWith(inner); } }
   foldWhy(P); foldWhy(F);
 })();
-{ const _show = showTab; showTab = function(t){ _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
+
+// ===================== upd192: «Өнөөдөр» — the day's work in one list; the four cards and the month closing live here =====================
+const TD = {lazy: false};
+(function(){ const P = document.querySelector('section[data-panel="today"]'); if (!P) return;
+  const k = document.querySelector('#app > .kpis, #app .kpis'); if (k) $('#td-kpis').appendChild(k);
+  const mc = $('#ds-close') && $('#ds-close').closest('.card'); if (mc){ const dp = mc.parentElement; P.appendChild(mc); mc.id = 'td-close'; const h = mc.querySelector('h2'); if (h) h.insertAdjacentHTML('beforeend', ' <span class="note" id="td-close-m" style="font-weight:400"></span>');
+    const n = document.createElement('div'); n.className = 'card'; n.innerHTML = '<p class="note" style="margin:0">🔒 Сарын хаалт → <a href="#" data-td-go="today">«Санхүү» › Өнөөдөр</a></p>'; const first = dp.querySelector('.card'); if (first) first.after(n); }
+  setTimeout(() => { try{ if (!localStorage.getItem('vivi-tab')){ const b = document.querySelector('nav.tabs button[data-tab="today"]'); if (b && !b.hidden) showTab('today'); } }catch(e){} }, 0);
+})();
+function renderToday(){
+  const box = $('#td-list'); if (!box) return;
+  if (!TD.lazy){ TD.lazy = true; setTimeout(() => { ['rev', 'pay', 'contr', 'data'].forEach(t => { try{ window.VIVI_NEED && VIVI_NEED(t); }catch(e){} }); }, 1200); }
+  const on = t => { const b = document.querySelector(`nav.tabs button[data-tab="${t}"]`); return !!(b && !b.hidden); };
+  const bn = id => { const e = document.getElementById(id); return e && !e.hidden ? (parseInt(e.textContent, 10) || 0) : 0; }, tx = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
+  const R = [], t = today(), yd = shiftDay(t, -1);
+  if (on('req')) R.push(['req', 'Төлбөрийн хүсэлт — шийдвэр хүлээж буй', bn('t-req'), bn('t-req') ? tx('k-pend-s') : 'бүгд шийдвэрлэгдсэн']);
+  if (on('bank')){ let n7 = 0, a7 = 0; try{ const mt = matchBank(), from = shiftDay(t, -6); for (const x of S.banktx) if (!x._old && mt[x.id] && mt[x.id].st === 'none' && String(x.dt).slice(0, 10) >= from){ n7++; a7 += +x.amount || 0; } }catch(e){}
+    R.push(['bank', 'Хүсэлтгүй гүйлгээ — сүүлийн 7 хоног', n7, n7 ? fmt0(a7) + ' ₮' + (bn('t-bank') > n7 ? ` · нийт ${bn('t-bank')} (45 хоногт)` : '') : bn('t-bank') ? `сүүлийн 7 хоногт алга · өмнөх ${bn('t-bank')}` : 'бүгд тулгагдсан']); }
+  if (on('rev')) R.push(['rev', 'Орлого тулгалт — шалгах зөрүү', bn('t-rev'), bn('t-rev') ? 'улаан нүд / батлах шийдвэр' : 'шалгах зөрүү алга']);
+  if (on('cash')){ const c = parseInt(tx('k-cash'), 10); R.push(['cash', 'Бэлэн мөнгө — тайлбаргүй өдөр', isNaN(c) ? null : c, isNaN(c) ? 'өгөгдөл ачаалаагүй' : c ? tx('k-cash-s') : 'бүгд тайлбартай']); }
+  if (on('pay')) R.push(['pay', 'Цалин — жагсаалт, жагсаалтгүй шилжүүлэг', bn('t-pay'), bn('t-pay') ? 'шийдвэр / тодруулах' : 'хүлээгдэж буй зүйл алга']);
+  if (on('contr')) R.push(['contr', 'Гэрээ — төлөх хугацаа дөхсөн / хэтэрсэн', bn('t-ct'), bn('t-ct') ? '' : 'ойрын төлбөр алга']);
+  if (on('pl')){ const u = $('#pl-unk-n'), k = u && !u.hidden ? parseInt(u.textContent, 10) || 0 : null; R.push(['pl', 'Тодруулах — ангилаагүй зарлага', k, k == null ? '«Дотоод тайлан»-г нээхэд тооцно' : k ? 'ангилал сонгоно' : 'бүгд ангилагдсан']); }
+  if (on('daily')){ const live = !!DR.live, D = DR.days[yd], has = !!(D && D.stores); R.push(['daily', `Өдрийн тайлан — өчигдөр (${yd})`, !live ? null : has ? 0 : 1, !live ? 'ачаалж байна…' : has ? 'орсон' : 'алга — сервер / «POS-оос татах»']); }
+  if (on('data')) R.push(['data', 'Өгөгдлийн төлөв — хуулга, тайлангийн бүрдэл', null, 'сарын календарь']);
+  const html = R.map(([tab, l, n, sub]) => `<div class="td-row ${n == null ? '' : n ? 'bad' : 'ok'}"><span class="td-n">${n == null ? '–' : n ? n : '✓'}</span><span class="td-t"><b>${esc(l)}</b><span class="note">${esc(sub || '')}</span></span><button class="btn" type="button" data-td-go="${tab}">Нээх ›</button></div>`).join('');
+  if (box.innerHTML !== html) box.innerHTML = html;
+  if (on('data') || isOwner){ try{ renderData(); }catch(e){ console.warn('today data', e); } const m = $('#td-close-m'); if (m && typeof DS !== 'undefined') m.textContent = '· ' + (DS.month || '').replace('-', '.'); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-td-go]'); if (!b) return; e.preventDefault(); showTab(b.dataset.tdGo); });
+{ const _ri = renderInner; renderInner = function(){ _ri.apply(this, arguments); if (pVis('today')) try{ renderToday(); }catch(e){ console.warn('today', e); } }; }
+
+// ===================== upd193: Excel-like headers for every table (generic; state survives re-rendering) =====================
+const XH = {st: {}, pop: null};
+const xhSkip = t => !t || t.classList.contains('ds-cal') || t.classList.contains('hr-grid') || t.classList.contains('rv-grid') || t.closest('#rv-grid') || !t.tHead || !t.closest('#app');
+const xhSig = t => { const b = t.tBodies[0], id = (b && b.id) || (t.tHead && t.tHead.id) || t.id || ((t.closest('[id]') || {}).id || '') + '#' + [...(t.closest('[id]') || document).querySelectorAll('table')].indexOf(t); return id + '|' + xhHead(t).join('¦'); };
+const xhHead = t => { const r = t.tHead.rows[t.tHead.rows.length - 1]; return r ? [...r.cells].map(c => c.textContent.trim()) : []; };
+const xhNum = v => { const x = String(v).replace(/[\s ₮%]/g, '').replace(/−/g, '-').replace(',', '.'); return x !== '' && /^[+-]?\d+(\.\d+)?$/.test(x) ? parseFloat(x) : null; };
+const xhCell = (tr, i) => { const c = tr.cells[i]; return c ? c.textContent.trim().replace(/\s+/g, ' ') : ''; };
+function xhRows(t){ const n = xhHead(t).length, G = [], tot = []; if (!t.tBodies[0]) return {G, tot};
+  for (const tr of [...t.tBodies[0].rows]){ if (tr.classList.contains('xh-foot')) continue;
+    const isTot = /^(Нийт|Бүгд$|= )/.test(xhCell(tr, 0)) && /font-weight:\s*700/.test(tr.getAttribute('style') || '');
+    const isSub = tr.cells.length < n && G.length && [...tr.cells].some(c => c.colSpan > 1);
+    if (isTot) tot.push(tr); else if (isSub) G[G.length - 1].sub.push(tr); else if (tr.cells.length === 1 && tr.cells[0].colSpan > 1) tot.push(tr); else G.push({tr, sub: []}); }
+  return {G, tot}; }
+function xhApply(t){ const S = XH.st[xhSig(t)]; const head = t.tHead.rows[t.tHead.rows.length - 1];
+  [...head.cells].forEach((c, i) => { const f = S && (S.f[i] || S.q[i]); if (f) c.setAttribute('data-xf', '1'); else c.removeAttribute('data-xf'); if (S && S.sort === i) c.setAttribute('data-xs', S.dir); else c.removeAttribute('data-xs'); });
+  const b = t.tBodies[0]; if (!b) return; const old = b.querySelector('tr.xh-foot'); if (old) old.remove();
+  const {G, tot} = xhRows(t), act = S && (Object.keys(S.f).length || Object.keys(S.q).length);
+  if (!S){ for (const g of G){ g.tr.style.display = ''; } for (const x of tot) x.style.display = ''; return; }
+  if (S.sort != null){ const i = S.sort, key = g => { const v = xhCell(g.tr, i), x = xhNum(v); return x == null ? v.toLowerCase() : x; };
+    const srt = G.slice().sort((a, c) => { const x = key(a), y = key(c); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'mn')) * S.dir; });
+    if (srt.some((g, k) => g !== G[k])){ const ref = tot.find(x => x.parentNode === b) || null; for (const g of srt){ b.insertBefore(g.tr, ref); for (const u of g.sub) b.insertBefore(u, ref); } } }
+  let shown = 0; const sums = {};
+  for (const g of G){ let ok = true; for (const [i, set] of Object.entries(S.f)) if (!set.has(xhCell(g.tr, +i))) ok = false; for (const [i, q] of Object.entries(S.q)) if (!xhCell(g.tr, +i).toLowerCase().includes(q)) ok = false;
+    g.tr.style.display = ok ? '' : 'none'; for (const u of g.sub) if (!ok) u.style.display = 'none'; else if (u.style.display === 'none') u.style.display = '';
+    if (ok){ shown++; [...g.tr.cells].forEach((c, i) => { if (c.classList.contains('n')){ const x = xhNum(c.textContent); if (x != null) sums[i] = (sums[i] || 0) + x; } }); } }
+  for (const x of tot) x.style.display = act ? 'none' : '';
+  if (act){ const tr = document.createElement('tr'); tr.className = 'xh-foot'; const hs = xhHead(t);
+    tr.innerHTML = hs.map((h, i) => i === 0 ? `<td>Шүүсэн: ${shown} мөр</td>` : `<td class="${sums[i] != null && !/%/.test(h) ? 'n' : ''}">${sums[i] != null && !/%/.test(h) ? fmt(Math.round(sums[i] * 100) / 100) : ''}</td>`).join(''); b.appendChild(tr); } }
+function xhAll(){ const keys = Object.keys(XH.st); if (!keys.length) return; for (const t of document.querySelectorAll('#app table')){ if (xhSkip(t) || t.offsetParent === null) continue; if (XH.st[xhSig(t)]) try{ xhApply(t); }catch(e){ console.warn('xh', e); } } }
+function xhClose(){ if (XH.pop){ XH.pop.remove(); XH.pop = null; } }
+function xhOpen(th){ xhClose(); const t = th.closest('table'), i = th.cellIndex, sig = xhSig(t), S = XH.st[sig] || {f: {}, q: {}, sort: null, dir: 1};
+  const {G} = xhRows(t), vals = [...new Set(G.map(g => xhCell(g.tr, i)))].sort((a, b) => { const x = xhNum(a), y = xhNum(b); return x != null && y != null ? x - y : a.localeCompare(b, 'mn'); });
+  const cur = S.f[i], p = document.createElement('div'); p.id = 'xh-pop'; XH.pop = p;
+  p.innerHTML = `<div class="r"><button class="btn" data-x="asc">▲ Өсөхөөр</button><button class="btn" data-x="desc">▼ Буурахаар</button></div>
+    <input data-x="q" placeholder="🔍 хайх…" value="${esc(S.q[i] || '')}">
+    <div class="r" style="margin-top:6px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-x="all" ${cur ? '' : 'checked'}> <b>Бүгд (${vals.length})</b></label></div>
+    <div class="vals">${vals.slice(0, 400).map((v, k) => `<label title="${esc(v)}"><input type="checkbox" data-v="${k}" ${!cur || cur.has(v) ? 'checked' : ''}> ${esc(v === '' ? '(хоосон)' : v)}</label>`).join('')}${vals.length > 400 ? '<div class="note">… эхний 400 утга; хайлтаар нарийсгана</div>' : ''}</div>
+    <div class="r"><button class="btn primary" data-x="ok">Шүүх</button><button class="btn" data-x="clr">Цэвэрлэх</button><button class="btn" data-x="xl" title="Харагдаж буй мөрүүдийг Excel-ээр">📥 Excel</button></div>`;
+  document.body.appendChild(p); const r = th.getBoundingClientRect(); p.style.top = (window.scrollY + r.bottom + 4) + 'px'; p.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - p.offsetWidth - 8)) + 'px';
+  const save = () => { XH.st[sig] = S; if (S.sort == null && !Object.keys(S.f).length && !Object.keys(S.q).length) delete XH.st[sig]; xhApply(t); };
+  p.addEventListener('input', e => { if (e.target.dataset.x === 'q'){ const q = e.target.value.trim().toLowerCase(); p.querySelectorAll('.vals label').forEach(l => { l.style.display = l.textContent.toLowerCase().includes(q) ? '' : 'none'; }); } });
+  p.addEventListener('change', e => { if (e.target.dataset.x === 'all') p.querySelectorAll('.vals input').forEach(c => { if (c.closest('label').style.display !== 'none') c.checked = e.target.checked; }); });
+  p.addEventListener('keydown', e => { if (e.key === 'Enter') p.querySelector('[data-x="ok"]').click(); if (e.key === 'Escape') xhClose(); });
+  p.addEventListener('click', async e => { const x = e.target.dataset.x; if (!x || x === 'q' || x === 'all') return;
+    if (x === 'asc' || x === 'desc'){ S.sort = i; S.dir = x === 'asc' ? 1 : -1; save(); xhClose(); }
+    else if (x === 'clr'){ delete S.f[i]; delete S.q[i]; if (S.sort === i) S.sort = null; save(); xhClose(); }
+    else if (x === 'ok'){ const q = p.querySelector('[data-x="q"]').value.trim().toLowerCase(), boxes = [...p.querySelectorAll('.vals input')], on = boxes.filter(c => c.checked && c.closest('label').style.display !== 'none').map(c => vals[+c.dataset.v]);
+      const allOn = boxes.every(c => c.checked) && vals.length <= 400; if (q && vals.length > 400){ S.q[i] = q; delete S.f[i]; } else { delete S.q[i]; if (allOn && !q) delete S.f[i]; else S.f[i] = new Set(on); } save(); xhClose(); }
+    else if (x === 'xl'){ xhClose(); try{ if (window.VIVI_XLSX) await VIVI_XLSX.load(); const hs = xhHead(t), {G: G2} = xhRows(t), rows = [hs];
+        for (const g of G2) if (g.tr.style.display !== 'none') rows.push([...g.tr.cells].map(c => { const v = c.textContent.trim().replace(/\s+/g, ' '), n = c.classList.contains('n') ? xhNum(v) : null; return n != null ? n : v; }));
+        const ws = XLSX.utils.aoa_to_sheet(rows), wb = XLSX.utils.book_new(); ws['!cols'] = hs.map(h => ({wch: Math.max(10, Math.min(40, h.length + 6))})); XLSX.utils.book_append_sheet(wb, ws, 'Хүснэгт');
+        XLSX.writeFile(wb, 'VIVI_' + (sig.split('|')[0].replace(/[^\w-]/g, '') || 'table') + '_' + today() + '.xlsx'); }catch(err){ alert('Excel гаргаж чадсангүй: ' + (err.message || err)); } } });
+}
+document.addEventListener('click', e => { if (XH.pop && XH.pop.contains(e.target)) return; const th = e.target.closest('#app table > thead th');
+  if (!th || th.matches('[data-h],[data-xlh],[data-psort],[data-flsort],[data-prsort]') || !th.textContent.trim() || xhSkip(th.closest('table')) || e.target.closest('button,input,select,a,label')){ xhClose(); return; }
+  if (th.parentElement !== th.closest('thead').rows[th.closest('thead').rows.length - 1]){ xhClose(); return; } xhOpen(th); });
+{ const _ri2 = renderInner; renderInner = function(){ _ri2.apply(this, arguments); try{ xhAll(); }catch(e){ console.warn('xh', e); } }; }
+
+// ===================== upd194: own period per report, pointers instead of duplicates, batch approval =====================
+// 8) «Өдрийн тайлан» and «Дотоод тайлан» share the period state — each keeps its own now
+const PERKEEP = {cur: '', daily: null, pl: null};
+function perSwap(t){ const K = ['range', 'day', 'from', 'to', 'pending']; if (typeof DR === 'undefined') return;
+  if (!PERKEEP.cur){ const c = document.querySelector('nav.tabs button[aria-selected="true"]'); PERKEEP.cur = c ? c.dataset.tab : ''; }
+  if (PERKEEP.cur === 'daily' || PERKEEP.cur === 'pl') PERKEEP[PERKEEP.cur] = Object.fromEntries(K.map(k => [k, DR[k]]));
+  if ((t === 'daily' || t === 'pl') && PERKEEP[t] && t !== PERKEEP.cur) for (const k of K) DR[k] = PERKEEP[t][k];
+  PERKEEP.cur = t; }
+// 7) + 9) one place for each job — the other places point to it
+(function(){ const note = (sel, html, where) => { const el = document.querySelector(sel); if (!el) return; const p = document.createElement('p'); p.className = 'note x-ptr'; p.innerHTML = html; el[where || 'after'](p); };
+  const same = '📄 Банкны хуулгыг аль ч хэсэгт оруулсан <b>нэг санд</b> хадгалагдана — «Орлого тулгалт»-д оруулсан бол энд дахин оруулах шаардлагагүй.';
+  note('#pl-files', same); note('#pay-stmt-msg', same, 'before');
+  note('section[data-panel="bank"] .card', '🏷 Ангилаагүй зарлагыг нэг газар ангилна: <a href="#" data-td-go="pl">«Дотоод тайлан» › Тодруулах</a> — тэнд хадгалсан ангилал энд ч, «Харилцагчийн сан»-д ч автоматаар орно.', 'append');
+})();
+// 11) owner: approve several requests at once
+const RQB = {sel: new Set()};
+function rqBatch(){ const list = $('#req-list'); if (!list || !isOwner) return;
+  const cards = [...list.querySelectorAll('.req[data-req]')].filter(c => c.querySelector('button[data-act="approve"]'));
+  let bar = $('#rq-batch'); if (!cards.length){ if (bar) bar.hidden = true; RQB.sel.clear(); return; }
+  if (!bar){ bar = document.createElement('div'); bar.id = 'rq-batch'; bar.innerHTML = '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rq-all"> Бүгдийг сонгох</label><span class="note" id="rq-sum"></span><button class="btn ok" type="button" id="rq-go" disabled>✓ Сонгосныг зөвшөөрөх</button>'; list.before(bar); }
+  bar.hidden = false; const ids = new Set(cards.map(c => c.dataset.req)); for (const id of [...RQB.sel]) if (!ids.has(id)) RQB.sel.delete(id);
+  for (const c of cards) if (!c.querySelector('.rq-pick')){ const x = document.createElement('input'); x.type = 'checkbox'; x.className = 'rq-pick'; x.dataset.rq = c.dataset.req; x.checked = RQB.sel.has(c.dataset.req); x.title = 'Олноор зөвшөөрөхөд сонгох'; c.prepend(x); }
+  const sum = S.requests.filter(r => RQB.sel.has(r.id)).reduce((q, r) => q + (+r.amount || 0), 0);
+  $('#rq-sum').textContent = RQB.sel.size ? `сонгосон ${RQB.sel.size} · ${fmt(sum)} ₮` : 'сонгоогүй'; $('#rq-go').disabled = !RQB.sel.size; $('#rq-all').checked = RQB.sel.size > 0 && RQB.sel.size === cards.length; }
+document.addEventListener('change', e => { const x = e.target; if (x.classList && x.classList.contains('rq-pick')){ if (x.checked) RQB.sel.add(x.dataset.rq); else RQB.sel.delete(x.dataset.rq); rqBatch(); }
+  if (x.id === 'rq-all'){ $$('#req-list .rq-pick').forEach(c => { c.checked = x.checked; if (x.checked) RQB.sel.add(c.dataset.rq); else RQB.sel.delete(c.dataset.rq); }); rqBatch(); } });
+document.addEventListener('click', async e => { if (!e.target.closest('#rq-go')) return; const ids = [...RQB.sel]; if (!ids.length) return;
+  const sum = S.requests.filter(r => RQB.sel.has(r.id)).reduce((q, r) => q + (+r.amount || 0), 0);
+  if (!confirm(`${ids.length} хүсэлтийг (нийт ${fmt(sum)} ₮) зөвшөөрөх үү?`)) return; $('#rq-go').disabled = true;
+  for (const id of ids){ const b = document.querySelector(`#req-list .req[data-req="${CSS.escape(id)}"] button[data-act="approve"]`); if (b && !b.disabled){ b.click(); await new Promise(r => setTimeout(r, 250)); } RQB.sel.delete(id); }
+  rqBatch(); });
+{ const _ri3 = renderInner; renderInner = function(){ _ri3.apply(this, arguments); if (pVis('req')) try{ rqBatch(); }catch(e){ console.warn('rq batch', e); } }; }
+{ const _show = showTab; showTab = function(t){ try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
   const cur = btns.find(b => b.getAttribute('aria-selected') === 'true'); if (!NAV_G) NAV_G = navGrpOf(cur ? cur.dataset.tab : 'req');
@@ -10214,9 +10407,9 @@ else VIVIFB.start(async () => {
   if (!isOwner){
     try{ const a = await db.doc('config/access').get(); const x = a.exists ? a.data() : {}; ALLOW = {...DEFAULT_PERMS, ...((x.perms || {})[String(user.email()).toLowerCase()] || {})}; }catch(e){ console.warn(e); }
   }
-  ALLOW.rcv = ['fc','dr','ns','ht'].some(k => ALLOW['rcv_' + k]); ALLOW.inv = !!(ALLOW.inv || ALLOW.invadm); ALLOW.chat = true; ALLOW.flow = !!(isOwner || (ALLOW.bank && ALLOW.bal) || ALLOW.bal); ALLOW.anal = !!ALLOW.daily; ALLOW.rot = !!ALLOW.daily; ALLOW.data = !!(ALLOW.daily || ALLOW.rev || ALLOW.cash || isOwner); if (ALLOW.req) ALLOW.reqsub = false;   // an accountant makes real requests; the employee form is only for people without «Төлбөрийн хүсэлт»
+  ALLOW.rcv = ['fc','dr','ns','ht'].some(k => ALLOW['rcv_' + k]); ALLOW.inv = !!(ALLOW.inv || ALLOW.invadm); ALLOW.chat = true; ALLOW.today = !!(isOwner || ALLOW.req || ALLOW.bank || ALLOW.rev || ALLOW.cash || ALLOW.bal || ALLOW.pay); ALLOW.flow = !!(isOwner || (ALLOW.bank && ALLOW.bal) || ALLOW.bal); ALLOW.anal = !!ALLOW.daily; ALLOW.rot = !!ALLOW.daily; ALLOW.data = !!(ALLOW.daily || ALLOW.rev || ALLOW.cash || isOwner); if (ALLOW.req) ALLOW.reqsub = false;   // an accountant makes real requests; the employee form is only for people without «Төлбөрийн хүсэлт»
   window.ALLOWX = ALLOW; if (!isOwner && !ALLOW.req && !ALLOW.rev) $('#role').textContent = 'Ажилтан · ' + user.email();
-  const TABS = {daily:'daily', req:'req', bank:'bank', rev:'rev', cash:'cash', bal:'bal', pay:'pay', pl:'pl', wh:'wh', rcv:'rcv', inv:'inv', reqsub:'rqs', contr:'contr', flow:'flow', hr:'hr', chat:'chat', anal:'anal', rot:'rot', data:'data'}, KPI = {req:'#k-pend', bank:'#k-unm', cash:'#k-cash', bal:'#k-bal'};
+  const TABS = {today:'today', daily:'daily', req:'req', bank:'bank', rev:'rev', cash:'cash', bal:'bal', pay:'pay', pl:'pl', wh:'wh', rcv:'rcv', inv:'inv', reqsub:'rqs', contr:'contr', flow:'flow', hr:'hr', chat:'chat', anal:'anal', rot:'rot', data:'data'}, KPI = {req:'#k-pend', bank:'#k-unm', cash:'#k-cash', bal:'#k-bal'};
   const OFF = new Set(['wh', 'rcv', 'inv', 'rot']);   // upd184: warehouse → VIVI POS panel
   for (const k in TABS){ const b = document.querySelector(`nav.tabs button[data-tab="${TABS[k]}"]`); if (b) b.hidden = !ALLOW[k] || OFF.has(TABS[k]) || (TABS[k] === 'rqs' && !!ALLOW.req); if (KPI[k]) $(KPI[k]).closest('.kpi').hidden = !ALLOW[k]; }   // upd184: staff requests are in «Төлбөрийн хүсэлт» (📨 Ажилтны хүсэлт) for whoever has it
   { const cur = document.querySelector('nav.tabs button[aria-selected="true"]'); if (!cur || cur.hidden){ const first = [...document.querySelectorAll('nav.tabs button')].find(b => !b.hidden); if (first) showTab(first.dataset.tab); } }
@@ -10224,7 +10417,7 @@ else VIVIFB.start(async () => {
   else if (![...document.querySelectorAll('nav.tabs button')].some(b => !b.hidden)) gate('Агуулахын ажил <b>VIVI POS самбар</b> руу шилжсэн: <a href="https://munkhdorjvivi-beep.github.io/vivi-pos/panel.html">POS самбар нээх</a>', true);
   // ----- start: only what the first screen needs (requests, bank KPI, cash KPI, balances, chat); every other part loads when its tab is first opened -----
   const LZ = {}, need = k => { const f = LZ[k]; if (!f) return; delete LZ[k]; try{ const t0 = performance.now(); f(); PERF.lazy[k] = Math.round(performance.now() - t0); }catch(e){ console.warn('lazy', k, e); } };
-  const LZ_TAB = {req: [], bank: [], rev: ['runs', 'daily', 'stmt', 'fix'], cash: ['runs', 'fix'], bal: ['runs', 'stmt', 'daily'], pay: ['pay', 'fix', 'data'], pl: ['pl', 'pay', 'runs', 'stmt', 'daily', 'data'],
+  const LZ_TAB = {today: [], req: [], bank: [], rev: ['runs', 'daily', 'stmt', 'fix'], cash: ['runs', 'fix'], bal: ['runs', 'stmt', 'daily'], pay: ['pay', 'fix', 'data'], pl: ['pl', 'pay', 'runs', 'stmt', 'daily', 'data'],
     wh: ['wh'], rcv: ['wh'], inv: ['inv'], hr: ['hr', 'pay'], daily: ['daily', 'runs', 'stmt', 'snap', 'data'], anal: ['daily', 'snap'], rot: ['daily', 'snap'], data: ['data', 'daily', 'snap', 'runs', 'stmt'],
     flow: ['stmt', 'runs', 'daily', 'data', 'pl'], contr: ['stmt'], set: ['audit']};
   window.VIVI_NEED = t => (LZ_TAB[t] || []).forEach(need);
