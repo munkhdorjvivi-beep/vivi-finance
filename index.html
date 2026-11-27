@@ -321,8 +321,19 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 /* ===== upd194 ===== */
 #rq-batch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;margin:0 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
 #rq-batch input,.rq-pick{width:auto}
-.rq-pick{transform:scale(1.25);margin:4px 8px 0 0;flex:none}
+.rq-pick{transform:scale(1.25);margin:4px 12px 8px 2px;float:left}
 .x-ptr{margin:8px 0 0}
+
+/* ===== upd195: compact requests, calendar from–to always on screen ===== */
+#rq-mode{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+#req-list.compact .req:not(.open){cursor:pointer;padding-top:8px;padding-bottom:8px}
+#req-list.compact .req:not(.open) > div:first-of-type > .meta ~ .meta,#req-list.compact .req:not(.open) > div:first-of-type > .note,#req-list.compact .req:not(.open) > div:first-of-type > a,#req-list.compact .req:not(.open) > .acts{display:none}
+#req-list.compact .req:not(.open) .amt{font-size:16px}
+#req-list.compact .req.open{outline:2px solid var(--bar,#16181d);outline-offset:-2px}
+#dr-custom[hidden],#pl-custom[hidden],#bank-custom[hidden]{display:inline-flex!important}
+#dr-range [data-f="custom"],#pl-range [data-f="custom"],#bank-range [data-f="custom"]{display:none}
+.xh-sub{color:var(--badge,#d7192f);font-weight:600}
+#td-close-x{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);line-height:1.8}
 </style>
 </head>
 <body>
@@ -369,7 +380,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd194</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd195</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -10177,7 +10188,7 @@ const TD = {lazy: false};
 })();
 function renderToday(){
   const box = $('#td-list'); if (!box) return;
-  if (!TD.lazy){ TD.lazy = true; setTimeout(() => { ['rev', 'pay', 'contr', 'data'].forEach(t => { try{ window.VIVI_NEED && VIVI_NEED(t); }catch(e){} }); }, 1200); }
+  if (!TD.lazy){ TD.lazy = true; setTimeout(() => { ['rev', 'pay', 'contr', 'data', 'pl'].forEach(t => { try{ if (on(t)) window.VIVI_NEED && VIVI_NEED(t); }catch(e){} }); setTimeout(() => { TD.unkOk = true; render(); }, 2500); }, 1200); }
   const on = t => { const b = document.querySelector(`nav.tabs button[data-tab="${t}"]`); return !!(b && !b.hidden); };
   const bn = id => { const e = document.getElementById(id); return e && !e.hidden ? (parseInt(e.textContent, 10) || 0) : 0; }, tx = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
   const R = [], t = today(), yd = shiftDay(t, -1);
@@ -10188,12 +10199,20 @@ function renderToday(){
   if (on('cash')){ const c = parseInt(tx('k-cash'), 10); R.push(['cash', 'Бэлэн мөнгө — тайлбаргүй өдөр', isNaN(c) ? null : c, isNaN(c) ? 'өгөгдөл ачаалаагүй' : c ? tx('k-cash-s') : 'бүгд тайлбартай']); }
   if (on('pay')) R.push(['pay', 'Цалин — жагсаалт, жагсаалтгүй шилжүүлэг', bn('t-pay'), bn('t-pay') ? 'шийдвэр / тодруулах' : 'хүлээгдэж буй зүйл алга']);
   if (on('contr')) R.push(['contr', 'Гэрээ — төлөх хугацаа дөхсөн / хэтэрсэн', bn('t-ct'), bn('t-ct') ? '' : 'ойрын төлбөр алга']);
-  if (on('pl')){ const u = $('#pl-unk-n'), k = u && !u.hidden ? parseInt(u.textContent, 10) || 0 : null; R.push(['pl', 'Тодруулах — ангилаагүй зарлага', k, k == null ? '«Дотоод тайлан»-г нээхэд тооцно' : k ? 'ангилал сонгоно' : 'бүгд ангилагдсан']); }
+  if (on('pl')){ const k = tdUnk(); R.push(['pl', 'Тодруулах — ангилаагүй зарлага (энэ сар)', k ? k.n : k, k == null ? 'тооцож байна…' : k.n ? fmt0(k.amt) + ' ₮ · ангилал сонгоно' : 'бүгд ангилагдсан']); }
   if (on('daily')){ const live = !!DR.live, D = DR.days[yd], has = !!(D && D.stores); R.push(['daily', `Өдрийн тайлан — өчигдөр (${yd})`, !live ? null : has ? 0 : 1, !live ? 'ачаалж байна…' : has ? 'орсон' : 'алга — сервер / «POS-оос татах»']); }
   if (on('data')) R.push(['data', 'Өгөгдлийн төлөв — хуулга, тайлангийн бүрдэл', null, 'сарын календарь']);
   const html = R.map(([tab, l, n, sub]) => `<div class="td-row ${n == null ? '' : n ? 'bad' : 'ok'}"><span class="td-n">${n == null ? '–' : n ? n : '✓'}</span><span class="td-t"><b>${esc(l)}</b><span class="note">${esc(sub || '')}</span></span><button class="btn" type="button" data-td-go="${tab}">Нээх ›</button></div>`).join('');
   if (box.innerHTML !== html) box.innerHTML = html;
-  if (on('data') || isOwner){ try{ renderData(); }catch(e){ console.warn('today data', e); } const m = $('#td-close-m'); if (m && typeof DS !== 'undefined') m.textContent = '· ' + (DS.month || '').replace('-', '.'); }
+  if (on('data') || isOwner){ try{ renderData(); }catch(e){ console.warn('today data', e); } const m = $('#td-close-m'); if (m && typeof DS !== 'undefined') m.textContent = '· ' + (DS.month || '').replace('-', '.');
+    // 2) more to look at before closing the month (does not block the closing)
+    const ck = $('#ds-check'); if (ck && typeof DS !== 'undefined' && DS.month){ let x = $('#td-close-x'); if (!x){ x = document.createElement('div'); x.id = 'td-close-x'; ck.after(x); }
+      const L = []; const mark = v => v == null ? '▫️' : v ? '✅' : '⬜';
+      if (on('pay')){ const fin = (PS.lists || []).filter(l => l.per === DS.month && l.kind === 'final' && !l.archive), ok = fin.some(l => payStatus(l) === 'approved'); L.push([PS.lists && PS.lists.length ? ok : null, 'Сүүл цалингийн жагсаалт зөвшөөрөгдсөн' + (fin.length && !ok ? ' (' + PAY_ST[payStatus(fin[0])][0] + ')' : !fin.length && PS.lists && PS.lists.length ? ' (файл ороогүй)' : '')]); }
+      if (on('pl')){ const k = tdUnk(); L.push([k == null ? null : !k.n, 'Бүх зарлага ангилагдсан («Тодруулах»)' + (k && k.n ? ` — ${k.n} үлдсэн` : '')]); }
+      if (on('cash')){ const c = parseInt(tx('k-cash'), 10); L.push([isNaN(c) ? null : !c, 'Бэлэн мөнгөний өдөр бүр тайлбартай' + (c ? ` — ${c} өдөр үлдсэн` : '')]); }
+      if (on('rev')) L.push([!bn('t-rev'), 'Орлого тулгалтад шалгах зөрүү үлдээгүй' + (bn('t-rev') ? ` — ${bn('t-rev')}` : '')]);
+      const h = '<div class="note">Хаахаас өмнө мөн шалгах (хаахад саад болохгүй):</div>' + L.map(([v, l]) => `<div>${mark(v)} ${esc(l)}</div>`).join(''); if (x.innerHTML !== h) x.innerHTML = h; } }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-td-go]'); if (!b) return; e.preventDefault(); showTab(b.dataset.tdGo); });
 { const _ri = renderInner; renderInner = function(){ _ri.apply(this, arguments); if (pVis('today')) try{ renderToday(); }catch(e){ console.warn('today', e); } }; }
@@ -10215,7 +10234,7 @@ function xhApply(t){ const S = XH.st[xhSig(t)]; const head = t.tHead.rows[t.tHea
   [...head.cells].forEach((c, i) => { const f = S && (S.f[i] || S.q[i]); if (f) c.setAttribute('data-xf', '1'); else c.removeAttribute('data-xf'); if (S && S.sort === i) c.setAttribute('data-xs', S.dir); else c.removeAttribute('data-xs'); });
   const b = t.tBodies[0]; if (!b) return; const old = b.querySelector('tr.xh-foot'); if (old) old.remove();
   const {G, tot} = xhRows(t), act = S && (Object.keys(S.f).length || Object.keys(S.q).length);
-  if (!S){ for (const g of G){ g.tr.style.display = ''; } for (const x of tot) x.style.display = ''; return; }
+  if (!S){ for (const g of G){ g.tr.style.display = ''; } for (const x of tot) x.style.display = ''; const c0 = t.closest('.card, details, section'), o0 = c0 && c0.querySelector('.daysum .xh-sub'); if (o0) o0.remove(); return; }
   if (S.sort != null){ const i = S.sort, key = g => { const v = xhCell(g.tr, i), x = xhNum(v); return x == null ? v.toLowerCase() : x; };
     const srt = G.slice().sort((a, c) => { const x = key(a), y = key(c); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'mn')) * S.dir; });
     if (srt.some((g, k) => g !== G[k])){ const ref = tot.find(x => x.parentNode === b) || null; for (const g of srt){ b.insertBefore(g.tr, ref); for (const u of g.sub) b.insertBefore(u, ref); } } }
@@ -10224,6 +10243,7 @@ function xhApply(t){ const S = XH.st[xhSig(t)]; const head = t.tHead.rows[t.tHea
     g.tr.style.display = ok ? '' : 'none'; for (const u of g.sub) if (!ok) u.style.display = 'none'; else if (u.style.display === 'none') u.style.display = '';
     if (ok){ shown++; [...g.tr.cells].forEach((c, i) => { if (c.classList.contains('n')){ const x = xhNum(c.textContent); if (x != null) sums[i] = (sums[i] || 0) + x; } }); } }
   for (const x of tot) x.style.display = act ? 'none' : '';
+  { const card = t.closest('.card, details, section'), sub = card && card.querySelector('.daysum'); if (sub){ const o = sub.querySelector('.xh-sub'); if (o) o.remove(); if (act) sub.insertAdjacentHTML('beforeend', ` <span class="xh-sub">· 🔽 шүүлтүүртэй: ${shown} мөр — дүнг хүснэгтийн доод мөрөөс харна</span>`); } }
   if (act){ const tr = document.createElement('tr'); tr.className = 'xh-foot'; const hs = xhHead(t);
     tr.innerHTML = hs.map((h, i) => i === 0 ? `<td>Шүүсэн: ${shown} мөр</td>` : `<td class="${sums[i] != null && !/%/.test(h) ? 'n' : ''}">${sums[i] != null && !/%/.test(h) ? fmt(Math.round(sums[i] * 100) / 100) : ''}</td>`).join(''); b.appendChild(tr); } }
 function xhAll(){ const keys = Object.keys(XH.st); if (!keys.length) return; for (const t of document.querySelectorAll('#app table')){ if (xhSkip(t) || t.offsetParent === null) continue; if (XH.st[xhSig(t)]) try{ xhApply(t); }catch(e){ console.warn('xh', e); } } }
@@ -10277,7 +10297,7 @@ function rqBatch(){ const list = $('#req-list'); if (!list || !isOwner) return;
   let bar = $('#rq-batch'); if (!cards.length){ if (bar) bar.hidden = true; RQB.sel.clear(); return; }
   if (!bar){ bar = document.createElement('div'); bar.id = 'rq-batch'; bar.innerHTML = '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rq-all"> Бүгдийг сонгох</label><span class="note" id="rq-sum"></span><button class="btn ok" type="button" id="rq-go" disabled>✓ Сонгосныг зөвшөөрөх</button>'; list.before(bar); }
   bar.hidden = false; const ids = new Set(cards.map(c => c.dataset.req)); for (const id of [...RQB.sel]) if (!ids.has(id)) RQB.sel.delete(id);
-  for (const c of cards) if (!c.querySelector('.rq-pick')){ const x = document.createElement('input'); x.type = 'checkbox'; x.className = 'rq-pick'; x.dataset.rq = c.dataset.req; x.checked = RQB.sel.has(c.dataset.req); x.title = 'Олноор зөвшөөрөхөд сонгох'; c.prepend(x); }
+  for (const c of cards) if (!c.querySelector('.rq-pick')){ const x = document.createElement('input'); x.type = 'checkbox'; x.className = 'rq-pick'; x.dataset.rq = c.dataset.req; x.checked = RQB.sel.has(c.dataset.req); x.title = 'Олноор зөвшөөрөхөд сонгох'; (c.querySelector(':scope > div') || c).prepend(x); }
   const sum = S.requests.filter(r => RQB.sel.has(r.id)).reduce((q, r) => q + (+r.amount || 0), 0);
   $('#rq-sum').textContent = RQB.sel.size ? `сонгосон ${RQB.sel.size} · ${fmt(sum)} ₮` : 'сонгоогүй'; $('#rq-go').disabled = !RQB.sel.size; $('#rq-all').checked = RQB.sel.size > 0 && RQB.sel.size === cards.length; }
 document.addEventListener('change', e => { const x = e.target; if (x.classList && x.classList.contains('rq-pick')){ if (x.checked) RQB.sel.add(x.dataset.rq); else RQB.sel.delete(x.dataset.rq); rqBatch(); }
@@ -10288,6 +10308,32 @@ document.addEventListener('click', async e => { if (!e.target.closest('#rq-go'))
   for (const id of ids){ const b = document.querySelector(`#req-list .req[data-req="${CSS.escape(id)}"] button[data-act="approve"]`); if (b && !b.disabled){ b.click(); await new Promise(r => setTimeout(r, 250)); } RQB.sel.delete(id); }
   rqBatch(); });
 { const _ri3 = renderInner; renderInner = function(){ _ri3.apply(this, arguments); if (pVis('req')) try{ rqBatch(); }catch(e){ console.warn('rq batch', e); } }; }
+
+// ===================== upd195 =====================
+// «Тодруулах» for the current month, computed in the background for «Өнөөдөр» (at most once a minute)
+function tdUnk(){ if (!TD.unkOk || typeof plModel !== 'function' || !PLS.months) return TD.unk || null; if (TD.unk && Date.now() - TD.unkAt < 60000) return TD.unk;
+  const K = ['range', 'day', 'from', 'to', 'pending'], keep = Object.fromEntries(K.map(k => [k, DR[k]]));
+  try{ DR.range = 'month'; DR.day = today(); const M = plModel(), DN = PLS.unkDone || {}, U = new Set(); let amt = 0;
+    for (const t of M.tx || []){ if (t.cat !== 'other' || t.manual || DN['tx:' + t.id] || (t.cp && DN['cp:' + t.cp])) continue; U.add(t.cp || ('name:' + (t.name || t.desc || '?').slice(0, 40))); amt += t.amount; }
+    TD.unk = {n: U.size, amt}; TD.unkAt = Date.now(); }catch(e){ console.warn('td unk', e); } finally { for (const k of K) DR[k] = keep[k]; }
+  return TD.unk || null; }
+// 1) requests: one line each, the card opens on a click
+const RQC = {open: new Set(), on: (() => { try{ return localStorage.getItem('vivi-rqc') !== '0'; }catch(e){ return true; } })()};
+function rqCompact(){ const list = $('#req-list'); if (!list) return;
+  let bar = $('#rq-mode'); if (!bar){ bar = document.createElement('div'); bar.id = 'rq-mode'; bar.innerHTML = '<div class="filter chips"><button type="button" data-rqc="1">☰ Товч жагсаалт</button><button type="button" data-rqc="0">▤ Дэлгэрэнгүй</button></div><span class="note">Товч горимд мөр дээр дарж нээнэ.</span>'; ($('#rq-batch') || list).before(bar); }
+  bar.querySelectorAll('[data-rqc]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.rqc === '1') === RQC.on));
+  list.classList.toggle('compact', RQC.on); if (RQC.on) for (const c of list.querySelectorAll('.req[data-req]')) c.classList.toggle('open', RQC.open.has(c.dataset.req)); }
+document.addEventListener('click', e => { const m = e.target.closest('[data-rqc]'); if (m){ RQC.on = m.dataset.rqc === '1'; try{ localStorage.setItem('vivi-rqc', RQC.on ? '1' : '0'); }catch(err){} rqCompact(); return; }
+  if (!RQC.on) return; const c = e.target.closest('#req-list.compact .req[data-req]'); if (!c || e.target.closest('button,input,select,textarea,a,label,img')) return;
+  const id = c.dataset.req; if (RQC.open.has(id)) RQC.open.delete(id); else RQC.open.add(id); c.classList.toggle('open', RQC.open.has(id)); });
+// 3) calendar from–to always on screen in «Өдрийн тайлан», «Дотоод тайлан», «Банкны гүйлгээ»
+document.addEventListener('click', e => { if (e.target.closest('#dr-apply, #pl-apply')) DR.range = 'custom'; }, true);
+document.addEventListener('change', e => { const id = e.target.id; if (id === 'dr-mon' || id === 'pl-mon'){ if (e.target.value) DR.range = 'custom'; } if (id === 'bank-from' || id === 'bank-to'){ const f = $('#bank-from').value, t = $('#bank-to').value; if (f && t){ bankRange = 'custom'; if (!bankDay) bankDay = t; } } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('#dr-custom input[type=date], #pl-custom input[type=date]')) DR.range = 'custom'; }, true);
+function perShow(){ const set = (id, v) => { const el = $(id); if (el && document.activeElement !== el && el.value !== v) el.value = v; };
+  if (pVis('daily') && DR.range !== 'custom' && DR.pending !== 'dr'){ const [a, z] = drRange(); set('#dr-from', a); set('#dr-to', z); }
+  if (pVis('bank') && bankRange !== 'custom'){ const ab = bankAB(); set('#bank-from', ab ? ab[0] : ''); set('#bank-to', ab ? ab[1] : ''); } }
+{ const _ri4 = renderInner; renderInner = function(){ _ri4.apply(this, arguments); if (pVis('req')) try{ rqCompact(); }catch(e){ console.warn('rq compact', e); } try{ perShow(); }catch(e){ console.warn('per show', e); } }; }
 { const _show = showTab; showTab = function(t){ try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
