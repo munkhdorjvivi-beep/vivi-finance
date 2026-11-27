@@ -6,7 +6,7 @@
 <title>VIVI Санхүүгийн хяналт</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#1f5f8b">
+<meta name="theme-color" content="#16181d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -134,6 +134,68 @@ body{margin:0;background:var(--bg)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pc-viz{--pc-1:#3987e5;--pc-2:#d95926}}
 :root[data-theme="dark"] .pc-viz{--pc-1:#3987e5;--pc-2:#d95926}
 #pc-body tr[data-m]:hover td{background:var(--sunk)}
+
+/* ===== upd182: new look, matched to the VIVI POS panel — dark top bar with the menu, white sub-menu strip, cards (all info kept) ===== */
+:root{--bg:#f2f3f5;--surface:#fff;--sunk:#eef0f3;--line:#e3e5e9;--fg:#15171c;--muted:#5b616e;--accent:#16181d;--accent-ink:#fff;--accent-soft:#eceef2;--r:12px;--brand:#c8102e;--badge:#d7192f;--bar:#16181d;--bar2:#23262d;--bar-line:#343842;--bar-fg:#c4c8d0}
+body{font-size:14.5px}
+.wrap{padding-top:0}
+#app > header.top{background:var(--bar);color:#fff;box-shadow:0 0 0 100vmax var(--bar);clip-path:inset(0 -100vmax);margin:0 0 0;padding:12px 0 8px;align-items:center}
+#app > header.top h1{font-size:17px;font-weight:600;color:#fff;display:flex;align-items:center;gap:10px}
+#app > header.top .logo{background:var(--brand);color:#fff;font-weight:800;letter-spacing:3px;padding:5px 11px;border-radius:6px;font-size:15px}
+#app > header.top .sub{color:#8b919c}
+#app > header.top .role{background:var(--bar2);color:#d6d9df;border:1px solid var(--bar-line)}
+#app > header.top .btn{background:var(--bar2);color:#fff;border-color:var(--bar-line)}
+#app > header.top .note{color:#8b919c}
+#nav-groups{background:var(--bar);box-shadow:0 0 0 100vmax var(--bar);clip-path:inset(0 -100vmax);margin:0;padding:0 0 0;gap:2px}
+#nav-groups button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--bar-fg);font-weight:500;padding:11px 14px 9px}
+#nav-groups button[aria-pressed="true"]{background:transparent;color:#fff;font-weight:700;border-bottom-color:var(--brand)}
+#nav-groups .n,nav.tabs .n,#req-mode .n{background:var(--badge);color:#fff;font-family:var(--font);font-weight:700;font-size:11.5px;border-radius:9px;padding:1px 6px}
+nav.tabs{background:var(--surface);box-shadow:0 0 0 100vmax var(--surface);clip-path:inset(0 -100vmax);border-bottom:1px solid var(--line);margin:0 0 16px;padding:8px 0;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+nav.tabs button{border:1px solid transparent;border-radius:999px;padding:7px 14px;color:var(--fg);font-weight:500}
+nav.tabs button:hover{background:var(--sunk)}
+nav.tabs button[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.kpis{margin:0 0 16px;gap:12px}
+.kpi{border-radius:14px;padding:14px 16px;cursor:pointer}
+.kpi .l{font-size:13px}
+.kpi .v{font-family:var(--font);font-size:26px;font-weight:800;letter-spacing:-.01em}
+.kpi .s{font-family:var(--font);font-size:13px}
+.kpi:first-child{background:var(--bar);border-color:var(--bar);color:#fff}
+.kpi:first-child .l,.kpi:first-child .s{color:#b9bec8}
+.kpi:first-child .v{color:#fff}
+.card{border-radius:14px}
+.btn{border-radius:10px}
+.req{gap:6px 16px;padding:14px 0}
+.req .who{font-size:15px}
+.req .amt{font-family:var(--font);font-weight:800;font-size:18px}
+.req .meta{font-family:var(--font)}
+#req-form-card.collapsed form{display:none}
+#req-form-card.collapsed h2{margin:0}
+#req-form-card .rq-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media (max-width:720px){
+  #app > header.top{padding:10px 0 8px}
+  #app > header.top .sub{display:none}
+  #app > header.top h1{font-size:16px}
+  /* the main menu becomes a bottom bar on the phone */
+  #nav-groups{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;flex-wrap:nowrap;justify-content:space-around;box-shadow:0 -2px 12px rgba(0,0,0,.18);clip-path:none;padding:2px 2px calc(4px + env(safe-area-inset-bottom,0px))}
+  #nav-groups button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 5px;font-size:11px;line-height:1.2;white-space:normal;text-align:center;border-bottom:0;border-top:3px solid transparent;position:relative}
+  #nav-groups button[aria-pressed="true"]{border-top-color:var(--brand)}
+  #nav-groups .gi{font-size:19px;line-height:1.1}
+  #nav-groups .gl{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+  #nav-groups .n{position:absolute;top:1px;left:calc(50% + 6px);margin:0}
+  #app > header.top > .row{gap:6px}
+  #app > header.top .btn{padding:6px 10px;font-size:13px}
+  #app > header.top .role{font-size:11px;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body:has(#nav-groups:not([hidden])) .wrap{padding-bottom:84px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi{padding:12px}
+  .kpi .v{font-size:22px}
+  .req{grid-template-columns:minmax(0,1fr)}
+  .req > div:nth-child(2){text-align:left!important}
+  .req > div:nth-child(2) .chips{justify-content:flex-start!important}
+  .req .amt{text-align:left}
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--accent:#e6ebe7;--accent-ink:#141917}}
+:root[data-theme="dark"]{--accent:#e6ebe7;--accent-ink:#141917}
 </style>
 </head>
 <body>
@@ -177,10 +239,10 @@ body{margin:0;background:var(--bg)}
   <div id="app" hidden>
   <header class="top">
     <div>
-      <h1>VIVI Санхүүгийн хяналт</h1>
+      <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd181</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd182</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -221,7 +283,7 @@ body{margin:0;background:var(--bg)}
     <div id="req-ct-due"></div>
     <div class="filter chips" id="req-mode"><button data-m="one" aria-pressed="true">Төлбөрийн хүсэлт</button><button data-m="rec" aria-pressed="false">🔁 Давтамжит гүйлгээ<span class="n badge" hidden></span></button></div>
     <div class="card" id="req-form-card">
-      <h2 id="rq-title">Шинэ төлбөрийн хүсэлт</h2>
+      <div class="rq-head"><h2 id="rq-title">Шинэ төлбөрийн хүсэлт</h2><button type="button" class="btn primary" id="rq-fold" hidden>＋ Шинэ хүсэлт бичих</button></div>
       <form class="grid" id="req-form" autocomplete="off">
         <label class="f">Хүлээн авагчийн нэр *<input id="rq-payee" required placeholder="Жишээ: Эрдэнэтулга"></label>
         <label class="f">Дансны дугаар / IBAN *<input id="rq-acc" required inputmode="numeric" data-nofmt placeholder="5005781234"><span class="note" id="rq-pb" style="color:var(--accent)"></span></label>
@@ -4272,7 +4334,7 @@ document.addEventListener('change', async e => {
   }catch(err){ alertMsg(err); }
 });
 let editingReq = null;
-function setReqEdit(r){
+function setReqEdit(r){ rqFold(false);
   editingReq = r ? r.id : null;
   $('#rq-title').textContent = r ? 'Хүсэлт засах' : 'Шинэ төлбөрийн хүсэлт';
   $('#rq-submit').textContent = r ? 'Өөрчлөлтийг хадгалах' : 'Хүсэлт илгээх';
@@ -9662,6 +9724,10 @@ document.addEventListener('visibilitychange', chMarkRead);
 // a chat button under every payment request (count of messages, ● when unread)
 function chatBtn(r){ const c = CH.chats.find(x => x.id === 'req_' + r.id); return `<button class="btn" data-chat-req="${esc(r.id)}" title="Энэ хүсэлтийн чат">💬${c && c.n ? ' ' + c.n : ''}${c && chUnread(c) ? ' <span style="color:var(--bad)">●</span>' : ''}</button>`; }
 // ===================== two-level menu: groups on top, the group's tabs below (wrapping, no sideways scroll) =====================
+
+// ----- upd182: menu bar order (dark bar: header + main menu, then the white sub-menu strip), request form fold for the owner -----
+function rqFold(fold){ const c = $('#req-form-card'), b = $('#rq-fold'); if (!c || !b) return; c.classList.toggle('collapsed', !!fold); b.textContent = fold ? '＋ Шинэ хүсэлт бичих' : '▲ Хураах'; }
+(function(){ const b = document.getElementById('rq-fold'); if (b) b.addEventListener('click', () => rqFold(!$('#req-form-card').classList.contains('collapsed'))); })();
 const NAV_GROUPS = [['fin', '💰 Санхүү', ['req', 'rqs', 'bank', 'rev', 'flow', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl']],
   ['wh', '📦 Агуулах, дэлгүүр', ['wh', 'rcv', 'inv', 'rot']], ['hr', '👥 HR', ['hr']], ['chat', '💬 Чат', ['chat']], ['set', '⚙ Тохиргоо', ['set', 'data']]];
 const navGrpOf = t => (NAV_GROUPS.find(g => g[2].includes(t)) || NAV_GROUPS[0])[0];
@@ -9670,6 +9736,8 @@ let NAV_G = '';
   bar.addEventListener('click', e => { const b = e.target.closest('button[data-grp]'); if (!b) return; NAV_G = b.dataset.grp;
     const vis = [...document.querySelectorAll('nav.tabs button')].filter(x => !x.hidden && navGrpOf(x.dataset.tab) === NAV_G);
     let t = null; try{ t = localStorage.getItem('vivi-tab-' + NAV_G); }catch(err){} const pick = vis.find(x => x.dataset.tab === t) || vis[0]; if (pick) showTab(pick.dataset.tab); else renderNav(); }); })();
+(function(){ const hdr = document.querySelector('#app > header.top'), grp = document.getElementById('nav-groups'), tabs = document.querySelector('nav.tabs');   // upd182: dark bar = header + main menu, then the sub-menu strip
+  if (hdr && grp && tabs){ hdr.after(grp); grp.after(tabs); } })();
 { const _show = showTab; showTab = function(t){ _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
@@ -9677,7 +9745,7 @@ function renderNav(){
   const groups = NAV_GROUPS.map(([k, label, tabs]) => { const vis = btns.filter(b => !b.hidden && tabs.includes(b.dataset.tab));
     const n = vis.reduce((a, b) => { const x = b.querySelector('.n'); return a + (x && !x.hidden ? (+String(x.textContent).replace(/\D/g, '') || 0) : 0); }, 0); return {k, label, vis, n}; }).filter(g => g.vis.length);
   if (!groups.some(g => g.k === NAV_G) && groups[0]) NAV_G = groups[0].k;
-  const html = groups.length > 1 ? groups.map(g => `<button data-grp="${g.k}" aria-pressed="${g.k === NAV_G}">${g.label}${g.n ? `<span class="n">${g.n}</span>` : ''}</button>`).join('') : '';
+  const html = groups.length > 1 ? groups.map(g => { const sp = g.label.indexOf(' '), ic = sp > 0 ? g.label.slice(0, sp) : '', tx = sp > 0 ? g.label.slice(sp + 1) : g.label; return `<button data-grp="${g.k}" aria-pressed="${g.k === NAV_G}"><span class="gi">${ic}</span> <span class="gl">${tx}</span>${g.n ? `<span class="n">${g.n}</span>` : ''}</button>`; }).join('') : '';
   if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = groups.length < 2;
   const g = groups.find(x => x.k === NAV_G); for (const b of btns) b.style.display = g && g.vis.includes(b) ? '' : 'none';
   const nav = document.querySelector('nav.tabs'); if (nav) nav.style.display = g && g.vis.length > 1 ? '' : 'none';   // a group with one tab (Чат, Тохиргоо) needs no second row
@@ -9779,6 +9847,7 @@ else VIVIFB.start(async () => {
   me = await user.id();
   canWrite = true;
   $('#role').textContent = (isOwner ? 'Эзэмшигч' : 'Нягтлан') + ' · ' + user.email();
+  if (isOwner){ $('#rq-fold').hidden = false; rqFold(true); }   // upd182: the owner mostly decides — the list comes first
   $('#cash-upload').hidden = !isOwner; $('#cash-hint').hidden = !isOwner;
   $('#req-form-card').hidden = !canWrite;
   $('#tab-set').hidden = !isOwner;
