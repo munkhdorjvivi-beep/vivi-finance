@@ -208,6 +208,45 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
   nav.tabs::-webkit-scrollbar{display:none}
   nav.tabs button{padding:12px 12px 10px}
 }
+
+/* ===== upd185: revenue control — header with dates, step cards, day × shop grid, the clicked cell beside it, everything else folded ===== */
+.rv-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 14px}
+.rv-head .f{margin:0}
+.rv-step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:13px;margin-right:6px;vertical-align:2px}
+#cash-upload .rv-drops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#cash-upload .rv-drops .drop{margin:0!important}
+.rv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.rv-kpis > div{border-radius:12px;padding:12px 14px;background:var(--sunk)}
+.rv-kpis > div:first-child{background:var(--bar,#16181d);color:#fff}
+.rv-kpis .l{font-size:12.5px;opacity:.8}.rv-kpis .v{font-size:22px;font-weight:800}
+.rv-kpis .bad{background:var(--bad-soft);color:var(--bad)}
+.rv-body{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.rv-grid{flex:999 1 560px;min-width:0;overflow-x:auto}
+.rv-grid table{border-collapse:collapse;width:100%}
+.rv-grid th,.rv-grid td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.rv-grid th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.rv-c{display:block;width:100%;border:0;border-radius:10px;padding:7px 9px;font:inherit;font-weight:700;font-size:13px;text-align:left;cursor:pointer;line-height:1.25}
+.rv-c small{display:block;font-weight:500;font-size:11.5px;opacity:.85}
+.rv-c.ok{background:var(--ok-soft);color:var(--ok)}.rv-c.bad{background:var(--bad-soft);color:var(--bad)}.rv-c.wait,.rv-c.none{background:var(--sunk);color:var(--muted)}.rv-c.more{background:var(--grey-soft);color:var(--fg)}
+.rv-c.sel{outline:2px solid var(--bad);outline-offset:1px}
+.rv-cell{flex:1 1 380px;min-width:0;border:2px solid var(--line);border-radius:14px;padding:14px}
+.rv-cell.bad{border-color:var(--bad)}
+.rv-cell .rv-fx td{border-top:0;padding-top:0}
+.rv-cell table{width:100%}
+.rv-more{padding:0}
+.rv-more > summary{cursor:pointer;padding:14px 16px;list-style:revert}
+.rv-more > summary h2{display:inline;font-size:16px;margin:0}
+.rv-more[open] > summary{border-bottom:1px solid var(--line)}
+.rv-more > .rv-in{padding:12px 16px}
+@media (max-width:720px){
+  .rv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #cash-upload .rv-drops{grid-template-columns:1fr}
+  .rv-head h1{width:100%}
+  .rv-c .lg{display:none}
+  .rv-kpis .v{font-size:18px}
+  .rv-grid th,.rv-grid td{padding:4px}
+  .rv-c{padding:6px 7px}
+}
 </style>
 </head>
 <body>
@@ -254,7 +293,7 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd183</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd185</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -272,7 +311,7 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
     <button role="tab" data-tab="daily" aria-selected="false">Өдрийн тайлан</button>
     <button role="tab" data-tab="anal" aria-selected="false">Борлуулалтын шинжилгээ</button>
     <button role="tab" data-tab="bank" aria-selected="false">Банкны гүйлгээ<span class="n" id="t-bank" hidden></span></button>
-    <button role="tab" data-tab="rev" aria-selected="false">Орлого тулгалт</button>
+    <button role="tab" data-tab="rev" aria-selected="false">Орлого тулгалт<span class="n" id="t-rev" hidden></span></button>
     <button role="tab" data-tab="flow" aria-selected="false">Орлого, зарлагын тулгалт</button>
     <button role="tab" data-tab="cash" aria-selected="false">Бэлэн мөнгө<span class="n" id="t-cash" hidden></span></button>
     <button role="tab" data-tab="bal" aria-selected="false">Дансны үлдэгдэл</button>
@@ -402,8 +441,11 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
 
   <!-- REVENUE -->
   <section class="panel" data-panel="rev" hidden>
+    <div class="rv-head" id="rv-head"><h1 style="margin:0 8px 0 0;font-size:22px">Орлого тулгалт</h1><span id="rv-dates" class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"></span>
+      <span class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-rv-pre="y">Өчигдөр</button><button class="btn" type="button" data-rv-pre="w">Энэ 7 хоног</button><button class="btn" type="button" data-rv-pre="pw">Өмнөх 7 хоног</button><button class="btn" type="button" data-rv-pre="m">Энэ сар</button></span>
+      <span style="flex:1"></span><span id="rv-xl"></span></div>
     <div class="card" id="cash-upload" hidden>
-      <h2>Шинэ хяналт хийх</h2>
+      <h2><span class="rv-step">1</span> Файл оруулах</h2>
       <p class="note" style="margin:0 0 10px">Тухайн хугацааны бүх банкны хуулгыг (Хаан, Голомт, ХХБ, Ариг) оруулна уу. POS-ын төлбөрийн хэлбэрийн өгөгдлийг «Өдрийн тайлан»-д хадгалснаас автоматаар авна — POS тайлан дахин оруулах шаардлагагүй (оруулбал түүнийг ашиглана). Бэлэн мөнгө, карт (POS), QPay/шилжүүлэг, зээлийн орлогыг нэг дор тулгана. Файлуудыг таны компьютер дээр тооцоолно.</p>
       <div class="drop" id="drop"><input id="cash-files" type="file" multiple accept=".xlsx,.xls" style="max-width:340px"><div style="margin-top:6px">эсвэл файлуудаа энд чирж оруулна уу</div></div>
       <div class="drop" id="drop-mer" style="margin-top:12px"><b>💳 Мерчант хуулга оруулах</b><div class="note" style="margin:4px 0 8px">Картын гүйлгээ тус бүрээр: Хаан «Картаар үйлчлэгч байгууллага» (дэлгэрэнгүй) тайлан, Голомт мерчантын …_success.xlsx ба …_failed.xlsx. Банкны хуулгатай хамт оруулна — POS-ын картын баримт бүрийг терминалын гүйлгээтэй, терминалын мөнгийг банкны хаалттай тулгана.</div><input id="mer-files" type="file" multiple accept=".xlsx,.xls" style="max-width:340px"><div style="margin-top:6px">эсвэл энд чирж оруулна уу</div></div>
@@ -421,6 +463,14 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
       <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Хадгалсан хяналтууд (жагсаалт)</summary>
         <div class="row" style="margin-top:6px"><select id="rev-run" style="width:auto;min-width:320px"></select><button class="btn bad" id="rev-run-del" hidden>Устгах</button></div>
         <p class="note" id="rev-run-note" style="margin:6px 0 0">Хадгалсан хугацаа бүр энд үлдэнэ. Ижил хугацааг дахин хадгалбал шинэчлэгдэнэ.</p></details>
+    </div>
+    <div class="card" id="rv-res">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0"><span class="rv-step">2</span> Үр дүн: өдрийн орлого дансанд орсон уу <span class="note" id="rv-per" style="font-weight:400"></span></h2>
+        <div class="filter chips" id="rv-mode" style="margin:0"><button type="button" data-m="day" aria-pressed="true">Өдөр × дэлгүүр</button><button type="button" data-m="form" aria-pressed="false">Төлбөрийн хэлбэрээр задлах</button></div></div>
+      <div class="rv-kpis" id="rv-kpis"></div>
+      <div id="rv-fixq"></div>
+      <div class="rv-body"><div class="rv-grid" id="rv-grid"><p class="empty">Хяналт хийгдээгүй байна.</p></div><aside class="rv-cell" id="rv-cell" hidden></aside></div>
+      <p class="note" id="rv-legend" style="margin:8px 0 0">✓ бүгд орсон · ⚠ зөрүү (дарж шалгана) · ⏳ мөнгө хараахан орох боломжгүй (дараа өдрийн хуулга алга) · + илүү орсон · Ваучер, солилт, хувь хүний зээл банкинд орохгүй (авлага) — тулгалтад ороогүй.</p>
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
@@ -514,6 +564,9 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
       <details style="margin-top:8px"><summary class="note" id="pb-sum"></summary><div class="tbl" style="margin-top:6px"><table><thead><tr><th>Бүлэг</th><th>Харилцагч</th><th>Данс</th><th>Ангилал</th><th>Салбар</th></tr></thead><tbody id="pb-list"></tbody></table></div></details>
     </div>
     <div class="card" id="perf-card" hidden><div class="row" style="justify-content:space-between"><h2 style="margin:0">⚡ Ачаалалт (хурд)</h2><button class="btn" id="perf-refresh">Шинэчлэх</button></div><div id="perf-body" class="note" style="margin-top:8px"></div></div>
+    <div class="card" id="rl-card" hidden><h2 style="margin:0 0 6px">Орлого тулгалт — зөрүү хаах босго</h2>
+      <p class="note" style="margin:0 0 8px">Энэ дүнгээс <b>бага</b> зөрүүг нягтлан өөрөө тайлбартай хаана. Энэ дүн ба түүнээс <b>дээш</b> зөрүү эзэмшигч батлахыг хүлээнэ. Өмнө хаасан шийдвэрүүд хэвээр үлдэнэ.</p>
+      <div class="row" style="gap:8px;align-items:center"><input id="rl-lim" inputmode="numeric" style="max-width:180px"> <span>₮</span><button class="btn primary" type="button" id="rl-save">Хадгалах</button><span class="note" id="rl-msg"></span></div></div>
     <div class="card" id="fd-card" hidden><h2 style="margin:0 0 6px">🤖 Өдрийн тайлан серверээс (автоматаар)</h2>
       <p class="note" style="margin:0 0 8px">Асаавал сервер POS-ын борлуулалтаас «Өдрийн тайлан»-г өөрөө хадгална: <b>өнөөдрийнхийг 10 минут тутам</b> (09:00–22:50), <b>өчигдрийнхийг шөнө 04:00-д</b> (өмнөх 2 өдрийг дахин шалгаж, хоцорсон буцаалт, засварыг оруулна). «🔗 POS-оос татах» дарахтай яг ижил тооцоо. Хаагдсан сарыг хөндөхгүй. Сервер хоцорвол «Өдрийн тайлан»-д анхааруулга гарч, «POS-оос татах»-аар гараар татна.</p>
       <label class="row" style="gap:8px"><input type="checkbox" id="fd-use" style="width:auto"> <b>Серверээс автоматаар хадгалах</b></label>
@@ -3998,6 +4051,9 @@ function renderInner(){
   // cash
   try{ renderCash(); }catch(e){ console.warn('cash', e); }
   if (pVis('rev')) try{ renderRev(); }catch(e){ console.warn('rev', e); }
+  if (pVis('rev')) try{ renderRevGrid(pendingRun || selectedRun()); }catch(e){ console.warn('rev grid', e); }
+  try{ rvBadge(); }catch(e){}
+  if (pVis('set')) try{ renderRevLim(); }catch(e){}
   // balances
   renderBal();
   // hidden tabs are not redrawn (only their badges, at most every 20 s)
@@ -8957,7 +9013,7 @@ document.addEventListener('submit', async e => {
 });
 // ===================== revenue control: closing differences (charge a cashier, another day / store, wrong form, bank fee, other) =====================
 // revfix/{id}: {run, key, link?, store, d, ch, diff, act, amt, kas, note, status: done (< 100 000, the accountant closes) | pending → approved / rejected (the owner), by, at, dBy, dAt, dNote, ded?}
-const FIX = {list: [], open: '', LIMIT: 100000};
+const FIX = {list: [], open: '', LIMIT: 100000};   // upd185: the owner sets it in «Тохиргоо» (config/revfix.limit)
 const FIX_ACT = {kas: ['💸', 'Кассчнаас суутгах'], shift: ['🔁', 'Өөр өдөр / дэлгүүрт орсон'], form: ['🔀', 'Буруу хэлбэрээр бүртгэсэн'], fee: ['🏦', 'Банкны шимтгэл, бутархай'], other: ['✍️', 'Бусад тайлбар']};
 const FIX_ST = {done: ['✓ хаасан', 'c-ok'], pending: ['⏳ захирлын шийдвэр', 'c-warn'], approved: ['✓ баталсан', 'c-ok'], rejected: ['✗ буцаасан', 'c-bad']};
 const fixOn = x => x.status === 'done' || x.status === 'approved';
@@ -8997,7 +9053,7 @@ async function fixSave(box){
   if (!amt){ alert('Дүн оруулна уу.'); return; } if (act === 'kas' && !v('kas').trim()){ alert('Кассчны нэр оруулна уу.'); return; }
   if ((act === 'shift' || act === 'form') && !v('link') && !v('note').trim()){ alert('Хос зөрүүг сонгох эсвэл хаана орсныг тайлбарт бичнэ үү.'); return; }
   const rid = box.dataset.fixRun || fixRunId(), parts = key.split('|'), store = parts[1], d = parts[2] || '', ch = parts[0] === 'F' ? parts[3] : 'cash', now = new Date().toISOString(), status = amt < FIX.LIMIT || isOwner ? 'done' : 'pending';
-  try{ await db.collection('revfix').add({run: rid, key, link: v('link') || '', store, d: d || '', ch: ch || 'cash', diff: Math.round(diff), act, amt, kas: v('kas').trim(), note: v('note').trim(), status, by: me, at: now, ownerNotified: status !== 'pending'});
+  try{ await db.collection('revfix').add({run: rid, key, link: v('link') || '', store, d: d || '', ch: ch || 'cash', diff: Math.round(diff), act, amt, kas: v('kas').trim(), note: v('note').trim(), status, by: me, at: now, ownerNotified: status !== 'pending', lim: FIX.LIMIT});
     FIX.open = ''; render(); }
   catch(err){ alert('Хадгалж чадсангүй: ' + (err.code || err.message)); }
 }
@@ -9022,7 +9078,7 @@ function renderFixPay(){
 // the act the cashier signs
 function fixPrint(x){
   const d = new Date(x.at), no = 'АКТ-' + String(x.at || '').slice(2, 10).replace(/-/g, '') + '-' + String(x.id).slice(-4).toUpperCase(), amt = +x.amt || 0;
-  const ok = x.status === 'approved' || (x.status === 'done' && amt < FIX.LIMIT), line = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`;
+  const ok = x.status === 'approved' || (x.status === 'done' && amt < (x.lim != null ? +x.lim : 100000)), line = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`;
   printHTML(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(no)}</title><style>@page{size:A4;margin:16mm} body{font:13px/1.5 Arial,Helvetica,sans-serif;color:#000}
     h1{text-align:center;font-size:17px;margin:4px 0} .sub{text-align:center;margin-bottom:12px} table{width:100%;border-collapse:collapse} th{width:38%;text-align:left;font-weight:normal;padding:5px 6px;border-bottom:1px dotted #777;vertical-align:top} td{padding:5px 6px;border-bottom:1px dotted #777;font-weight:bold}
     .txt{margin:16px 0;text-align:justify} .sig{display:grid;grid-template-columns:1fr 1fr;gap:26px 40px;margin-top:28px} .meta{margin-top:24px;font-size:10.5px;color:#444} img.logo{height:34px}</style></head><body>
@@ -9741,7 +9797,7 @@ function chatBtn(r){ const c = CH.chats.find(x => x.id === 'req_' + r.id); retur
 function rqFold(fold){ const c = $('#req-form-card'), b = $('#rq-fold'); if (!c || !b) return; c.classList.toggle('collapsed', !!fold); b.textContent = fold ? '＋ Шинэ хүсэлт бичих' : '▲ Хураах'; }
 (function(){ const b = document.getElementById('rq-fold'); if (b) b.addEventListener('click', () => rqFold(!$('#req-form-card').classList.contains('collapsed'))); })();
 const NAV_GROUPS = [['fin', '💰 Санхүү', ['req', 'rqs', 'bank', 'rev', 'flow', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl']],
-  ['wh', '📦 Агуулах, дэлгүүр', ['wh', 'rcv', 'inv', 'rot']], ['hr', '👥 HR', ['hr']], ['chat', '💬 Чат', ['chat']], ['set', '⚙ Тохиргоо', ['set', 'data']]];
+  ['hr', '👥 HR', ['hr']], ['chat', '💬 Чат', ['chat']], ['set', '⚙ Тохиргоо', ['set', 'data']]];
 const navGrpOf = t => (NAV_GROUPS.find(g => g[2].includes(t)) || NAV_GROUPS[0])[0];
 let NAV_G = '';
 (() => { const nav = document.querySelector('nav.tabs'); if (!nav) return; const bar = document.createElement('div'); bar.className = 'nav-groups'; bar.id = 'nav-groups'; nav.parentNode.insertBefore(bar, nav);
@@ -9750,6 +9806,98 @@ let NAV_G = '';
     let t = null; try{ t = localStorage.getItem('vivi-tab-' + NAV_G); }catch(err){} const pick = vis.find(x => x.dataset.tab === t) || vis[0]; if (pick) showTab(pick.dataset.tab); else renderNav(); }); })();
 (function(){ const hdr = document.querySelector('#app > header.top'), grp = document.getElementById('nav-groups'), tabs = document.querySelector('nav.tabs');   // upd182: dark bar = header + main menu, then the sub-menu strip
   if (hdr && grp && tabs){ hdr.after(grp); grp.after(tabs); } })();
+
+// ----- upd184: «Тохиргоо» — everyday settings on top, the technical ones folded («⚙ Техникийн») -----
+(function(){ const sec = document.querySelector('section[data-panel="set"]'); if (!sec) return;
+  const tech = document.createElement('details'); tech.className = 'card'; tech.id = 'set-tech';
+  tech.innerHTML = '<summary style="cursor:pointer;font-weight:700;font-size:15px">⚙ Техникийн тохиргоо <span class="note" style="font-weight:400">— хурд, нөөц хуулбар, импорт, агуулах (ховор хэрэглэгдэнэ)</span></summary><div id="set-tech-body" style="display:flex;flex-direction:column;gap:14px;margin-top:12px"></div>';
+  const body = tech.querySelector('#set-tech-body'), cards = [...sec.children].filter(c => c.classList && c.classList.contains('card'));
+  const isTech = c => ['perf-card', 'pf-card', 'aud-card'].includes(c.id) || /Агуулах \(LPP\) — тохиргоо|Өгөгдөл импортлох/.test((c.querySelector('h2,summary') || {}).textContent || '');
+  sec.appendChild(tech); for (const c of cards) if (isTech(c)) body.appendChild(c);
+})();
+
+// ===================== upd185: Орлого тулгалт — header with dates, «2. Үр дүн» grid (day × shop), the clicked cell, everything else folded =====================
+const RV = {mode: 'day', sel: '', html: '', cellHtml: ''};
+(function(){ const P = document.querySelector('section[data-panel="rev"]'); if (!P) return;
+  // dates + «Харах» of «Хяналт харах — дурын хугацаа» go to the header; Excel too
+  const dt = $('#rv-dates'); for (const id of ['#rev-v0', '#rev-v1']){ const lab = $(id).closest('label'); if (lab) dt.appendChild(lab); }
+  dt.appendChild($('#rev-view')); const vm = $('#rev-view-msg'); if (vm) dt.appendChild(vm);
+  $('#rv-xl').appendChild($('#rev-xlsx'));
+  // step 1: both drops side by side, the statement check list right under them
+  const up = $('#cash-upload'), d1 = $('#drop'), d2 = $('#drop-mer'); if (up && d1 && d2){ const w = document.createElement('div'); w.className = 'rv-drops'; d1.before(w); w.appendChild(d1); w.appendChild(d2);
+    const h = document.createElement('div'); h.innerHTML = '<b>🏦 Банкны хуулга</b><div class="note" style="margin:4px 0 8px">Хаан, Голомт, ХХБ, Ариг — бүх дансны хуулгыг зэрэг сонгож болно.</div>'; d1.prepend(h); }
+  // the owner's queue of decisions sits on the results
+  const fx = $('#rev-fix'); if (fx) $('#rv-fixq').appendChild(fx);
+  // every other card of the tab folds (nothing removed): its title becomes the summary
+  const fold = (card, title) => { if (!card) return; const d = document.createElement('details'); d.className = 'card rv-more'; if (card.id) d.dataset.was = card.id;
+    const sm = document.createElement('summary'); const h = card.querySelector('h2'); if (h){ sm.appendChild(h); h.style.margin = '0'; } else sm.textContent = title; d.appendChild(sm);
+    const inn = document.createElement('div'); inn.className = 'rv-in'; while (card.firstChild) inn.appendChild(card.firstChild); d.appendChild(inn); card.replaceWith(d);
+    if (card.id){ d.id = card.id; } return d; };
+  const cards = [...P.children].filter(c => c.classList && c.classList.contains('card') && !['cash-upload', 'rv-res'].includes(c.id));
+  for (const c of cards){ if (c.id === 'rev-arch-card'){ const h = c.querySelector('h2'); if (h) h.textContent = 'Хадгалсан хяналтууд'; } fold(c, ''); }
+  // the archive (saved controls) goes last
+  const ar = $('#rev-arch-card'); if (ar) P.appendChild(ar);
+  const ad = ar && ar.querySelector('details'); if (ad) ad.open = true;
+})();
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-rv-pre]'); if (p){ const t = today(), y = shiftDay(t, -1), wd = (new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7, mon = shiftDay(t, -wd);
+    const [a, z] = {y: [y, y], w: [mon, wd ? y : t], pw: [shiftDay(mon, -7), shiftDay(mon, -1)], m: [t.slice(0, 8) + '01', t.slice(8) === '01' ? t : y]}[p.dataset.rvPre];
+    $('#rev-v0').value = a; $('#rev-v1').value = z; $('#rev-view').click(); return; }
+  const m = e.target.closest('#rv-mode button[data-m]'); if (m){ RV.mode = m.dataset.m; $$('#rv-mode button').forEach(b => b.setAttribute('aria-pressed', b === m)); render(); return; }
+  const c = e.target.closest('[data-rv-cell]'); if (c){ RV.sel = c.dataset.rvCell; render(); const box = $('#rv-cell'); if (box && innerWidth < 900) setTimeout(() => box.scrollIntoView({behavior: 'smooth', block: 'start'}), 50); }
+});
+// one cell = one day × shop (or × form): POS, bank, what is left after the closed decisions, whether the money could be in yet
+function rvCells(run){
+  const F = ((run && run.forms) || []).filter(f => f.store !== '?' && CH_SHORT[f.ch]), chk = run && run.check, rid = typeof fixRunId === 'function' ? fixRunId() : '';
+  const zs = chk && chk.rows ? chk.rows.filter(r => r.req && r.z).map(r => r.z) : [], lastZ = zs.length ? zs.sort()[0] : '';
+  const cell = {}, add = (k, f) => { const o = cell[k] = cell[k] || {k, d: f.d, store: f.store, ch: RV.mode === 'form' ? f.ch : '', smart: 0, bank: 0, left: 0, bad: 0, more: 0, fixed: 0, rows: []};
+    o.smart += f.smart; o.bank += f.bank; o.rows.push(f); const d = f.bank - f.smart, c = diffCls(d, f.smart), on = c && typeof fixOf === 'function' ? fixOf(fixKeyF(f), d, rid).on : 0, left = d - on;
+    if (c === 'c-bad' && Math.abs(left) >= 1 && diffCls(left, f.smart)) { o.bad++; o.left += left; } else if (c === 'c-grey' && Math.abs(left) >= 1) { o.more++; o.left += left; } else if (c) o.fixed++; };
+  for (const f of F) add(f.d + '|' + f.store + (RV.mode === 'form' ? '|' + f.ch : ''), f);
+  for (const o of Object.values(cell)){ o.wait = !!lastZ && addD(o.d, 1) > lastZ && o.bad > 0; o.st = o.wait ? 'wait' : o.bad ? 'bad' : o.more ? 'more' : 'ok'; }
+  return {cell, lastZ};
+}
+function rvBadge(){
+  const t = $('#t-rev'); if (!t) return; const run = typeof selectedRun === 'function' ? (pendingRun || selectedRun()) : null;
+  const n = run && run.forms ? Object.values(rvCells(run).cell).filter(o => o.st === 'bad').length : 0, P = FIX.list.filter(x => x.status === 'pending').length;
+  const v = n + (isOwner ? P : 0); t.textContent = v || ''; t.hidden = !v;
+}
+function renderRevGrid(run){
+  const box = $('#rv-grid'), side = $('#rv-cell'), K = $('#rv-kpis'); if (!box) return;
+  $('#rv-per').textContent = run ? '· ' + run.d0 + ' – ' + run.d1 + (pendingRun ? ' (хадгалаагүй)' : '') : '';
+  if (!run || !run.forms || !run.forms.length){ const h = '<p class="empty">Хяналт хийгдээгүй байна — дээр хугацаагаа сонгоод «Харах» дарна уу.</p>'; if (RV.html !== h){ box.innerHTML = h; RV.html = h; } side.hidden = true; K.innerHTML = ''; return; }
+  const {cell, lastZ} = rvCells(run), L = Object.values(cell), W = run.waterfall || {};
+  let ts = 0, tb = 0; for (const k of Object.keys(CH_LABEL)) if (W[k]){ ts += W[k].smart; tb += W[k].bank; }
+  const nb = L.filter(o => o.st === 'bad').length, nw = L.filter(o => o.st === 'wait').length, left = L.filter(o => o.st === 'bad').reduce((a, o) => a + o.left, 0);
+  K.innerHTML = `<div><div class="l">POS борлуулалт</div><div class="v">${fmt(Math.round(ts))} ₮</div></div><div><div class="l">Дансанд орсон</div><div class="v">${fmt(Math.round(tb))} ₮</div></div>`
+    + `<div class="${nb ? 'bad' : ''}"><div class="l">Шалгах зөрүү (хаагдаагүй)</div><div class="v">${nb ? sgn(Math.round(left)) + ' ₮' : '0 ₮'}</div></div><div><div class="l">Шалгах / хүлээгдэж буй нүд</div><div class="v"><span style="color:${nb ? 'var(--bad)' : 'inherit'}">${nb}</span> / ${nw}</div></div>`;
+  const stores = [...new Set(L.map(o => o.store))].sort((a, b) => L.filter(o => o.store === b).reduce((x, o) => x + o.smart, 0) - L.filter(o => o.store === a).reduce((x, o) => x + o.smart, 0));
+  const rows = [...new Set(L.map(o => o.d + (RV.mode === 'form' ? '|' + o.ch : '')))].sort((a, b) => a < b ? 1 : a > b ? -1 : 0);
+  if (!RV.sel || !cell[RV.sel]){ const f = L.filter(o => o.st === 'bad').sort((a, b) => a.d < b.d ? 1 : -1)[0]; RV.sel = f ? f.k : ''; }
+  const wd = d => { const x = new Date(d + 'T12:00:00Z'); return ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'][x.getUTCDay()]; };
+  const btn = o => { if (!o) return '<span class="rv-c none">–</span>'; const t = o.st === 'bad' ? '⚠ ' + sgn(Math.round(o.left)) : o.st === 'wait' ? '⏳<span class="lg"> маргааш орно</span>' : o.st === 'more' ? '+ ' + fmt(Math.round(o.left)) : '✓' + (o.fixed ? '<span class="lg"> хаасан</span>' : '');
+    return `<button type="button" class="rv-c ${o.st}${o.k === RV.sel ? ' sel' : ''}" data-rv-cell="${esc(o.k)}" title="${esc(o.store + ' · ' + o.d)}">${t}<small>${fmt(Math.round(o.smart))} ₮</small></button>`; };
+  const html = `<table><thead><tr><th>Огноо</th>${stores.map(s => `<th>${esc(s)}</th>`).join('')}<th class="n">Нийт POS</th></tr></thead><tbody>${rows.map(r => { const [d, ch] = r.split('|'), tot = L.filter(o => o.d === d && (!ch || o.ch === ch)).reduce((a, o) => a + o.smart, 0);
+      return `<tr><td style="white-space:nowrap"><b>${esc(d.slice(5).replace('-', '.'))}</b> ${wd(d)}${ch ? `<div class="note">${CH_SHORT[ch] || ch}</div>` : ''}</td>${stores.map(s => `<td>${btn(cell[d + '|' + s + (ch ? '|' + ch : '')])}</td>`).join('')}<td class="n" style="font-weight:700">${fmt(Math.round(tot))}</td></tr>`; }).join('')}</tbody></table>`
+    + (lastZ ? `<p class="note" style="margin:6px 2px 0">Хуулга ${esc(lastZ)} хүртэл орсон — ${esc(lastZ)}-ний картын болон бэлэн мөнгө маргааш орно.</p>` : '');
+  if (RV.html !== html){ box.innerHTML = html; RV.html = html; }
+  // the clicked cell: every form of that day × shop, the receipts behind a difference (🔍: cashier, till, receipt №, time), the decision
+  const o = cell[RV.sel]; side.hidden = !o; if (!o) return;
+  const rid = typeof fixRunId === 'function' ? fixRunId() : '', canDet = !!(run.rawN || run === pendingRun);
+  const all = (run.forms || []).filter(f => f.d === o.d && f.store === o.store && CH_SHORT[f.ch]);
+  const ch = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:16px">${esc(o.d.slice(5).replace('-', '.'))} · ${esc(o.store)}</b>${o.st === 'bad' ? `<span class="chip c-bad">${sgn(Math.round(o.left))} ₮</span>` : o.st === 'wait' ? '<span class="chip c-grey">⏳ хүлээгдэж буй</span>' : '<span class="chip c-ok">✓</span>'}</div>
+    <div class="tbl"><table><thead><tr><th>Хэлбэр</th><th class="n">POS</th><th class="n">Банк</th><th class="n">Зөрүү</th></tr></thead><tbody>${all.map(f => { const d = f.bank - f.smart, c = diffCls(d, f.smart);
+      const fc = typeof fixCell === 'function' && (c || fixOf(fixKeyF(f), d, rid).L.length) ? fixCell('F', f) : '';
+      return `<tr class="${c === 'c-bad' ? 'sev-bad' : ''}"><td>${canDet && c ? `<a href="#" data-det="${esc(f.store + '|' + f.d + '|' + f.ch)}" data-ch="${esc(f.ch)}" title="Баримт, гүйлгээгээр харах">🔍</a> ` : ''}${CH_SHORT[f.ch] || f.ch}</td><td class="n">${fmt(f.smart)}</td><td class="n">${fmt(f.bank)}</td><td class="n">${c ? `<span class="chip ${c}">${sgn(d)}</span>` : sgn(d)}</td></tr>${fc ? `<tr class="rv-fx"><td colspan="4">${fc}</td></tr>` : ''}`; }).join('')}</tbody></table></div>
+    <p class="note" style="margin:8px 0 0">${canDet ? '🔍 дарвал тухайн зөрүүний ард байгаа <b>баримт бүр</b> (кассчин, касс, баримт №, цаг) ба банкны гүйлгээ гарна. ' : 'Энэ хадгалсан хяналтад хуулгын файл алга — баримтаар задлах боломжгүй. '}Босго: ${fmt(FIX.LIMIT)} ₮-өөс бага бол нягтлан хаана, түүнээс дээш эзэмшигч батална (Тохиргоо). Бүх зөрүүний задаргаа Excel-ийн «Зөрүүний задаргаа» хуудсанд.</p>`;
+  side.className = 'rv-cell' + (o.st === 'bad' ? ' bad' : '');
+  const key = RV.sel + '|' + ch; if (RV.cellHtml !== key){ side.innerHTML = ch; RV.cellHtml = key; }
+}
+// settings: the threshold
+function renderRevLim(){ const c = $('#rl-card'); if (!c) return; c.hidden = !isOwner; if (!isOwner) return; const i = $('#rl-lim'); if (document.activeElement !== i) i.value = fmt(FIX.LIMIT); }
+(function(){ const b = document.getElementById('rl-save'); if (!b) return; b.addEventListener('click', async () => { const v = Math.round(+String($('#rl-lim').value).replace(/[^\d]/g, ''));
+  if (!(v >= 0)){ $('#rl-msg').textContent = 'Дүнгээ зөв оруулна уу.'; return; }
+  try{ await db.doc('config/revfix').set({limit: v, by: me, at: new Date().toISOString()}, {merge: true}); FIX.LIMIT = v; $('#rl-msg').textContent = '✓ Хадгаллаа: ' + fmt(v) + ' ₮'; }catch(e){ $('#rl-msg').textContent = 'Хадгалж чадсангүй: ' + (e.code || e.message); } }); })();
 { const _show = showTab; showTab = function(t){ _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
@@ -9760,7 +9908,8 @@ function renderNav(){
   const html = groups.length > 1 ? groups.map(g => { const sp = g.label.indexOf(' '), ic = sp > 0 ? g.label.slice(0, sp) : '', tx = sp > 0 ? g.label.slice(sp + 1) : g.label; return `<button data-grp="${g.k}" aria-pressed="${g.k === NAV_G}"><span class="gi">${ic}</span> <span class="gl">${tx}</span>${g.n ? `<span class="n">${g.n}</span>` : ''}</button>`; }).join('') : '';
   if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = groups.length < 2;
   const g = groups.find(x => x.k === NAV_G); for (const b of btns) b.style.display = g && g.vis.includes(b) ? '' : 'none';
-  const nav = document.querySelector('nav.tabs'); if (nav) nav.style.display = g && g.vis.length > 1 ? '' : 'none';   // a group with one tab (Чат, Тохиргоо) needs no second row
+  const nav = document.querySelector('nav.tabs'); if (nav) nav.style.display = g && g.vis.length > 1 ? '' : 'none';
+  { const k = document.querySelector('#app .kpis'); if (k) k.style.display = NAV_G === 'fin' ? '' : 'none'; }   // upd184: the four cards belong to «Санхүү»   // a group with one tab (Чат, Тохиргоо) needs no second row
 }
 
 function payUsedLabel(t, C){                  // bank tab: salary transfers explained by an approved payroll list
@@ -9871,9 +10020,11 @@ else VIVIFB.start(async () => {
   ALLOW.rcv = ['fc','dr','ns','ht'].some(k => ALLOW['rcv_' + k]); ALLOW.inv = !!(ALLOW.inv || ALLOW.invadm); ALLOW.chat = true; ALLOW.flow = !!(isOwner || (ALLOW.bank && ALLOW.bal)); ALLOW.anal = !!ALLOW.daily; ALLOW.rot = !!ALLOW.daily; ALLOW.data = !!(ALLOW.daily || ALLOW.rev || ALLOW.cash || isOwner); if (ALLOW.req) ALLOW.reqsub = false;   // an accountant makes real requests; the employee form is only for people without «Төлбөрийн хүсэлт»
   window.ALLOWX = ALLOW; if (!isOwner && !ALLOW.req && !ALLOW.rev) $('#role').textContent = 'Ажилтан · ' + user.email();
   const TABS = {daily:'daily', req:'req', bank:'bank', rev:'rev', cash:'cash', bal:'bal', pay:'pay', pl:'pl', wh:'wh', rcv:'rcv', inv:'inv', reqsub:'rqs', contr:'contr', flow:'flow', hr:'hr', chat:'chat', anal:'anal', rot:'rot', data:'data'}, KPI = {req:'#k-pend', bank:'#k-unm', cash:'#k-cash', bal:'#k-bal'};
-  for (const k in TABS){ const b = document.querySelector(`nav.tabs button[data-tab="${TABS[k]}"]`); if (b) b.hidden = !ALLOW[k]; if (KPI[k]) $(KPI[k]).closest('.kpi').hidden = !ALLOW[k]; }
+  const OFF = new Set(['wh', 'rcv', 'inv', 'rot']);   // upd184: warehouse → VIVI POS panel
+  for (const k in TABS){ const b = document.querySelector(`nav.tabs button[data-tab="${TABS[k]}"]`); if (b) b.hidden = !ALLOW[k] || OFF.has(TABS[k]) || (TABS[k] === 'rqs' && !!ALLOW.req); if (KPI[k]) $(KPI[k]).closest('.kpi').hidden = !ALLOW[k]; }   // upd184: staff requests are in «Төлбөрийн хүсэлт» (📨 Ажилтны хүсэлт) for whoever has it
   { const cur = document.querySelector('nav.tabs button[aria-selected="true"]'); if (!cur || cur.hidden){ const first = [...document.querySelectorAll('nav.tabs button')].find(b => !b.hidden); if (first) showTab(first.dataset.tab); } }
   if (!Object.values(ALLOW).some(Boolean)) gate('Танд харах хэсэг сонгогдоогүй байна. Эзэмшигчид хандана уу.', true);
+  else if (![...document.querySelectorAll('nav.tabs button')].some(b => !b.hidden)) gate('Агуулахын ажил <b>VIVI POS самбар</b> руу шилжсэн: <a href="https://munkhdorjvivi-beep.github.io/vivi-pos/panel.html">POS самбар нээх</a>', true);
   // ----- start: only what the first screen needs (requests, bank KPI, cash KPI, balances, chat); every other part loads when its tab is first opened -----
   const LZ = {}, need = k => { const f = LZ[k]; if (!f) return; delete LZ[k]; try{ const t0 = performance.now(); f(); PERF.lazy[k] = Math.round(performance.now() - t0); }catch(e){ console.warn('lazy', k, e); } };
   const LZ_TAB = {req: [], bank: [], rev: ['runs', 'daily', 'stmt', 'fix'], cash: ['runs', 'fix'], bal: ['runs', 'stmt', 'daily'], pay: ['pay', 'fix', 'data'], pl: ['pl', 'pay', 'runs', 'stmt', 'daily', 'data'],
@@ -9887,7 +10038,8 @@ else VIVIFB.start(async () => {
   if (isOwner || ALLOW.daily) db.doc('config/findaily').onSnapshot(s => { FD = s.exists ? s.data() : {}; render(); }, onErr);   // upd180: server daily report status
   (isOwner ? db.collection('chats') : db.collection('chats').where('members', 'array-contains', me)).onSnapshot(s => { CH.chats = s.docs.map(d => ({id: d.id, ...d.data()})); CH.loaded = true; render(); }, onErr);
   if (ALLOW.contr || ALLOW.req) db.collection('contracts').onSnapshot(s => { CT.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
-  LZ.fix = () => { if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.collection('revfix').onSnapshot(s => { FIX.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(FIX.list.map(x => x.by)); render(); }, onErr); };
+  LZ.fix = () => { if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.doc('config/revfix').onSnapshot(s => { const v = s.exists ? +s.data().limit : NaN; if (isFinite(v) && v >= 0) FIX.LIMIT = v; render(); }, onErr);
+    if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.collection('revfix').onSnapshot(s => { FIX.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(FIX.list.map(x => x.by)); render(); }, onErr); };
   LZ.hr = () => { if (ALLOW.hr){ db.collection('hremp').onSnapshot(s => { HR.emp = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr); db.collection('hrleave').onSnapshot(s => { HR.lv = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr); db.collection('hrrec').onSnapshot(s => { HR.rec = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
     db.collection('hratt').where('at', '>=', new Date(Date.now() - 75 * 864e5).toISOString()).onSnapshot(s => { HR.att = s.docs.map(d => d.data()); HR.att._v = Date.now(); render(); }, onErr);
     db.collection('hrsites').onSnapshot(s => { HR.sites = {}; HR.cfg = {}; s.docs.forEach(d => { if (d.id === '_cfg') HR.cfg = d.data(); else HR.sites[d.id] = {id: d.id, ...d.data()}; }); render(); }, onErr); } };
