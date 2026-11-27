@@ -180,7 +180,7 @@ body{margin:0;background:var(--bg)}
       <h1>VIVI Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd180</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd181</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -3868,9 +3868,13 @@ function renderBody(){
   document.querySelectorAll('.rm-sel').forEach(sel => { const c = document.getElementById('rmc-' + sel.id.slice(3)); if (c) c.hidden = sel.value !== 'custom'; });
   hydrateFiles();
 }
+// upd181: an attachment picture is downloaded only when it comes near the screen (not every invoice photo of the list at once)
+const FILE_OBS = new Set(), fileShow = img => VIVIFB.fileURL(img.dataset.fileImg).then(u => { if (u) img.src = u; }).catch(() => {});
+const FILE_IO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const img = e.target; FILE_IO.unobserve(img); FILE_OBS.delete(img); if (!img.src) fileShow(img); }), {rootMargin: '400px'}) : null;
 function hydrateFiles(){
   if (!window.VIVIFB || !VIVIFB.fileURL) return;
-  $$('img[data-file-img]').forEach(img => { if (img.src) return; VIVIFB.fileURL(img.dataset.fileImg).then(u => { if (u) img.src = u; }).catch(() => {}); });
+  if (FILE_IO) for (const el of FILE_OBS) if (!el.isConnected){ FILE_IO.unobserve(el); FILE_OBS.delete(el); }   // pictures of an older drawing
+  $$('img[data-file-img]').forEach(img => { if (img.src || FILE_OBS.has(img)) return; if (FILE_IO){ FILE_OBS.add(img); FILE_IO.observe(img); } else fileShow(img); });
 }
 document.addEventListener('click', e => { const a = e.target.closest('a[data-file]'); if (!a) return; e.preventDefault();
   const w = window.open('', '_blank'); VIVIFB.fileURL(a.dataset.file).then(u => { if (u && w) w.location = u; else if (w) w.close(); }); });
