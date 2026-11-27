@@ -265,6 +265,15 @@ section[data-panel="daily"][data-drv] .card[data-drv]{display:none}
 section[data-panel="daily"][data-drv="days"] .card[data-drv="days"],section[data-panel="daily"][data-drv="stores"] .card[data-drv="stores"],section[data-panel="daily"][data-drv="sup"] .card[data-drv="sup"],section[data-panel="daily"][data-drv="pay"] .card[data-drv="pay"]{display:block}
 section[data-panel="daily"] .card[data-drv][hidden]{display:none!important}
 #dr-srv-top{margin:0 0 12px}
+
+/* ===== upd187: «Мөнгөн урсгал» — one place, one view at a time ===== */
+#fl-head h2{margin:0 0 10px}
+#fl-view{margin:0 0 10px}
+section[data-panel="flow"] [data-flv]{display:none}
+section[data-panel="flow"][data-flv="day"] [data-flv="day"],section[data-panel="flow"][data-flv="exp"] [data-flv="exp"],section[data-panel="flow"][data-flv="fc"] [data-flv="fc"]{display:block}
+section[data-panel="flow"] [data-flv][hidden]{display:none!important}
+section[data-panel="flow"][data-flv="fc"] #fl-bar{display:none!important}
+@media (max-width:720px){.kpi .v{font-size:21px;overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -311,7 +320,7 @@ section[data-panel="daily"] .card[data-drv][hidden]{display:none!important}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd186</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd187</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -330,7 +339,7 @@ section[data-panel="daily"] .card[data-drv][hidden]{display:none!important}
     <button role="tab" data-tab="anal" aria-selected="false">Борлуулалтын шинжилгээ</button>
     <button role="tab" data-tab="bank" aria-selected="false">Банкны гүйлгээ<span class="n" id="t-bank" hidden></span></button>
     <button role="tab" data-tab="rev" aria-selected="false">Орлого тулгалт<span class="n" id="t-rev" hidden></span></button>
-    <button role="tab" data-tab="flow" aria-selected="false">Орлого, зарлагын тулгалт</button>
+    <button role="tab" data-tab="flow" aria-selected="false">Мөнгөн урсгал</button>
     <button role="tab" data-tab="cash" aria-selected="false">Бэлэн мөнгө<span class="n" id="t-cash" hidden></span></button>
     <button role="tab" data-tab="bal" aria-selected="false">Дансны үлдэгдэл</button>
     <button role="tab" data-tab="pay" aria-selected="false">Цалин<span class="n" id="t-pay" hidden></span></button>
@@ -3901,12 +3910,12 @@ function cpPlanHTML(){ const L = cpItems();
     <td><button class="btn bad" type="button" data-cp-del="${i}" style="padding:2px 8px">✕</button></td></tr>`).join(''); }
 function cpRead(){ cpRows = [...document.querySelectorAll('#cp-plan tr')].map(tr => { const o = {}; tr.querySelectorAll('[data-k]').forEach(el => { o[el.dataset.k] = el.value; }); o.amt = o.amt === '' ? '' : parseAmt(o.amt) || 0; return o; }); }
 function renderCP(){
-  if (!$('#cp-card')) return;
+  if (!$('#cp-card') || !$('#cp-card').offsetParent) return;   // upd187: only when on screen («Мөнгөн урсгал» → Прогноз)
   if (!cpDirty || !$('#cp-plan').children.length) $('#cp-plan').innerHTML = cpPlanHTML();
   const bals = S.balances.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))), last = bals.at(-1), t = today();
   if (!$('#cp-end').value) $('#cp-end').value = addD(t, 30);
   if (S.plan && S.plan.avgIn && document.activeElement !== $('#cp-avg') && !$('#cp-avg').value) $('#cp-avg').value = fmt(S.plan.avgIn);
-  if (!last){ $('#cp-kpis').innerHTML = '<div class="banner" style="background:var(--warn-soft)">Эхлэх үлдэгдэл алга — дээр дансны үлдэгдлээ бүртгэнэ үү.</div>'; $('#cp-chart').innerHTML = ''; $('#cp-days').innerHTML = ''; return; }
+  if (!last){ $('#cp-kpis').innerHTML = '<div class="banner" style="background:var(--warn-soft)">Эхлэх үлдэгдэл алга — «Дансны үлдэгдэл» хэсэгт дансны үлдэгдлээ бүртгэнэ үү.</div>'; $('#cp-chart').innerHTML = ''; $('#cp-days').innerHTML = ''; return; }
   const total = BAL_ACCS.reduce((q, [k]) => q + (+((last.items || {})[k]) || 0), 0);
   const known = typeof DR !== 'undefined' && DR.canFlow, out = known && typeof drFlowTx === 'function' ? drFlowTx(last.date, addD(t, -1)) : [];
   const reqAmt = (S.requests || []).filter(r => reqStatus(r) === 'approved').reduce((q, r) => q + (+r.amount || 0), 0);
@@ -4078,7 +4087,7 @@ function renderInner(){
   // hidden tabs are not redrawn (only their badges, at most every 20 s)
   const thr = k => { const t = Date.now(); if (pVis(k) || !PERF['b_' + k] || t - PERF['b_' + k] > 20000){ PERF['b_' + k] = t; return true; } return false; };
   if (thr('pay')) try{ renderPay(); }catch(e){ console.warn('pay', e); }
-  if (pVis('flow')) try{ flRender(); }catch(e){ console.warn('flow', e); }
+  if (pVis('flow')) try{ flvRender(); }catch(e){ console.warn('flow', e); }
   if (pVis('anal')) try{ renderAnal(); }catch(e){ console.warn('anal', e); }
   if (pVis('rot')) try{ renderRot(); }catch(e){ console.warn('rot', e); }
   if (pVis('data')) try{ renderData(); }catch(e){ console.warn('data', e); }
@@ -6285,7 +6294,7 @@ function renderDaily(){
       : `<div class="banner bad" style="margin-top:8px"><b>Борлуулалт ≠ төлбөр:</b> ${bad.length} өдөр, нийт ${sgn(tot)} ₮ (төлбөр − борлуулалт). Хасах = борлуулалтаас бага төлбөр бүртгэгдсэн, нэмэх = илүү төлбөр бүртгэгдсэн.${miss.length ? ` · төлбөрийн тайлангүй өдөр: ${miss.length}` : ''}</div>
         <div class="tbl" style="margin-top:6px"><table><thead><tr><th>Дэлгүүр</th><th class="n">Борлуулалт</th><th class="n">Төлбөр</th><th class="n">Зөрүү</th><th>Шалтгаан</th></tr></thead><tbody>${rows.map(x => `<tr><td>${esc(x.u)}</td><td class="n">${fmt(x.sv)}</td><td class="n">${fmt(x.pv)}</td><td class="n">${sgn(x.d)}</td><td class="note">${esc(x.why)}</td></tr>`).join('')}</tbody></table></div>
         <details style="margin-top:6px"><summary class="note">Өдрөөр (${bad.length})</summary><div class="note" style="margin-top:4px">${bad.map(d => `${d.date} (${sgn(d.pay - d.s)})`).join(', ')}</div></details>`; }
-  try{ renderFlow(a, z); }catch(e){ console.warn('flow', e); }
+  // upd187: «Хүлээгдэж буй үлдэгдэл» lives in «Мөнгөн урсгал» (renderFlow is called from there with its own period)
   // days
   $('#dr-days-card').hidden = A.days.length < 2;
   if (A.days.length >= 2){
@@ -9944,9 +9953,6 @@ function drShops(ST, PT, T){
   tag(has('dr-days'), 'days'); tag(has('dr-stores'), 'stores'); tag(has('dr-sup'), 'sup'); tag(has('dr-groups'), 'sup'); tag(has('dr-pay'), 'pay');
   const first = cards.find(c => c.dataset.drv); if (first){ const v = document.createElement('div'); v.className = 'filter chips'; v.id = 'dr-view';
     v.innerHTML = [['stores', 'Салбараар'], ['days', 'Өдрөөр'], ['sup', 'Нийлүүлэгчээр'], ['pay', 'Төлбөрийн хэлбэрээр']].map(([k, l]) => `<button type="button" data-drv-b="${k}">${l}</button>`).join(''); first.before(v); }
-  // cash flow folds (one «Мөнгөн урсгал» place comes next)
-  const fc = $('#dr-flow-card'); if (fc){ const d = document.createElement('details'); d.className = 'card rv-more'; const sm = document.createElement('summary'), h = fc.querySelector('h2'); if (h) sm.appendChild(h); d.appendChild(sm);
-    const inn = document.createElement('div'); inn.className = 'rv-in'; while (fc.firstChild) inn.appendChild(fc.firstChild); d.appendChild(inn); fc.remove(); P.appendChild(d); d.id = 'dr-flow-card'; d.hidden = fc.hidden; }   // last on the page
   drView((() => { try{ return localStorage.getItem('vivi-drv'); }catch(e){ return null; } })() || 'stores');
 })();
 function drView(v){ const P = document.querySelector('section[data-panel="daily"]'); if (!P) return; if (v) { DRV.want = v; try{ localStorage.setItem('vivi-drv', v); }catch(e){} } v = DRV.want || 'stores';
@@ -9954,6 +9960,43 @@ function drView(v){ const P = document.querySelector('section[data-panel="daily"
   if (P.dataset.drv !== v) P.dataset.drv = v; $$('#dr-view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.drvB === v)); }
 document.addEventListener('click', e => { const b = e.target.closest('#dr-view [data-drv-b]'); if (b) drView(b.dataset.drvB); });
 function drUpFold(){ const d = $('#dr-up-fold'); if (!d || DRV.upTouched) return; const on = !!(typeof FD !== 'undefined' && FD && FD.use === true); if (d.open === on) d.open = !on; }
+
+// ===================== upd187: «Мөнгөн урсгал» — statements day by day, expected balance, forecast in one menu =====================
+const FLV = {v: ''};
+(function(){ const P = document.querySelector('section[data-panel="flow"]'); if (!P) return;
+  const cards = [...P.querySelectorAll(':scope > .card')]; cards.forEach(c => { c.dataset.flv = 'day'; });
+  // common header: name, views, period
+  const H = document.createElement('div'); H.className = 'card'; H.id = 'fl-head';
+  H.innerHTML = '<h2>💵 Мөнгөн урсгал</h2><div class="filter chips" id="fl-view">'
+    + [['day', 'Өдөр бүр (хуулгаар)'], ['exp', 'Хүлээгдэж буй үлдэгдэл'], ['fc', '📈 Прогноз']].map(([k, l]) => `<button type="button" data-flv-b="${k}">${l}</button>`).join('')
+    + '<button type="button" id="fl-go-pl" title="«Дотоод тайлан» — сарын ашиг ба мөнгө">Сарын урсгал ›</button></div>';
+  P.prepend(H); const bar = $('#fl-bar'); if (bar){ bar.style.marginTop = '0'; H.appendChild(bar); }
+  // the first card keeps its own title «Орлого, зарлагын тулгалт», Excel and KPIs
+  // expected balance (from «Өдрийн тайлан»)
+  const ec = $('#dr-flow-card'); if (ec){ ec.dataset.flv = 'exp'; const h = ec.querySelector('h2'); if (h) h.textContent = 'Хүлээгдэж буй үлдэгдэл — Smart-ын борлуулалт ба гарсан шилжүүлгээр'; P.appendChild(ec); }
+  // forecast (from «Дансны үлдэгдэл»)
+  const cp = $('#cp-card'); if (cp){ cp.dataset.flv = 'fc'; P.appendChild(cp); }
+  // «Дансны үлдэгдэл»: a pointer where the forecast went
+  const bf = $('#bal-form'); if (bf){ const n = document.createElement('p'); n.className = 'note'; n.style.margin = '10px 0 0'; n.innerHTML = '📈 Мөнгөний урсгалын прогноз ба тогтмол зардал → <a href="#" data-go-flv="fc">«Мөнгөн урсгал» › Прогноз</a>'; bf.after(n); }
+})();
+function flvSet(v){ if (v){ FLV.v = v; try{ localStorage.setItem('vivi-flv', v); }catch(e){} } flvSync(); render(); }
+function flvSync(){ const P = document.querySelector('section[data-panel="flow"]'); if (!P) return;
+  const tabOn = t => { const b = document.querySelector(`nav.tabs button[data-tab="${t}"]`); return !!(b && !b.hidden); };   // ALLOW lives in the boot scope; the menu shows what is allowed
+  const can = {day: !!DR.canFlow, exp: !!DR.canFlow, fc: !!(isOwner || tabOn('bal'))};
+  if (!FLV.v){ try{ FLV.v = localStorage.getItem('vivi-flv') || ''; }catch(e){} }
+  let v = can[FLV.v] ? FLV.v : ['day', 'fc', 'exp'].find(k => can[k]) || 'day';
+  $$('#fl-view [data-flv-b]').forEach(b => { b.hidden = !can[b.dataset.flvB]; b.setAttribute('aria-pressed', b.dataset.flvB === v); });
+  const pl = $('#fl-go-pl'); if (pl) pl.hidden = !tabOn('pl');
+  if (P.dataset.flv !== v) P.dataset.flv = v; return v; }
+function flvRender(){ const v = flvSync();
+  if (v === 'day') flRender(); else { $('#fl-from').value = FL.a; $('#fl-to').value = FL.z; }
+  if (v === 'exp') renderFlow(FL.a, FL.z);
+  if (v === 'fc') renderCP(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('#fl-view [data-flv-b]'); if (b){ flvSet(b.dataset.flvB); return; }
+  if (e.target.closest('#fl-go-pl')){ showTab('pl'); setTimeout(() => { const x = $('#pl-cf'); if (x) x.closest('.card').scrollIntoView({behavior: 'smooth', block: 'start'}); }, 400); return; }
+  const g = e.target.closest('[data-go-flv]'); if (g){ e.preventDefault(); FLV.v = g.dataset.goFlv; try{ localStorage.setItem('vivi-flv', FLV.v); }catch(err){} showTab('flow'); }
+});
 { const _show = showTab; showTab = function(t){ _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
@@ -10073,7 +10116,7 @@ else VIVIFB.start(async () => {
   if (!isOwner){
     try{ const a = await db.doc('config/access').get(); const x = a.exists ? a.data() : {}; ALLOW = {...DEFAULT_PERMS, ...((x.perms || {})[String(user.email()).toLowerCase()] || {})}; }catch(e){ console.warn(e); }
   }
-  ALLOW.rcv = ['fc','dr','ns','ht'].some(k => ALLOW['rcv_' + k]); ALLOW.inv = !!(ALLOW.inv || ALLOW.invadm); ALLOW.chat = true; ALLOW.flow = !!(isOwner || (ALLOW.bank && ALLOW.bal)); ALLOW.anal = !!ALLOW.daily; ALLOW.rot = !!ALLOW.daily; ALLOW.data = !!(ALLOW.daily || ALLOW.rev || ALLOW.cash || isOwner); if (ALLOW.req) ALLOW.reqsub = false;   // an accountant makes real requests; the employee form is only for people without «Төлбөрийн хүсэлт»
+  ALLOW.rcv = ['fc','dr','ns','ht'].some(k => ALLOW['rcv_' + k]); ALLOW.inv = !!(ALLOW.inv || ALLOW.invadm); ALLOW.chat = true; ALLOW.flow = !!(isOwner || (ALLOW.bank && ALLOW.bal) || ALLOW.bal); ALLOW.anal = !!ALLOW.daily; ALLOW.rot = !!ALLOW.daily; ALLOW.data = !!(ALLOW.daily || ALLOW.rev || ALLOW.cash || isOwner); if (ALLOW.req) ALLOW.reqsub = false;   // an accountant makes real requests; the employee form is only for people without «Төлбөрийн хүсэлт»
   window.ALLOWX = ALLOW; if (!isOwner && !ALLOW.req && !ALLOW.rev) $('#role').textContent = 'Ажилтан · ' + user.email();
   const TABS = {daily:'daily', req:'req', bank:'bank', rev:'rev', cash:'cash', bal:'bal', pay:'pay', pl:'pl', wh:'wh', rcv:'rcv', inv:'inv', reqsub:'rqs', contr:'contr', flow:'flow', hr:'hr', chat:'chat', anal:'anal', rot:'rot', data:'data'}, KPI = {req:'#k-pend', bank:'#k-unm', cash:'#k-cash', bal:'#k-bal'};
   const OFF = new Set(['wh', 'rcv', 'inv', 'rot']);   // upd184: warehouse → VIVI POS panel
