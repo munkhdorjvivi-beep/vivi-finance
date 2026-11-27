@@ -180,7 +180,7 @@ body{margin:0;background:var(--bg)}
       <h1>VIVI Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd179</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd180</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -440,6 +440,10 @@ body{margin:0;background:var(--bg)}
       <details style="margin-top:8px"><summary class="note" id="pb-sum"></summary><div class="tbl" style="margin-top:6px"><table><thead><tr><th>Бүлэг</th><th>Харилцагч</th><th>Данс</th><th>Ангилал</th><th>Салбар</th></tr></thead><tbody id="pb-list"></tbody></table></div></details>
     </div>
     <div class="card" id="perf-card" hidden><div class="row" style="justify-content:space-between"><h2 style="margin:0">⚡ Ачаалалт (хурд)</h2><button class="btn" id="perf-refresh">Шинэчлэх</button></div><div id="perf-body" class="note" style="margin-top:8px"></div></div>
+    <div class="card" id="fd-card" hidden><h2 style="margin:0 0 6px">🤖 Өдрийн тайлан серверээс (автоматаар)</h2>
+      <p class="note" style="margin:0 0 8px">Асаавал сервер POS-ын борлуулалтаас «Өдрийн тайлан»-г өөрөө хадгална: <b>өнөөдрийнхийг 10 минут тутам</b> (09:00–22:50), <b>өчигдрийнхийг шөнө 04:00-д</b> (өмнөх 2 өдрийг дахин шалгаж, хоцорсон буцаалт, засварыг оруулна). «🔗 POS-оос татах» дарахтай яг ижил тооцоо. Хаагдсан сарыг хөндөхгүй. Сервер хоцорвол «Өдрийн тайлан»-д анхааруулга гарч, «POS-оос татах»-аар гараар татна.</p>
+      <label class="row" style="gap:8px"><input type="checkbox" id="fd-use" style="width:auto"> <b>Серверээс автоматаар хадгалах</b></label>
+      <div id="fd-st" class="note" style="margin-top:8px"></div></div>
     <div class="card" id="pf-card" hidden><h2 style="margin:0 0 6px">⏱ Хурдны шинжилгээ</h2>
       <p class="note" style="margin:0 0 8px">Асаагаад (апп дахин ачаална) цэс бүрийг нэг нэгээр нээнэ — утсан дээр ч болно. Цэс бүр сангаас хэдэн бичлэг, хэдэн KB уншиж, хэдэн секунд зарцуулсныг, таб нээх, дэлгэц зурах, «POS-оос татах» зэрэг хүнд үйлдлийн хугацааг бүртгэнэ. «⚠ өснө» мөрүүд бүх түүхийг уншдаг — хугацаа өнгөрөх тусам удааширна. Дууссаны дараа CSV татаж, унтраана уу.</p>
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="pf-on"></button><button class="btn primary" id="pf-show">Үр дүн харах</button><button class="btn" id="pf-csv">⬇ CSV татах</button><button class="btn" id="pf-clr">Цэвэрлэх</button><span class="note" id="pf-msg"></span></div>
@@ -469,6 +473,7 @@ body{margin:0;background:var(--bg)}
       <p class="note" style="margin:0 0 10px">Smart-аас өмнөх өдрийн 2 тайланг оруулна: <b>«Борлуулалтын жагсаалт /бараагаар/»</b> (Өртөг баганатай) ба <b>«Борлуулалтын жагсаалт /төлбөрийн хэлбэрээр/»</b>. Хоёуланг нь зэрэг сонгож болно. Олон өдрийн (сарын) тайлан оруулбал өдөр бүрээр нь хадгална.</p>
       <div class="banner" style="margin:0 0 10px"><b>🔗 POS-оос татах</b> — 2026-11-13-наас хойш борлуулалт манай POS-оор явж байгаа тул Smart файл хэрэггүй: өдрүүдээ сонгоод «POS-оос татах» дарна. Бараагаар (нийлүүлэгч, бүлэг, өртөг) ба төлбөрийн хэлбэрээр (кассчин, баримт бүрээр) өгөгдөл автоматаар бүрдэнэ. Шалгаад «Хадгалах» дарна.
         <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><input type="date" id="dr-pos-a" style="width:auto;max-width:170px"> – <input type="date" id="dr-pos-z" style="width:auto;max-width:170px"><button class="btn primary" id="dr-pos-go">🔗 POS-оос татах</button><span class="note" id="dr-pos-who"></span></div>
+        <div id="dr-srv" class="note" style="margin-top:8px" hidden></div>
         <label style="display:block;margin-top:6px"><input type="checkbox" id="dr-pos-mix"> <b>Холимог өдөр</b> (нэг дэлгүүр нэг өдөр Smart ба POS хоёуланг ашигласан, жишээ нь 11-12): Smart-ын хадгалсан өгөгдөл дээр POS-ыг <b>нэмнэ</b>. Хоёр системд давхар бүртгэгдсэн дэлгүүрийг (төлбөрийн дүн, цаг таарсан) автоматаар алгасна.</label></div>
       <div class="row"><input id="dr-files" type="file" multiple accept=".xls,.xlsx" style="max-width:340px"><button class="btn primary" id="dr-save" disabled>Хадгалах</button></div>
       <div class="files" id="dr-filelist" style="margin-top:8px"></div>
@@ -3937,6 +3942,7 @@ function renderInner(){
   if (pVis('daily')) try{ renderDaily(); }catch(e){ console.warn('daily', e); }
   if (pVis('set')) try{ renderPerf(); }catch(e){ console.warn('perf', e); }
   if (pVis('set')) try{ renderPf(); }catch(e){ console.warn('pf', e); }
+  if (pVis('set') || pVis('daily')) try{ renderFd(); }catch(e){ console.warn('fd', e); }
 }
 function reqCard(r, matches){
   const s = reqStatus(r), a = S.approvals[r.id];
@@ -8388,6 +8394,33 @@ function renderPerf(){
 }
 (function(){ const b = document.getElementById('perf-refresh'); if (b) b.addEventListener('click', () => renderPerf()); })();
 
+// ----- 🤖 «Өдрийн тайлан» серверээс (upd180): төлөв, асаах/унтраах, хоцорсон бол анхааруулга -----
+let FD = null;
+const fdAgo = iso => { if (!iso) return '—'; const m = Math.round((Date.now() - Date.parse(iso)) / 60e3); return m < 1 ? 'дөнгөж сая' : m < 60 ? m + ' мин өмнө' : m < 1440 ? Math.floor(m / 60) + ' цаг ' + (m % 60) + ' мин өмнө' : Math.floor(m / 1440) + ' өдрийн өмнө'; };
+const fdHM = iso => iso ? new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(11, 16) : '';
+const FD_ST = {saved: 'хадгалсан', same: 'өөрчлөлтгүй', closed: 'сар хаагдсан — хөндөөгүй', empty: 'борлуулалт алга', nochange: 'өөрчлөлтгүй'};
+function fdWarn(){   // what is late: today's update (09:30–22:59) or last night's run (after 05:00)
+  if (!FD || FD.use !== true) return '';
+  const h = new Date(Date.now() + 8 * 3600e3).getUTCHours(), t = FD.tick, n = FD.night, w = [];
+  if (FD.err) w.push('Серверийн алдаа (' + fdAgo(FD.errAt) + '): ' + FD.err);
+  if (h >= 9 && (h > 9 || new Date(Date.now() + 8 * 3600e3).getUTCMinutes() >= 30) && h < 23 && (!t || Date.now() - Date.parse(t.at) > 30 * 60e3)) w.push('Өнөөдрийн борлуулалтыг сервер 30 минутаас дээш шинэчлээгүй');
+  if (h >= 5 && (!n || Date.now() - Date.parse(n.at) > 26 * 3600e3 || n.ok === false)) w.push('Өчигдрийн тайланг сервер шөнө хадгалж чадаагүй');
+  return w.length ? w.join(' · ') + ' — «🔗 POS-оос татах»-аар гараар татаад «Хадгалах» дарна уу.' : '';
+}
+function renderFd(){
+  const t = FD && FD.tick, n = FD && FD.night, on = !!(FD && FD.use === true), warn = fdWarn();
+  const tTxt = t ? `өнөөдөр ${esc(t.d || '')}: ${fdHM(t.at)} (${fdAgo(t.at)})${t.receipts ? ' · ' + fmt(t.receipts) + ' баримт' : ''}${t.sale != null ? ' · ' + fmt(t.sale) + ' ₮' : ''}` : 'өнөөдөр: хараахан ажиллаагүй';
+  const nTxt = n ? `шөнө ${fdHM(n.at)} (${fdAgo(n.at)}): ${(n.days || []).map(x => esc(x.d.slice(5)) + ' ' + (FD_ST[x.st] || x.st)).join(', ')}${n.items ? ' · бараа ' + fmt(n.items) : ''}` : 'шөнө: хараахан ажиллаагүй';
+  const box = $('#dr-srv'); if (box){ box.hidden = !on; if (on) box.innerHTML = `🤖 <b>Сервер автоматаар хадгалж байна</b> · ${tTxt} · ${nTxt}${warn ? `<div style="color:var(--bad);font-weight:600;margin-top:4px">⚠ ${esc(warn)}</div>` : ''}`; }
+  const c = $('#fd-card'); if (!c) return; c.hidden = !isOwner; if (!isOwner) return;
+  $('#fd-use').checked = on;
+  $('#fd-st').innerHTML = FD == null ? 'Ачаалж байна…' : `${on ? '✓ Асаалттай' : 'Унтраалттай — «🔗 POS-оос татах»-аар гараар'}${FD.kver ? ' · серверийн тооцоо: ' + esc(FD.kver) : ''}<br>${tTxt}<br>${nTxt}${warn ? `<div style="color:var(--bad);font-weight:600;margin-top:4px">⚠ ${esc(warn)}</div>` : ''}`;
+}
+(function(){ const u = document.getElementById('fd-use'); if (!u) return;
+  u.addEventListener('change', async () => { if (!isOwner || !db) return; const v = u.checked;
+    if (!confirm(v ? 'Серверээс «Өдрийн тайлан»-г автоматаар хадгалахыг асаах уу?' : 'Автомат хадгалалтыг унтраах уу? Дараа нь «POS-оос татах»-аар гараар хадгална.')){ u.checked = !v; return; }
+    try{ await db.doc('config/findaily').set({use: v, useBy: me, useAt: new Date().toISOString()}, {merge: true}); }catch(e){ u.checked = !v; alert('Хадгалж чадсангүй: ' + (e.code || e.message)); } }); })();
+
 // ----- ⏱ Хурдны шинжилгээ: карт, үр дүн (Excel шиг толгойтой хүснэгт), CSV -----
 let PF_SHOW = false;
 const pfSince = () => { let m = ''; for (const r of S.requests || []){ const c = String(r.createdAt || '').slice(0, 10); if (c && (!m || c < m)) m = c; } return m || '2026-10-30'; };
@@ -9766,6 +9799,7 @@ else VIVIFB.start(async () => {
   if (ALLOW.req) db.collection('reqdraft').onSnapshot(s => { RS.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(RS.list.map(x => x.createdBy)); render(); }, onErr);
   else if (ALLOW.reqsub) db.collection('reqdraft').where('createdBy', '==', me).onSnapshot(s => { RS.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
   chLoadUsers().then(render);
+  if (isOwner || ALLOW.daily) db.doc('config/findaily').onSnapshot(s => { FD = s.exists ? s.data() : {}; render(); }, onErr);   // upd180: server daily report status
   (isOwner ? db.collection('chats') : db.collection('chats').where('members', 'array-contains', me)).onSnapshot(s => { CH.chats = s.docs.map(d => ({id: d.id, ...d.data()})); CH.loaded = true; render(); }, onErr);
   if (ALLOW.contr || ALLOW.req) db.collection('contracts').onSnapshot(s => { CT.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
   LZ.fix = () => { if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.collection('revfix').onSnapshot(s => { FIX.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(FIX.list.map(x => x.by)); render(); }, onErr); };
