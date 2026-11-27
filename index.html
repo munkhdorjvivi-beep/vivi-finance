@@ -247,6 +247,24 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
   .rv-grid th,.rv-grid td{padding:4px}
   .rv-c{padding:6px 7px}
 }
+
+/* ===== upd186: «Өдрийн тайлан» — shop cards like the POS panel, one table at a time, manual upload and cash flow folded ===== */
+.dr-shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:4px 0 12px}
+.dr-shop{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface)}
+.dr-shop.all{background:var(--bar,#16181d);border-color:var(--bar,#16181d);color:#fff}
+.dr-shop.all .note{color:#c4c8d0}
+.dr-shop .nm{font-weight:700}
+.dr-shop .v{font-size:24px;font-weight:800;margin:4px 0 6px;letter-spacing:-.01em}
+.dr-shop .bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden;margin-bottom:8px}
+.dr-shop .bar i{display:block;height:6px;background:var(--brand,#c8102e)}
+.dr-shop .ln{font-size:13px;line-height:1.7}
+#dr-view{margin:0 0 12px}
+.dr-tot{grid-column:1/-1;margin:-2px 0 0}
+@media (max-width:720px){.dr-shops{grid-template-columns:1fr 1fr;gap:8px}.dr-shop{padding:10px 11px;border-radius:12px}.dr-shop .v{font-size:18px}.dr-shop .ln{font-size:12px;line-height:1.5}}
+section[data-panel="daily"][data-drv] .card[data-drv]{display:none}
+section[data-panel="daily"][data-drv="days"] .card[data-drv="days"],section[data-panel="daily"][data-drv="stores"] .card[data-drv="stores"],section[data-panel="daily"][data-drv="sup"] .card[data-drv="sup"],section[data-panel="daily"][data-drv="pay"] .card[data-drv="pay"]{display:block}
+section[data-panel="daily"] .card[data-drv][hidden]{display:none!important}
+#dr-srv-top{margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -293,7 +311,7 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd185</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd186</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -616,6 +634,7 @@ nav.tabs button[aria-selected="true"]{background:none;color:var(--fg);font-weigh
       </div>
       <div class="daysum" id="dr-title"></div>
       <section class="kpis" id="dr-kpis"></section>
+      <div class="dr-shops" id="dr-shops"></div>
       <div id="dr-check"></div>
       <p class="note" style="margin:8px 0 0">Өртөг: Smart-ын өртөг. ORION (LPP) нийлүүлэгчийн өртөг нь 0 байгаа бараа бүрийг 6 500 ₮/ш-ээр тооцно.</p>
     </div>
@@ -4074,6 +4093,7 @@ function renderInner(){
   if (pVis('pay')) try{ renderFixPay(); }catch(e){ console.warn('fixpay', e); }
   try{ renderNav(); }catch(e){ console.warn('nav', e); }
   if (pVis('daily')) try{ renderDaily(); }catch(e){ console.warn('daily', e); }
+  if (pVis('daily')) try{ drUpFold(); drView(); }catch(e){}
   if (pVis('set')) try{ renderPerf(); }catch(e){ console.warn('perf', e); }
   if (pVis('set')) try{ renderPf(); }catch(e){ console.warn('pf', e); }
   if (pVis('set') || pVis('daily')) try{ renderFd(); }catch(e){ console.warn('fd', e); }
@@ -6302,6 +6322,7 @@ function renderDaily(){
   if ($('#dr-grp-add').innerHTML !== opts) $('#dr-grp-add').innerHTML = opts;
   // payments
   const PT = DAILY.payTable(A);
+  try{ drShops(ST, PT, T); }catch(e){ console.warn('dr shops', e); }   // upd186: shop cards like the POS panel
   $('#dr-pay').innerHTML = PT.forms.length ? PT.forms.map(f => `<tr><td>${esc(f.form)}${f.k === 'bank' && !/банк|qpay|шилжүүлэг|голомт|хаан/i.test(f.form) ? ' <span class="chip c-warn" title="Smart-д «Банкаар» хэлбэрээр бүртгэгдсэн">банкаар</span>' : ''}</td><td class="n">${fmt(f.n)}</td><td class="n">${fmt(f.a)}</td><td class="n">${pc1(f.share)}</td><td class="n">${f.fee ? fmt(f.fee) : '0'}</td><td class="n">${fmt(f.net)}</td></tr>`).join('')
     + `<tr style="font-weight:700"><td>Нийт</td><td class="n">${fmt(PT.forms.reduce((q, f) => q + f.n, 0))}</td><td class="n">${fmt(PT.total)}</td><td class="n">100%</td><td class="n">${fmt(PT.fee)}</td><td class="n">${fmt(PT.total - PT.fee)}</td></tr>` : '<tr><td colspan="6" class="empty">Төлбөрийн хэлбэрийн тайлан оруулаагүй.</td></tr>';
   const fs = PT.forms.map(f => f.form), su = Object.keys(PT.byStore).sort((x, y) => Object.values(PT.byStore[y]).reduce((q, v) => q + v, 0) - Object.values(PT.byStore[x]).reduce((q, v) => q + v, 0));
@@ -9898,6 +9919,41 @@ function renderRevLim(){ const c = $('#rl-card'); if (!c) return; c.hidden = !is
 (function(){ const b = document.getElementById('rl-save'); if (!b) return; b.addEventListener('click', async () => { const v = Math.round(+String($('#rl-lim').value).replace(/[^\d]/g, ''));
   if (!(v >= 0)){ $('#rl-msg').textContent = 'Дүнгээ зөв оруулна уу.'; return; }
   try{ await db.doc('config/revfix').set({limit: v, by: me, at: new Date().toISOString()}, {merge: true}); FIX.LIMIT = v; $('#rl-msg').textContent = '✓ Хадгаллаа: ' + fmt(v) + ' ₮'; }catch(e){ $('#rl-msg').textContent = 'Хадгалж чадсангүй: ' + (e.code || e.message); } }); })();
+
+// ===================== upd186: «Өдрийн тайлан» — shop cards, one table at a time, manual upload / cash flow folded =====================
+const DRV = {upTouched: false, want: ''};
+function drShops(ST, PT, T){
+  const box = $('#dr-shops'); if (!box) return; if (!ST.length){ box.innerHTML = ''; return; }
+  const kind = {}; for (const f of PT.forms) kind[f.form] = f.k; const max = Math.max(...ST.map(x => x.s), 1);
+  const split = u => { const o = {bank: 0, cash: 0, credit: 0}, by = PT.byStore[u] || {}; for (const [f, v] of Object.entries(by)) o[kind[f] === 'cash' ? 'cash' : kind[f] === 'credit' ? 'credit' : 'bank'] += v; return o; };
+  const tot = {bank: 0, cash: 0, credit: 0}; for (const x of ST){ const o = split(x.unit); for (const k in tot) tot[k] += o[k]; }
+  const line = o => `<div class="ln">Карт/QR <b>${fmt(Math.round(o.bank))} ₮</b> · Бэлэн <b>${fmt(Math.round(o.cash))} ₮</b>${o.credit ? ` · Зээл ${fmt(Math.round(o.credit))} ₮` : ''}</div>`;
+  const html = ST.map(x => `<div class="dr-shop"><div class="nm">${esc(x.unit)}</div><div class="v">${fmt(x.s)} ₮</div><div class="bar"><i style="width:${Math.max(1, Math.round(x.s / max * 100))}%"></i></div>${PT.byStore[x.unit] ? line(split(x.unit)) : ''}<div class="ln note">ашиг ${fmt(x.gp)} ₮ · маржин ${pc1(x.m)} · эзлэх ${pc1(x.share)} · ${fmt(x.q)} ш</div></div>`).join('')
+    + (PT.forms.length ? `<div class="dr-tot note">Бүх дэлгүүр: Карт/QR <b>${fmt(Math.round(tot.bank))} ₮</b> · Бэлэн <b>${fmt(Math.round(tot.cash))} ₮</b>${tot.credit ? ` · Зээл <b>${fmt(Math.round(tot.credit))} ₮</b>` : ''} <span title="Төлбөрийн тайлангийн дүн (буцаалт орсон тул борлуулалтаас зөрж болно)">ⓘ</span></div>` : '');
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
+(function(){ const P = document.querySelector('section[data-panel="daily"]'); if (!P) return;
+  // server status on top (not inside the folded upload)
+  const srv = $('#dr-srv'); if (srv){ const w = document.createElement('div'); w.id = 'dr-srv-top'; w.className = 'banner'; w.hidden = true; P.prepend(w); w.appendChild(srv); new MutationObserver(() => { w.hidden = srv.hidden; }).observe(srv, {attributes: true, attributeFilter: ['hidden']}); }
+  // manual upload («🔗 POS-оос татах», Smart files) folds; open by itself when the server is off
+  const up = $('#dr-upload'); if (up){ const d = document.createElement('details'); d.className = 'card rv-more'; d.id = 'dr-up-fold'; const sm = document.createElement('summary'); sm.innerHTML = '<h2>⬆ Гараар оруулах <span class="note" style="font-weight:400">— «🔗 POS-оос татах», Smart файл</span></h2>'; d.appendChild(sm);
+    up.before(d); up.classList.remove('card'); up.style.padding = '12px 16px'; const h = up.querySelector('h2'); if (h) h.remove(); d.appendChild(up); d.addEventListener('toggle', () => { DRV.upTouched = true; }); new MutationObserver(() => { d.hidden = up.hidden; }).observe(up, {attributes: true, attributeFilter: ['hidden']}); d.hidden = up.hidden; }
+  // tables: one at a time
+  const cards = [...P.querySelectorAll(':scope > .card')], has = id => cards.find(c => c.querySelector('#' + id));
+  const tag = (c, v) => { if (c) c.dataset.drv = v; };
+  tag(has('dr-days'), 'days'); tag(has('dr-stores'), 'stores'); tag(has('dr-sup'), 'sup'); tag(has('dr-groups'), 'sup'); tag(has('dr-pay'), 'pay');
+  const first = cards.find(c => c.dataset.drv); if (first){ const v = document.createElement('div'); v.className = 'filter chips'; v.id = 'dr-view';
+    v.innerHTML = [['stores', 'Салбараар'], ['days', 'Өдрөөр'], ['sup', 'Нийлүүлэгчээр'], ['pay', 'Төлбөрийн хэлбэрээр']].map(([k, l]) => `<button type="button" data-drv-b="${k}">${l}</button>`).join(''); first.before(v); }
+  // cash flow folds (one «Мөнгөн урсгал» place comes next)
+  const fc = $('#dr-flow-card'); if (fc){ const d = document.createElement('details'); d.className = 'card rv-more'; const sm = document.createElement('summary'), h = fc.querySelector('h2'); if (h) sm.appendChild(h); d.appendChild(sm);
+    const inn = document.createElement('div'); inn.className = 'rv-in'; while (fc.firstChild) inn.appendChild(fc.firstChild); d.appendChild(inn); fc.remove(); P.appendChild(d); d.id = 'dr-flow-card'; d.hidden = fc.hidden; }   // last on the page
+  drView((() => { try{ return localStorage.getItem('vivi-drv'); }catch(e){ return null; } })() || 'stores');
+})();
+function drView(v){ const P = document.querySelector('section[data-panel="daily"]'); if (!P) return; if (v) { DRV.want = v; try{ localStorage.setItem('vivi-drv', v); }catch(e){} } v = DRV.want || 'stores';
+  const dc = $('#dr-days-card'), one = !!(dc && dc.hidden), db = $('#dr-view [data-drv-b="days"]'); if (db) db.hidden = one; if (v === 'days' && one) v = 'stores';   // one day: no «Өдрөөр» table
+  if (P.dataset.drv !== v) P.dataset.drv = v; $$('#dr-view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.drvB === v)); }
+document.addEventListener('click', e => { const b = e.target.closest('#dr-view [data-drv-b]'); if (b) drView(b.dataset.drvB); });
+function drUpFold(){ const d = $('#dr-up-fold'); if (!d || DRV.upTouched) return; const on = !!(typeof FD !== 'undefined' && FD && FD.use === true); if (d.open === on) d.open = !on; }
 { const _show = showTab; showTab = function(t){ _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
