@@ -180,7 +180,7 @@ body{margin:0;background:var(--bg)}
       <h1>VIVI Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd178</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd179</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1197,16 +1197,17 @@ window.VIVIFB = (() => {
   if (WBP && WBP.delete && !WBP.__aud){ const o = WBP.delete, oc = WBP.commit; WBP.delete = function(ref){ (this.__tr = this.__tr || []).push(trace(ref, 'batch')); return o.apply(this, arguments); };
     WBP.commit = async function(){ if (this.__tr) await Promise.all(this.__tr); return oc.apply(this, arguments); }; WBP.__aud = true; }
 
+  const profWait = {};
   const user = {
     isOwner: async () => !!current && String(current.email || '').toLowerCase() === OWNER,
     id: async () => current ? current.uid : null,
     can: async (what) => what === 'data.write' ? staff : null,
     email: () => current ? current.email : '',
-    profiles: async (ids) => {
+    profiles: async (ids) => {   // upd179: each person read once per session (names don't change while working)
       const out = {};
       await Promise.all(ids.map(async id => {
-        try { const d = await db.doc('users/' + id).get(); out[id] = { name: d.exists ? (d.data().name || d.data().email || '') : '' }; }
-        catch (e) { out[id] = { name: '' }; }
+        const P = profWait[id] || (profWait[id] = db.doc('users/' + id).get().then(d => ({ name: d.exists ? (d.data().name || d.data().email || '') : '' })).catch(() => { delete profWait[id]; return { name: '' }; }));
+        out[id] = await P;
       }));
       return out;
     }
@@ -1247,8 +1248,12 @@ window.VIVIFB = (() => {
       return { id: ref.id, contentType: type };
     }
   };
-  const fileCache = {};
-  async function fileURL(id){
+  const fileCache = {}, fileWait = {};
+  function fileURL(id){   // upd179: a download already on its way is shared (renders used to start 3 at once)
+    if (fileCache[id]) return Promise.resolve(fileCache[id]);
+    return fileWait[id] || (fileWait[id] = fileURL0(id).finally(() => { delete fileWait[id]; }));
+  }
+  async function fileURL0(id){
     if (fileCache[id]) return fileCache[id];
     const d = await db.doc('files/' + id).get(); if (!d.exists) return null;
     let { data, parts } = d.data();
@@ -4718,8 +4723,14 @@ async function saveRaw(files, id){
   for (let i = 0; i < n; i++) await db.doc('cashraw/' + id + '_' + i).set({part: str.slice(i * RAW_CHUNK, (i + 1) * RAW_CHUNK), i, run: id, by: me, at: new Date().toISOString()});
   return n;
 }
+const RAW_STR = new Map();   // upd179: id|n|savedAt → saved text, the last 4 controls (each caller parses its own copy)
 async function loadRaw(n, id){
-  let str = ''; for (let i = 0; i < n; i++){ const d = await db.doc(id && id !== 'latest' ? 'cashraw/' + id + '_' + i : 'cash/raw_' + i).get(); if (!d.exists) throw new Error('хадгалсан хуулга дутуу'); str += d.data().part; }
+  const run = (S.runs || []).find(r => r.id === id), key = (id || 'latest') + '|' + n + '|' + ((run && run.savedAt) || (id === 'latest' || !id ? ((S.cash && S.cash.savedAt) || '') : ''));
+  let str = RAW_STR.get(key);
+  if (str == null){ const P = []; for (let i = 0; i < n; i++) P.push(db.doc(id && id !== 'latest' ? 'cashraw/' + id + '_' + i : 'cash/raw_' + i).get());
+    str = ''; for (const d of await Promise.all(P)){ if (!d.exists) throw new Error('хадгалсан хуулга дутуу'); str += d.data().part; }
+    RAW_STR.delete(key); RAW_STR.set(key, str); while (RAW_STR.size > 4) RAW_STR.delete(RAW_STR.keys().next().value); }
+  else { RAW_STR.delete(key); RAW_STR.set(key, str); }
   return JSON.parse(str).map(f => ({...f, rows: f.rows.map(r => typeof r.dt === 'number' ? {...r, dt: new Date(r.dt)} : r)}));
 }
 document.addEventListener('click', async e => { const b = e.target.closest('#rev-kas-re'); if (!b) return; b.disabled = true; b.textContent = 'Шинэчилж байна…';
@@ -9279,22 +9290,24 @@ async function stmtDaySave(p, acc, a, z){
     await ref.set(doc); DR.stmt = DR.stmt || {}; DR.stmt[acc + '_' + per] = doc; }
 }
 // statements already in the saved revenue controls (cashraw): read once, so nothing has to be uploaded again
-const STMT_RUNS = {done: {}, busy: false};
+const STMT_RUNS = {done: {}, busy: false}, STMT_V = 1;
 async function stmtFromRuns(a, z){
-  if (STMT_RUNS.busy || !db || typeof loadRaw !== 'function' || !DR.stmtLoaded) return; /* only after the stored statements are in, so nothing newer is overwritten */ const todo = (S.runs || []).filter(r => r.rawN && r.id !== 'latest' && !STMT_RUNS.done[r.id] && r.d1 >= a && r.d0 <= z);
+  if (STMT_RUNS.busy || !db || typeof loadRaw !== 'function' || !DR.stmtLoaded) return; /* only after the stored statements are in, so nothing newer is overwritten */ const todo = (S.runs || []).filter(r => r.rawN && r.id !== 'latest' && !STMT_RUNS.done[r.id] && !(r.stmtV >= STMT_V && String(r.d0).slice(0, 7) >= new Date(Date.now() - 100 * 864e5).toISOString().slice(0, 7)) && r.d1 >= a && r.d0 <= z);   // upd179: stmtV = already stored (inside the 100 days the stored statements are loaded for)
   if (!todo.length) return; STMT_RUNS.busy = true;
   try{ for (const r of todo.sort((x, y) => String(x.savedAt).localeCompare(String(y.savedAt)))){ STMT_RUNS.done[r.id] = true;
-      try{ const files = await loadRaw(r.rawN, r.id);
+      try{ const files = await loadRaw(r.rawN, r.id), W = [];
         for (const f of files) if (f.type === 'bank' && (f.rows || []).length){ const acc = String(f.acc || f.rows[0].acc || ''); if (!acc) continue; const [fa, fz] = stmtSpan(f); if (!fa) continue;
           for (const [per, M] of Object.entries(stmtDaysOf(f, acc, fa, fz, r.savedAt ? fmtDT(r.savedAt).slice(0, 10) : today(), r.savedAt || null))){ const k = acc + '_' + per, cur = DR.stmt && DR.stmt[k];
             // an uploaded statement (stmtday) wins for its days; a run fills the other days
             const days = {...M.days, ...((cur && cur.days) || {})}, tx = ((cur && cur.tx) || []).concat(M.tx.filter(t => !(cur && cur.days && cur.days[String(t.d).slice(8)])));
             DR.stmt = DR.stmt || {}; DR.stmt[k] = {acc, per, days, tx, fromRun: r.id};
             // fill only the days the stored document doesn't have — an uploaded statement (with the bank balance) always stays
-            if (isOwner) (async () => { const ref = db.doc('stmtday/' + k), o = await ref.get(), old = o.exists ? o.data() : null, od = (old && old.days) || {};
+            if (isOwner) W.push((async () => { const ref = db.doc('stmtday/' + k), o = await ref.get(), old = o.exists ? o.data() : null, od = (old && old.days) || {};
               const add = Object.keys(M.days).filter(d => !od[d]); if (old && !add.length) return;
               const nd = {...od}; for (const d of add) nd[d] = M.days[d];
-              await ref.set({acc, per, days: nd, tx: ((old && old.tx) || []).concat(M.tx.filter(t => add.includes(String(t.d).slice(8)))).slice(-3000), by: me, at: new Date().toISOString(), fromRun: r.id}); })().catch(() => {}); } } }
+              await ref.set({acc, per, days: nd, tx: ((old && old.tx) || []).concat(M.tx.filter(t => add.includes(String(t.d).slice(8)))).slice(-3000), by: me, at: new Date().toISOString(), fromRun: r.id}); })()); } }
+        // every month of this control is stored → mark it, so no session reads its files for this again (upd179)
+        if (isOwner){ const res = await Promise.allSettled(W); if (res.every(x => x.status === 'fulfilled')){ await db.doc('cashruns/' + r.id).update({stmtV: STMT_V}); r.stmtV = STMT_V; } } }
       catch(err){ console.warn('stmt from run', r.id, err); } }
   } finally { STMT_RUNS.busy = false; } render();
 }
