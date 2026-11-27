@@ -270,10 +270,26 @@ section[data-panel="daily"] .card[data-drv][hidden]{display:none!important}
 #fl-head h2{margin:0 0 10px}
 #fl-view{margin:0 0 10px}
 section[data-panel="flow"] [data-flv]{display:none}
-section[data-panel="flow"][data-flv="day"] [data-flv="day"],section[data-panel="flow"][data-flv="exp"] [data-flv="exp"],section[data-panel="flow"][data-flv="fc"] [data-flv="fc"]{display:block}
+section[data-panel="flow"][data-flv="cat"] [data-flv="cat"],section[data-panel="flow"][data-flv="day"] [data-flv="day"],section[data-panel="flow"][data-flv="exp"] [data-flv="exp"],section[data-panel="flow"][data-flv="fc"] [data-flv="fc"]{display:block}
 section[data-panel="flow"] [data-flv][hidden]{display:none!important}
 section[data-panel="flow"][data-flv="fc"] #fl-bar{display:none!important}
 @media (max-width:720px){.kpi .v{font-size:21px;overflow-wrap:anywhere}}
+
+/* ===== upd188: «Цалин» — months and payout status first, the rest folded ===== */
+.pm-months{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:0 0 12px}
+.pm-mo{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
+.pm-mo[aria-pressed="true"]{border-color:var(--bar,#16181d);box-shadow:inset 0 0 0 1px var(--bar,#16181d)}
+.pm-mo .h{display:flex;justify-content:space-between;align-items:center;gap:4px 8px;font-weight:700;margin-bottom:6px}
+.pm-mo .ln{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;line-height:2}
+.pm-mo .ln > span:first-child{white-space:nowrap}
+.pm-mo .chip{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pay-cnt{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--badge,#d7192f);color:#fff;font-size:12px;font-weight:700;text-align:center;margin-left:6px;vertical-align:1px}
+@media (max-width:720px){.pm-months{grid-template-columns:1fr 1fr}.pm-mo{padding:8px 9px}.pm-mo .h{flex-wrap:wrap}.pm-mo .ln{font-size:12px;line-height:1.8;flex-wrap:wrap;gap:0 6px}}
+
+/* ===== upd189: «Дотоод тайлан» tidy, long explanations folded ===== */
+details.why{margin:8px 0 0}
+details.why > summary{cursor:pointer;color:var(--muted);font-size:13px}
+details.why > .note{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -320,7 +336,7 @@ section[data-panel="flow"][data-flv="fc"] #fl-bar{display:none!important}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd187</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd189</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -723,6 +739,7 @@ section[data-panel="flow"][data-flv="fc"] #fl-bar{display:none!important}
       <div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px"><h2 style="margin:0">📅 Сарын цалин</h2>
         <div class="row" style="gap:6px;align-items:flex-end"><button class="btn" type="button" id="pm-prev" title="Өмнөх сар">◀</button><label class="f" style="width:auto">Сар<input id="pm-per" type="month" style="width:auto"></label><button class="btn" type="button" id="pm-next" title="Дараагийн сар">▶</button></div></div>
       <p class="note" style="margin:6px 0 10px">Сар бүр 2 файл: <b>1) урьдчилгаа</b> (сарын дунд) ба <b>2) сүүл цалин</b> (сарын эцэс). Буруу файл оруулсан бол тухайн нүднээс <b>↻ Солих</b> эсвэл <b>🗑 Устгах</b>.</p>
+      <div id="pm-months" class="pm-months"></div>
       <div id="pm-slots" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px"></div>
     </div>
     <div class="card" id="pay-upload">
@@ -800,6 +817,7 @@ section[data-panel="flow"][data-flv="fc"] #fl-bar{display:none!important}
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0" id="pl-title">Дотоод тайлан</h2><div class="row"><button class="btn" id="pl-xlsx">📥 Excel</button></div></div>
+      <section class="kpis" id="pl-kpis" style="margin:0 0 10px"></section>
       <div id="pl-warn"></div>
       <div class="tbl"><table><thead id="pl-head"></thead><tbody id="pl-body"><tr><td class="empty">Сар оруулаагүй байна.</td></tr></tbody></table></div>
       <div class="tbl" style="margin-top:10px"><table><tbody id="pl-company"></tbody></table></div>
@@ -5263,7 +5281,7 @@ function renderPay(){
   if (l) renderPayList(l, m);
   renderPayLoose(m);
   renderPayDebts();
-  renderPayCost(); renderPayMonth();
+  renderPayCost(); renderPayMonth(); try{ renderPayMonths(m); }catch(e){ console.warn('pay months', e); }
 }
 function flagList(fl){
   const g = {bad: [], warn: [], info: []}; fl.forEach(f => g[f.lvl].push(f));
@@ -5560,7 +5578,7 @@ function renderPayMonth(){
   const a = PS.lists.find(l => l.per === per && l.kind === 'adv' && payStatus(l) === 'approved'), f = PS.lists.find(l => l.per === per && l.kind === 'final' && payStatus(l) === 'approved');
   box.innerHTML = slot('adv') + slot('final') + `<div class="note" style="grid-column:1/-1">${a && f ? '✓ <b>' + esc(per) + ' сарын цалин бүрэн</b> — 2 жагсаалт зөвшөөрөгдсөн.' : 'Сар бүрэн хаагдахын тулд хоёр жагсаалт оруулж, эзэмшигч зөвшөөрнө.'}${PS.slot ? ` · <b>Одоо: ${esc(PS.slot.per)} ${esc(PAY.KIND_LABEL[PS.slot.kind])} оруулж байна</b> — доор шалгаад «Илгээх»` : ''}</div>`;
 }
-$('#pm-per').addEventListener('change', e => { if (e.target.value){ PS.pm = e.target.value; renderPayMonth(); } });
+$('#pm-per').addEventListener('change', e => { if (e.target.value){ PS.pm = e.target.value; renderPayMonth(); render(); } });
 $('#pm-prev').addEventListener('click', () => { const [y, m] = PS.pm.split('-').map(Number), d = new Date(Date.UTC(y, m - 2, 1)); PS.pm = d.toISOString().slice(0, 7); renderPayMonth(); });
 $('#pm-next').addEventListener('click', () => { const [y, m] = PS.pm.split('-').map(Number), d = new Date(Date.UTC(y, m, 1)); PS.pm = d.toISOString().slice(0, 7); renderPayMonth(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pm-up]'); if (!b) return; PS.slot = {per: PS.pm, kind: b.dataset.pmUp}; $('#pay-file').value = ''; $('#pay-upload').scrollIntoView({behavior: 'smooth', block: 'start'}); $('#pay-file').click(); renderPayMonth(); });
@@ -5764,7 +5782,7 @@ function renderPL(){
   const CL = M.office.find(x => x.unit === PAY.CLOSED), closedCost = CL ? Math.round((CL.payroll || 0) + (CL.direct || 0) - (CL.gp || 0)) : 0;
   const cmp = [['Дэлгүүрүүдийн ашиг', M.storeTot.result], ['− Оффисын зардал (цалин, оффист оноосон)', -(M.officeCost - closedCost)], ...(closedCost ? [['± Хаагдсан салбарууд (Е-март, Эрдэнэт, УИД, Хан-Уул, Кинг тауэр): бохир ашиг − зардал', -closedCost]] : []), ...Object.entries(M.company.byCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => [`− ${esc(VIVI_CAT_LABEL(k))} (салбарт хуваарилаагүй)`, -v])];
   $('#pl-company').innerHTML = cmp.map(([l, v]) => `<tr><td>${l}</td><td class="n">${sgnC(v)}</td></tr>`).join('')
-    + (M.company.byCat.other ? `<tr><td colspan="2"><div class="banner" style="background:var(--warn-soft);margin:6px 0">⚠️ <b>${fmt(M.company.byCat.other)} ₮</b> зарлага «Бусад / тодруулах» — юу болохыг тодруулаагүй тул компанийн зардлаар хасагдсан. Дотор нь бараа, зээлийн төлбөр байвал ашигт хамаагүй (тусад нь) болно. Доорх «Тодруулах» хэсэгт ангилна уу — ангилсны дараа ашиг өөрчлөгдөнө.</div></td></tr>` : '')
+    + (M.company.byCat.other ? `<tr><td colspan="2"><div class="banner" style="background:var(--warn-soft);margin:6px 0">⚠️ <b>${fmt(M.company.byCat.other)} ₮</b> зарлага «Бусад / тодруулах» — юу болохыг тодруулаагүй тул компанийн зардлаар хасагдсан. Дотор нь бараа, зээлийн төлбөр байвал ашигт хамаагүй (тусад нь) болно. Дээрх «Тодруулах» хэсэгт ангилна уу — ангилсны дараа ашиг өөрчлөгдөнө.</div></td></tr>` : '')
     + `<tr style="font-weight:700"><td>Компанийн цэвэр ашиг</td><td class="n">${sgnC(M.net)} <span class="note">(${pct(M.netPct)})</span></td></tr>`
     + `<tr><td class="note">Тусад нь: зээл, хүүгийн төлбөр</td><td class="n note">${fmt(M.company.debt)}</td></tr><tr><td class="note">Тусад нь: эзэмшигч рүү (хувийн)</td><td class="n note">${fmt(M.company.owner)}</td></tr>`
     + `<tr><td class="note">Тусад нь: бараа худалдан авалт — нийлүүлэгчид төлсөн</td><td class="n note">${fmt(M.company.stock || 0)}</td></tr>`
@@ -5836,7 +5854,7 @@ const CF_GROUP = {rent: 'op', f1: 'op', media: 'op', repair: 'op', travel: 'op',
   goods: 'stock', cargo: 'stock', customs: 'stock', bank: 'debt', ploan: 'debt', own_md: 'owner', own_eb: 'owner', hipay: 'owner'};
 const CF_LABEL = {op: 'Үйл ажиллагааны зардал', stock: 'Бараа худалдан авалт (нийлүүлэгч, тээвэр)', debt: 'Зээл, хүү (банк, ББСБ, хувийн)', owner: 'Эзэмшигч (хувийн)'};
 function plCashflow(){
-  const box = $('#pl-cf'); if (!box) return; const M = PLS.lastM; if (!M || !DR.canFlow){ box.innerHTML = '<p class="note">Мөнгөн урсгал харахад «Банкны гүйлгээ» ба «Дансны үлдэгдэл» эрх хэрэгтэй.</p>'; return; }
+  const box = $('#pl-cf'); if (!box) return; const M = PLS.cfM || PLS.lastM;   // upd189: PLS.cfM = the period of «Мөнгөн урсгал» if (!M || !DR.canFlow){ box.innerHTML = '<p class="note">Мөнгөн урсгал харахад «Банкны гүйлгээ» ба «Дансны үлдэгдэл» эрх хэрэгтэй.</p>'; return; }
   const a = M.a, z = M.z, end = shiftDay(z, 1);
   if (typeof stmtFromRuns === 'function') stmtFromRuns(a, z);
   const bals = S.balances.map(b => ({date: b.date, at: b.at, total: BAL_ACCS.reduce((q, [k]) => q + (+((b.items || {})[k]) || 0), 0)})).sort((x, y) => x.date.localeCompare(y.date));
@@ -5882,7 +5900,7 @@ function plCashflow(){
       3) Дараа нь тэр илүү мөнгөөр: <b>бараа</b> худалдан авсан, <b>зээл</b> төлсөн, <b>эзэмшигч</b> хувьдаа авсан.<br>
       4) <b>Мөнгөний цэвэр өөрчлөлт</b> хасах бол — орсноос их мөнгө гарсан: дансны үлдэгдэл буурсан (жишээ нь зээл их төлсөн).<br>
       5) <b>Тайлбаргүй зөрүү</b> — тооцоолсон ба нягтлангийн бүртгэсэн үлдэгдлийн зөрүү. Бага байвал бүх мөнгө тайлбартай.</div></details>`;
-  box.innerHTML = guide + (unk > 0 ? `<div class="banner" style="background:var(--warn-soft)">⚠️ <b>${fmt(unk)} ₮</b> зарлага ангилагдаагүй («Бусад / тодруулах») — одоогоор «үйл ажиллагааны зардал»-д орсон. Доорх «Тодруулах» хэсэгт ангилбал (бараа, зээл, түрээс…) зөв мөрөнд шилжинэ.</div>` : '') + `${miss.length ? `<div class="banner" style="background:var(--warn-soft)">${miss.map(esc).join('<br>')}</div>` : ''}
+  box.innerHTML = guide + (unk > 0 ? `<div class="banner" style="background:var(--warn-soft)">⚠️ <b>${fmt(unk)} ₮</b> зарлага ангилагдаагүй («Бусад / тодруулах») — одоогоор «үйл ажиллагааны зардал»-д орсон. «Дотоод тайлан» › «Тодруулах» хэсэгт ангилбал (бараа, зээл, түрээс…) зөв мөрөнд шилжинэ.</div>` : '') + `${miss.length ? `<div class="banner" style="background:var(--warn-soft)">${miss.map(esc).join('<br>')}</div>` : ''}
     <div class="tbl"><table><tbody>
       ${line(`<b>Эхлэх үлдэгдэл</b> (${esc(a)} өглөө${open && open.date < a ? `; ${esc(open.date)}-ны бүртгэлээс тооцсон` : hm(open)})`, openV, {b: 1})}
       ${line('<b>+ Борлуулалтаас орсон</b>', inT, {b: 1, note: 'Smart-ын төлбөрийн хэлбэрээр'})}
@@ -5907,7 +5925,7 @@ function plCashflow(){
     <div class="row" style="margin-top:8px"><button class="btn" type="button" id="pl-cf-x">📥 Гүйлгээний жагсаалт (Excel)</button></div>
     <p class="note">Мөр дээр дарвал задарна: ангилал → хүлээн авагч → гүйлгээ бүр. Гарсан мөнгө: банкны хуулга (хяналтад оруулсан) + хуулгагүй өдрүүдэд имэйл мэдэгдэл. Данс хоорондын шилжүүлэг тооцохгүй. 👤 тэмдэглэсэн гүйлгээ «Эзэмшигч» мөрөнд.</p>`;
 }
-{ const _rp = renderPL; renderPL = function(){ _rp(); try{ plCashflow(); }catch(e){ console.warn('cashflow', e); } }; }
+{ const _rp = renderPL; renderPL = function(){ _rp(); try{ plKpis(); }catch(e){ console.warn('pl kpis', e); } }; }   // upd189: the cash flow statement lives in «Мөнгөн урсгал»
 
 // ---------- «Тодруулах»: what each unknown outflow is and which store(s) it belongs to ----------
 // the choices live in PLS.unkSel, so a refresh from new data never wipes what the user is picking
@@ -5969,7 +5987,7 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-cf-open]'); if (r){ const k = r.dataset.cfOpen; PLS.cfOpen[k] = !PLS.cfOpen[k]; plCashflow(); return; }
-  if (e.target.closest('#pl-cf-x') && typeof XLSX !== 'undefined' && PLS.cfTx){ const M = PLS.lastM, rows = [['Бүлэг', 'Ангилал', 'Огноо', 'Данснаас', 'Хүлээн авагч', 'Данс', 'Утга', 'Дүн', 'Эх сурвалж']];
+  if (e.target.closest('#pl-cf-x') && typeof XLSX !== 'undefined' && PLS.cfTx){ const M = PLS.cfM || PLS.lastM, rows = [['Бүлэг', 'Ангилал', 'Огноо', 'Данснаас', 'Хүлээн авагч', 'Данс', 'Утга', 'Дүн', 'Эх сурвалж']];
     for (const [k, L] of Object.entries(PLS.cfTx)) for (const t of L.slice().sort((x, y) => String(x.dt).localeCompare(String(y.dt))))
       rows.push([CF_LABEL[CF_GROUP[k] || 'op'], VIVI_CAT_LABEL(k), String(t.dt).replace('T', ' ').slice(0, 16), ACC_LABEL[VIVI.norm(t.fromAcc || t.acc)] || t.fromAcc || t.acc || '', t.toName || t.name || '', t.toAcc || t.cp || '', t.desc || '', t.amount, t.src === 'stmt' ? 'хуулга' : 'имэйл']);
     const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [{wch: 28}, {wch: 24}, {wch: 17}, {wch: 26}, {wch: 28}, {wch: 14}, {wch: 40}, {wch: 14}, {wch: 9}]; XLSX.utils.book_append_sheet(wb, ws, 'Гарсан мөнгө');
@@ -9968,8 +9986,8 @@ const FLV = {v: ''};
   // common header: name, views, period
   const H = document.createElement('div'); H.className = 'card'; H.id = 'fl-head';
   H.innerHTML = '<h2>💵 Мөнгөн урсгал</h2><div class="filter chips" id="fl-view">'
-    + [['day', 'Өдөр бүр (хуулгаар)'], ['exp', 'Хүлээгдэж буй үлдэгдэл'], ['fc', '📈 Прогноз']].map(([k, l]) => `<button type="button" data-flv-b="${k}">${l}</button>`).join('')
-    + '<button type="button" id="fl-go-pl" title="«Дотоод тайлан» — сарын ашиг ба мөнгө">Сарын урсгал ›</button></div>';
+    + [['cat', 'Тойм (ангиллаар)'], ['day', 'Өдөр бүр (хуулгаар)'], ['exp', 'Хүлээгдэж буй үлдэгдэл'], ['fc', '📈 Прогноз']].map(([k, l]) => `<button type="button" data-flv-b="${k}">${l}</button>`).join('')
+    + '</div>';
   P.prepend(H); const bar = $('#fl-bar'); if (bar){ bar.style.marginTop = '0'; H.appendChild(bar); }
   // the first card keeps its own title «Орлого, зарлагын тулгалт», Excel and KPIs
   // expected balance (from «Өдрийн тайлан»)
@@ -9982,21 +10000,101 @@ const FLV = {v: ''};
 function flvSet(v){ if (v){ FLV.v = v; try{ localStorage.setItem('vivi-flv', v); }catch(e){} } flvSync(); render(); }
 function flvSync(){ const P = document.querySelector('section[data-panel="flow"]'); if (!P) return;
   const tabOn = t => { const b = document.querySelector(`nav.tabs button[data-tab="${t}"]`); return !!(b && !b.hidden); };   // ALLOW lives in the boot scope; the menu shows what is allowed
-  const can = {day: !!DR.canFlow, exp: !!DR.canFlow, fc: !!(isOwner || tabOn('bal'))};
+  const can = {cat: !!DR.canFlow, day: !!DR.canFlow, exp: !!DR.canFlow, fc: !!(isOwner || tabOn('bal'))};
   if (!FLV.v){ try{ FLV.v = localStorage.getItem('vivi-flv') || ''; }catch(e){} }
-  let v = can[FLV.v] ? FLV.v : ['day', 'fc', 'exp'].find(k => can[k]) || 'day';
+  let v = can[FLV.v] ? FLV.v : ['cat', 'day', 'fc', 'exp'].find(k => can[k]) || 'day';
   $$('#fl-view [data-flv-b]').forEach(b => { b.hidden = !can[b.dataset.flvB]; b.setAttribute('aria-pressed', b.dataset.flvB === v); });
-  const pl = $('#fl-go-pl'); if (pl) pl.hidden = !tabOn('pl');
   if (P.dataset.flv !== v) P.dataset.flv = v; return v; }
 function flvRender(){ const v = flvSync();
   if (v === 'day') flRender(); else { $('#fl-from').value = FL.a; $('#fl-to').value = FL.z; }
   if (v === 'exp') renderFlow(FL.a, FL.z);
-  if (v === 'fc') renderCP(); }
+  if (v === 'fc') renderCP();
+  if (v === 'cat'){ const a = FL.a, z = FL.z, A = DAILY.sum(drDocs(a, z), DR.cfg);   // the statement needs the period and the cost of what was sold
+    PLS.cfM = {a, z, storeTot: {cost: (A.total && A.total.c) || 0, sales: (A.total && A.total.s) || 0}}; plCashflow(); } }
 document.addEventListener('click', e => {
   const b = e.target.closest('#fl-view [data-flv-b]'); if (b){ flvSet(b.dataset.flvB); return; }
-  if (e.target.closest('#fl-go-pl')){ showTab('pl'); setTimeout(() => { const x = $('#pl-cf'); if (x) x.closest('.card').scrollIntoView({behavior: 'smooth', block: 'start'}); }, 400); return; }
   const g = e.target.closest('[data-go-flv]'); if (g){ e.preventDefault(); FLV.v = g.dataset.goFlv; try{ localStorage.setItem('vivi-flv', FLV.v); }catch(err){} showTab('flow'); }
 });
+
+// ===================== upd188: «Цалин» — months and payout status first, analyses folded =====================
+function renderPayMonths(m){
+  const box = $('#pm-months'); if (!box) return;
+  const L = PS.lists.filter(l => !l.archive && payStatus(l) !== 'rejected');
+  const pers = [...new Set([PS.pm, today().slice(0, 7), ...L.map(l => l.per)])].filter(Boolean).sort().reverse().slice(0, 6);
+  const slot = (per, kind) => { const l = L.filter(x => x.per === per && x.kind === kind).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+    const t = kind === 'adv' ? 'Урьдчилгаа' : 'Сүүл цалин';
+    if (!l) return `<div class="ln"><span>${t}</span><span class="note">файлгүй</span></div>`;
+    const ps = payStatus(l), st = PAY_ST[ps], r = m && m.lists ? m.lists[l.id] : null;
+    // approved → how much of it went out; otherwise the decision itself
+    const chip = ps === 'approved' && r ? (r.closed ? '<span class="chip c-ok">✓ бүгд шилжсэн</span>' : `<span class="chip ${r.paidN ? 'c-warn' : 'c-grey'}" title="Зөвшөөрсөн">✓ · ${r.paidN}/${r.n} шилжсэн</span>`) : `<span class="chip ${st[1]}">${st[0]}</span>`;
+    return `<div class="ln"><span>${t}</span>${chip}</div>`; };
+  const tot = per => L.filter(x => x.per === per).reduce((q, x) => { const k = x.kind; if (q.k[k] && q.k[k] > String(x.at)) return q; q.k[k] = String(x.at); q.v[k] = +x.total || 0; return q; }, {k: {}, v: {}});
+  const html = pers.map(per => { const T = tot(per), sum = (T.v.adv || 0) + (T.v.final || 0);
+    return `<button type="button" class="pm-mo" data-pm-go="${per}" aria-pressed="${per === PS.pm}"><div class="h"><span>${esc(per.replace('-', '.'))}</span><span class="note" style="font-weight:400" title="Жагсаалтын дүн (урьдчилгаа + сүүл цалин, гарт)">${sum ? fmt(sum) + ' ₮' : ''}</span></div>${slot(per, 'adv')}${slot(per, 'final')}</button>`; }).join('');
+  if (box.innerHTML !== html) box.innerHTML = html;
+  // counts on the folded sections
+  const loose = m ? m.loose.filter(t => !t.exempt && !t.dayWorker && Date.parse(t.dt) > Date.now() - 60 * 86400e3).length : 0;
+  const n1 = $('#pay-loose-n'); if (n1){ n1.hidden = !loose; n1.textContent = loose; }
+  const n2 = $('#pay-lists-n'); if (n2) n2.textContent = PS.lists.length ? `(${PS.lists.length})` : '';
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-pm-go]'); if (!b) return; PS.pm = b.dataset.pmGo;
+  const l = PS.lists.filter(x => x.per === PS.pm && !x.archive && payStatus(x) !== 'rejected').sort((a, c) => (a.kind === 'final') - (c.kind === 'final') || String(c.at).localeCompare(String(a.at))).pop();
+  if (l) PS.sel = l.id; render(); });
+(function(){ const P = document.querySelector('section[data-panel="pay"]'); if (!P) return;
+  const fold = (card, extra, id) => { if (!card) return null; const d = document.createElement('details'); d.className = 'card rv-more'; if (id) d.id = id; const sm = document.createElement('summary'), h = card.querySelector('h2');
+    if (h){ h.style.margin = '0'; sm.appendChild(h); } if (extra) sm.insertAdjacentHTML('beforeend', extra); d.appendChild(sm);
+    const inn = document.createElement('div'); inn.className = 'rv-in'; while (card.firstChild) inn.appendChild(card.firstChild); d.appendChild(inn);
+    card.replaceWith(d); if (card.id && !id) d.id = card.id; return d; };
+  const cardOf = id => { const x = document.getElementById(id); return x ? x.closest('.card') : null; };
+  const detail = $('#pay-detail'), month = $('#pay-month-card'); if (detail && month) month.after(detail);   // the opened list right under the months
+  const up = $('#pay-upload'), cost = $('#pay-cost-card'), lists = cardOf('pay-lists'), loose = cardOf('pay-loose'), debt = cardOf('pay-debt'), ded = cardOf('pay-ded');
+  // order after the opened list: loose transfers, debts, cashier deductions, cost analysis, all lists, file upload
+  const tail = [loose, debt, ded, cost, lists, up].filter(Boolean); tail.forEach(c => P.appendChild(c));
+  fold(loose, ' <span class="pay-cnt" id="pay-loose-n" hidden></span>', 'pay-loose-fold');
+  fold(debt, '', 'pay-debt-fold'); fold(ded, '', 'pay-ded-fold');
+  const hc = cost && cost.querySelector('h2'); if (hc){ const row = hc.parentElement; if (row && row !== cost){ row.style.marginBottom = '8px'; const h2 = document.createElement('h2'); h2.textContent = '📊 ' + hc.textContent; hc.remove(); cost.prepend(h2); } }
+  fold(cost, '', 'pay-cost-card');
+  const hl = lists && lists.querySelector('h2'); if (hl) hl.textContent = 'Бүх жагсаалт';
+  fold(lists, ' <span class="note" id="pay-lists-n" style="font-weight:400"></span>', 'pay-lists-fold');
+  const hu = up && up.querySelector('h2'); if (hu) hu.textContent = '⬆ Файл оруулах';
+  const uf = fold(up, ' <span class="note" style="font-weight:400">— «1) Урьдчилгаа / 2) Сүүл цалин» дээрх «⬆ Файл оруулах» мөн энд хүргэнэ</span>', 'pay-upload');
+  // upload: open by itself when a slot asks for a file or a draft is waiting
+  document.addEventListener('click', e => { if (e.target.closest('[data-pm-up]') && uf) uf.open = true; }, true);
+  const dr = $('#pay-draft'); if (dr && uf) new MutationObserver(() => { if (!dr.hidden) uf.open = true; }).observe(dr, {attributes: true, attributeFilter: ['hidden']});
+})();
+
+// ===================== upd189: «Дотоод тайлан» — result first, settings folded; cash flow statement → «Мөнгөн урсгал» =====================
+function plKpis(){ const box = $('#pl-kpis'), M = PLS.lastM; if (!box || !M || !M.storeTot) return; const T = M.storeTot, pc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
+  const html = `<div class="kpi"><div class="l">Цэвэр борлуулалт</div><div class="v">${fmt(Math.round(T.sales))}</div><div class="s">${esc(M.a === M.z ? M.a : M.a + ' – ' + M.z)}</div></div>
+    <div class="kpi"><div class="l">Бохир ашиг</div><div class="v">${fmt(Math.round(T.gp))}</div><div class="s">маржин ${pc(T.gp, T.sales)}</div></div>
+    <div class="kpi"><div class="l">Дэлгүүрүүдийн ашиг</div><div class="v">${fmt(Math.round(T.result))}</div><div class="s">түрээс, цалин, зардлын дараа · ${pc(T.result, T.sales)}</div></div>
+    <div class="kpi ${M.net < 0 ? 'bad' : 'ok'}"><div class="l">Цэвэр ашиг</div><div class="v">${fmt(Math.round(M.net))}</div><div class="s">оффисын зардлын дараа · ${M.netPct == null ? '–' : M.netPct.toFixed(1) + '%'}</div></div>`;
+  if (box.innerHTML !== html) box.innerHTML = html;
+  const n = $('#pl-unk-n'), u = $('#pl-unk-card'); if (n && u){ const k = (u.querySelectorAll('#pl-unk [data-unk-save]') || []).length; n.hidden = !k || u.hidden; n.textContent = k; }
+}
+// long explanations → «ℹ Тайлбар» (text stays, only folded)
+function foldWhy(root){ if (!root) return; root.querySelectorAll('p.note').forEach(p => { if (p.closest('details.why') || p.id || p.querySelector('[id]') || p.textContent.trim().length < 180) return;
+  const d = document.createElement('details'); d.className = 'why'; d.innerHTML = '<summary>ℹ Тайлбар</summary>'; p.replaceWith(d); d.appendChild(p); }); }
+(function(){ const P = document.querySelector('section[data-panel="pl"]'), F = document.querySelector('section[data-panel="flow"]'); if (!P) return;
+  const cardOf = id => { const x = document.getElementById(id); return x ? x.closest('.card, details.card') : null; };
+  const fold = (card, title, id) => { if (!card) return null; const d = document.createElement('details'); d.className = 'card rv-more'; if (id) d.id = id;
+    const sm = document.createElement('summary'); sm.innerHTML = '<h2>' + title + '</h2>'; d.appendChild(sm); const inn = document.createElement('div'); inn.className = 'rv-in';
+    while (card.firstChild) inn.appendChild(card.firstChild); d.appendChild(inn); card.replaceWith(d); return d; };
+  // the cash flow statement → «Мөнгөн урсгал» › Тойм
+  const cf = cardOf('pl-cf'); if (cf && F){ cf.dataset.flv = 'cat'; const h = cf.querySelector('h2'); if (h) h.textContent = 'Мөнгө хаанаас орж, хаашаа гарсан — ангиллаар'; F.appendChild(cf);
+    const n = document.createElement('p'); n.className = 'note'; n.style.margin = '6px 0 0'; n.innerHTML = '💵 Мөнгөн урсгал (орсон, гарсан ангиллаар) → <a href="#" data-go-flv="cat">«Мөнгөн урсгал» › Тойм</a>'; const pm = $('#pl-msg'); if (pm) pm.after(n); }
+  // order: period → «Тодруулах» (to do) → the report → suppliers, fixed costs, manual costs (folded)
+  const period = P.querySelector(':scope > .card'), unk = $('#pl-unk-card'), rep = cardOf('pl-body');
+  if (period && unk) period.after(unk); if (unk && rep) unk.after(rep);
+  const uh = unk && unk.querySelector('h2'); if (uh) uh.insertAdjacentHTML('beforeend', ' <span class="pay-cnt" id="pl-unk-n" hidden></span>');
+  const sup = cardOf('pl-sup'), fx = cardOf('pl-fixed'), man = cardOf('pl-man');
+  [sup, fx, man].filter(Boolean).forEach(c => P.appendChild(c));
+  fold(sup, 'Нийлүүлэгчээр маржин', 'pl-sup-fold');
+  fold(fx, '⚙ Тогтмол зардал, талбай — тохиргоо ба бодиттой харьцуулалт', 'pl-fixed-fold');
+  if (man){ const inner = man.querySelector(':scope > details'); if (inner){ inner.classList.add('card', 'rv-more'); inner.id = 'pl-man-fold'; const sm = inner.querySelector('summary'); if (sm) sm.innerHTML = '<h2>Гараар нэмэх зардал <span class="note" style="font-weight:400">— бэлнээр төлсөн, шилжүүлэггүй</span></h2>';
+    const body = document.createElement('div'); body.className = 'rv-in'; [...inner.childNodes].filter(x => x !== sm).forEach(x => body.appendChild(x)); inner.appendChild(body); man.replaceWith(inner); } }
+  foldWhy(P); foldWhy(F);
+})();
 { const _show = showTab; showTab = function(t){ _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
@@ -10128,7 +10226,7 @@ else VIVIFB.start(async () => {
   const LZ = {}, need = k => { const f = LZ[k]; if (!f) return; delete LZ[k]; try{ const t0 = performance.now(); f(); PERF.lazy[k] = Math.round(performance.now() - t0); }catch(e){ console.warn('lazy', k, e); } };
   const LZ_TAB = {req: [], bank: [], rev: ['runs', 'daily', 'stmt', 'fix'], cash: ['runs', 'fix'], bal: ['runs', 'stmt', 'daily'], pay: ['pay', 'fix', 'data'], pl: ['pl', 'pay', 'runs', 'stmt', 'daily', 'data'],
     wh: ['wh'], rcv: ['wh'], inv: ['inv'], hr: ['hr', 'pay'], daily: ['daily', 'runs', 'stmt', 'snap', 'data'], anal: ['daily', 'snap'], rot: ['daily', 'snap'], data: ['data', 'daily', 'snap', 'runs', 'stmt'],
-    flow: ['stmt', 'runs', 'daily', 'data'], contr: ['stmt'], set: ['audit']};
+    flow: ['stmt', 'runs', 'daily', 'data', 'pl'], contr: ['stmt'], set: ['audit']};
   window.VIVI_NEED = t => (LZ_TAB[t] || []).forEach(need);
   if (ALLOW.req) db.collection('requests').onSnapshot(s => { S.requests = s.docs.map(d => ({id:d.id, ...d.data()})); resolveNames(S.requests.map(r => r.createdBy)); render(); }, onErr);
   if (ALLOW.req) db.collection('reqdraft').onSnapshot(s => { RS.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(RS.list.map(x => x.createdBy)); render(); }, onErr);
