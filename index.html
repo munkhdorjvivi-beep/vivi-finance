@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd205</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd206</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1623,6 +1623,171 @@ window.VIVIFB = (() => {
 </script>
 <script>
 // ===== VIVI cash control core (shared by page and node tests) =====
+// ===== RECON: revenue reconciliation, payment by payment (rules «VIVI — Орлого тулгалтын дүрэм», 2026-11-28). Pure: no DOM, no Firestore. =====
+const RECON = (() => {
+  const CFG = {
+    tol: 2000, bulk: 10, rowTol: 50, qpayFee: 0.01,          // rowTol: a paired payment differing by less than this is «paired» (rounding at the till)
+                                      // material difference of a day/form · «in bulk» = ≥ 10 unpaired POS rows in a shop-day
+    acc: {                                                // account → shop and what comes in ('qt' = QPay + transfers, 'card' = terminal settlements)
+      '5403962396': {st: 'Food city', k: ['qt', 'cash', 'card']}, '5311365725': {st: 'Food city', k: ['card']}, '1735156519': {st: 'Food city', k: ['card']},
+      '5403962410': {st: 'Драгон', k: ['qt', 'cash', 'card']}, '5175278095': {st: 'Драгон', k: ['card']},
+      '5403962454': {st: 'Нийслэл', k: ['qt', 'cash', 'card']},
+      '405095875': {st: 'Онлайн дэлгүүр', k: ['qt']}, '5175306920': {st: 'Онлайн дэлгүүр', k: ['qt']},
+      '5224167095': {st: '*', k: ['qt']}                  // collecting account: money from outside = a shop's transfer income, «EB-Шилжүүлэг 7095» = internal
+    },
+    term: {                                               // terminal → shop, with validity
+      '15172998': [{st: 'Food city'}], '14162998': [{st: 'Food city'}],
+      '14162992': [{st: 'Food city', to: '2026-11-09'}, {st: 'Нийслэл', from: '2026-11-10'}], '15172992': [{st: 'Food city', to: '2026-11-09'}, {st: 'Нийслэл', from: '2026-11-10'}],
+      '70215576': [{st: 'Food city'}], '70151865': [{st: 'Food city'}], '70157493': [{st: 'Food city'}],
+      '70215581': [{st: 'Драгон'}], '70215580': [{st: 'Драгон'}], '70215579': [{st: 'Драгон'}], '70236119': [{st: 'Драгон'}],
+      '70215578': [{st: 'Нийслэл'}]
+    },
+    own: []                                               // own accounts (a credit from one of them is an internal transfer)
+  };
+  const R = n => Math.round(+n || 0), pad = n => String(n).padStart(2, '0');
+  const sec = t => { const m = String(t || '').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? +m[1] * 3600 + +m[2] * 60 + (+m[3] || 0) : null; };
+  const termSt = (cfg, no, d) => { const L = cfg.term[String(no)]; if (!L) return ''; const x = L.find(v => (!v.from || d >= v.from) && (!v.to || d <= v.to)); return x ? x.st : ''; };
+  // POS payment form → group
+  function group(form, bank){ const f = String(form || '').toLowerCase(), b = String(bank || '').toLowerCase();
+    if (/зээл/.test(f) || /зээл|store\s*pay|pocket|стор|покет/.test(b)) return 'credit';
+    if (/солилт/.test(f) || /солилт/.test(b)) return 'swap';
+    if (/бэлн|бэлэн/.test(f) && !b.replace(/бэлнээр|бэлэн/g, '').trim()) return 'cash';
+    if (/social\s*pay|сошиал/.test(b)) return 'card';                           // Social Pay goes through the Golomt terminal
+    if (/qpay|шилжүүлэг/.test(b)) return 'qt';
+    if (/пос|pos|голомт|хаан|карт|худалдаа хөгжл|тдб|хас|төрийн/.test(b)) return 'card';
+    if (/карт/.test(f)) return 'card'; if (/бэлн|бэлэн/.test(f)) return 'cash';
+    return 'qt'; }
+  const posBank = bank => /голомт|social/i.test(bank || '') ? 'Golomt' : /хаан|khan/i.test(bank || '') ? 'Khan' : '';
+  // a bank credit of a shop / collecting account → what it is
+  function credit(cfg, t){ const A = cfg.acc[t.acc]; if (!A || !(t.cr > 0)) return null; const s = String(t.desc || '').toLowerCase(), cp = String(t.cp || '').replace(/\D/g, '').replace(/^0+/, '');
+    const own = cfg._own || (cfg._own = new Set((cfg.own || []).concat(Object.keys(cfg.acc)).map(String)));
+    if (/данс хооронд|eb-шилжүүлэг 70|шилжүүлэг 7095|шилжүүлэг 7073/.test(s) || (cp && (own.has(cp) || own.has(cp.slice(-10))))) return {k: 'internal'};
+    if (/settlement|мерчант хаалт|картын хаалт/.test(s)) return {k: 'settle'};
+    if (/зээл олгол|зээл олгов/.test(s)) return {k: 'other'};
+    if (/store\s*pay|стор\s*пэй|sp manual|покет|pocket/.test(s + ' ' + String(t.cpName || '').toLowerCase())) return {k: 'credit'};
+    if (/qpay/.test(s)){                                   // the customer paid gross; the account gets gross − 1 %. «CHARGE: x» confirms it, but the bank cuts the description («CHA», «CHARGE: 46»)
+      const g1 = t.cr / (1 - cfg.qpayFee), m = String(t.desc).match(/CHARGE:\s*([\d.,]+)(?=\s*$)/i), ch = m ? parseFloat(m[1].replace(/,/g, '')) || 0 : 0;
+      if (ch && Math.abs(t.cr + ch - g1) > 2) return {k: 'qpay', g: t.cr + ch};      // a whole CHARGE with another rate → trust the statement
+      return {k: 'qpay', g: g1, est: !ch}; }
+    if (/бэлэн|орлого|atm|\bбэлн/.test(s)) return {k: 'cash'};
+    if (/буцаалт/.test(s)) return {k: 'other'};
+    return {k: 'transfer', g: t.cr}; }
+  const WIN = {k1: 20 * 60, k4: 30 * 60, far: 240 * 60, other: 3 * 60, fin: 15 * 60};
+  const shift = dt => dt >= 55 * 60 && dt <= 65 * 60;      // the till clock is one hour behind (bank − POS = 55…65 min)
+
+  // pos: [{id, store, d, t, kas, pos, no, form, bank, amt}] · term: [{bank, term, d, t, amt, appr, card, ok}] · bankRows: [{acc, dt, cr, desc, cp}] · range [d0, d1]
+  function run(pos, term, bankRows, opt){
+    const cfg = Object.assign({}, CFG, opt && opt.cfg || {}), d0 = opt && opt.d0 || '', d1 = opt && opt.d1 || '9999', inR = d => d >= d0 && d <= d1;
+    const warn = [], unkTerm = {};
+    // ---- units ----
+    const P = []; let pid = 0;
+    for (const r of pos || []){ if (!inR(r.d)) continue; const g = group(r.form, r.bank); const s = sec(r.t);
+      P.push({i: pid++, st: r.store, d: r.d, t: r.t || '', s, kas: r.kas || '', till: r.pos || '', no: r.no || '', form: r.form || '', bank: r.bank || '', g, amt: R(r.amt), pb: posBank(r.bank), m: null}); }
+    // a sale and its same-day reversal (+X / −X, same cashier, same group) cancel out
+    { const neg = P.filter(p => p.amt < 0 && (p.g === 'card' || p.g === 'qt')); for (const n of neg){ const o = P.find(p => !p.m && p.amt === -n.amt && p.st === n.st && p.d === n.d && p.kas === n.kas && p.g === n.g); if (o){ o.m = {k: 'void'}; n.m = {k: 'void'}; } } }
+    const B = []; let bid = 0;                              // bank-side units: terminal payments and account credits
+    for (const r of term || []){ if (!inR(r.d) || r.ok === false || !(r.amt > 0) || r.void) continue; const st = termSt(cfg, r.term, r.d); if (!st){ unkTerm[r.term] = (unkTerm[r.term] || 0) + 1; }
+      B.push({i: bid++, src: 'term', g: 'card', st: st || '?', d: r.d, s: sec(r.t), t: r.t, amt: R(r.amt), raw: R(r.amt), bank: r.bank || '', term: String(r.term || ''), appr: r.appr || '', card: r.card || '', desc: '', m: null}); }
+    const iso = dt => { const x = dt instanceof Date ? dt : new Date(dt); return isNaN(x) ? ['', ''] : [x.toISOString().slice(0, 10), x.toISOString().slice(11, 19)]; };   // statement times are kept as «local time written as UTC»
+    const cover = {};                                       // account → day → {n, last}
+    for (const t of bankRows || []){ const A = cfg.acc[t.acc]; if (!A) continue; const [d, tm] = iso(t.dt); if (!d) continue;
+      const cv = (cover[t.acc] = cover[t.acc] || {}); const c = cv[d] = cv[d] || {n: 0, last: 0}; c.n++; c.last = Math.max(c.last, sec(tm) || 0);
+      if (!inR(d)) continue; const c2 = credit(cfg, t); if (!c2 || (c2.k !== 'qpay' && c2.k !== 'transfer')) continue;
+      B.push({i: bid++, src: 'acc', g: 'qt', kind: c2.k, st: A.st, d, s: sec(tm), t: tm, amt: R(c2.g), raw: R(t.cr), est: !!c2.est, acc: t.acc, cp: t.cp || '', desc: String(t.desc || ''), m: null}); }
+    Object.keys(unkTerm).forEach(k => warn.push({k: 'term', term: k, n: unkTerm[k]}));
+
+    // ---- 5.1 statement completeness: a day that stops early or has far fewer rows than usual ----
+    const gaps = {};                                        // account → {day: reason}
+    for (const acc in cover){ const A = cfg.acc[acc]; if (!A || !A.k.includes('qt') || A.st === '*') continue; const days = Object.keys(cover[acc]).sort(); if (days.length < 5) continue;
+      const ns = days.map(d => cover[acc][d].n), avg = ns.reduce((a, b) => a + b, 0) / ns.length; if (avg < 20) continue;
+      const lasts = days.map(d => cover[acc][d].last).sort((a, b) => a - b), medLast = lasts[Math.floor(lasts.length / 2)];
+      days.forEach((d, k) => { const c = cover[acc][d], prev = ns.slice(Math.max(0, k - 7), k), pa = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : avg, isLast = k === days.length - 1;
+        if (prev.length < 3) return;
+        if (c.n < 0.3 * pa && !isLast) (gaps[acc] = gaps[acc] || {})[d] = 'цөөн гүйлгээ (' + c.n + ', дундаж ' + Math.round(pa) + ')';
+        else if (medLast >= 18 * 3600 && c.last < medLast - 5 * 3600 && !isLast) (gaps[acc] = gaps[acc] || {})[d] = 'хуулга ' + pad(Math.floor(c.last / 3600)) + ':' + pad(Math.floor(c.last % 3600 / 60)) + '-д тасарсан'; }); }
+    const gapDay = (st, d) => Object.keys(gaps).some(a => cfg.acc[a].st === st && gaps[a][d]);
+
+    // ---- matching passes ----
+    const eq = (a, b) => Math.abs(a - b) <= 1, dts = (p, b) => (p.s == null || b.s == null) ? null : b.s - p.s;
+    const link = (p, bs, k, extra) => { p.m = Object.assign({k, b: bs.map(b => b.i)}, extra || {}); bs.forEach(b => { b.m = {k, p: p.i}; }); };
+    const free = p => !p.m, pass = (PP, BB, ok, k, extra) => { const C = [];
+      for (const p of PP){ if (p.m || !(p.amt > 0)) continue; for (const b of BB){ if (b.m) continue; const v = ok(p, b); if (v == null || v === false) continue; C.push([v === true ? 0 : v, p, b]); } }
+      C.sort((x, y) => x[0] - y[0]); for (const [, p, b] of C){ if (p.m || b.m) continue; link(p, [b], k, typeof extra === 'function' ? extra(p, b) : extra); } };
+    const byKey = (L, f) => { const M = new Map(); for (const x of L){ const k = f(x); let a = M.get(k); if (!a) M.set(k, a = []); a.push(x); } return M; };
+    const shops = [...new Set(P.map(p => p.st))], days = [...new Set(P.map(p => p.d).concat(B.map(b => b.d)))].sort();
+    const PM = byKey(P, p => p.st + '|' + p.d + '|' + p.g), BM = byKey(B, b => b.st + '|' + b.d + '|' + b.g);
+    const near = (p, b, w) => { const x = dts(p, b); return x != null && Math.abs(x) <= w ? Math.abs(x) : null; };
+    const k1 = (p, b) => eq(p.amt, b.amt) ? near(p, b, WIN.k1 + 60) : null;
+    const k2 = (p, b) => { const x = dts(p, b); return eq(p.amt, b.amt) && x != null && shift(x + 30) ? Math.abs(x - 3600) : null; };
+    const pct = (p, b) => Math.abs(b.amt - p.amt) / Math.max(1, p.amt);
+    const k4 = (p, b) => { const x = dts(p, b); if (x == null || eq(p.amt, b.amt)) return null; const q = pct(p, b); return q <= 0.012 && (Math.abs(x) <= WIN.k4 || shift(x + 30)) ? q * 1e6 + Math.abs(x) / 1e3 : null; };
+    const k5 = (p, b) => { const x = dts(p, b); if (x == null || eq(p.amt, b.amt)) return null; const q = pct(p, b); return q <= 0.05 && (Math.abs(x) <= WIN.k1 || shift(x + 30)) ? q * 1e6 + Math.abs(x) / 1e3 : null; };
+    const k6 = (p, b) => eq(p.amt, b.amt) ? near(p, b, WIN.far) : null;
+    const dAmt = (p, b) => ({diff: b.amt - p.amt});
+    const diffKind = (p, b) => Math.abs(b.amt - p.amt) < cfg.rowTol ? {small: b.amt - p.amt, diff: 0} : {diff: b.amt - p.amt};
+    for (const g of ['card', 'qt']) for (const st of shops) for (const d of days){
+      const PP = PM.get(st + '|' + d + '|' + g) || [], BB = (BM.get(st + '|' + d + '|' + g) || []).concat(g === 'qt' ? (BM.get('*|' + d + '|qt') || []) : []); if (!PP.length || !BB.length) continue;
+      pass(PP, BB, k1, 'K1'); pass(PP, BB, k2, 'K2', {shift: true});
+      // K3: paid in two or three parts
+      for (const p of PP){ if (p.m || !(p.amt > 0) || g !== 'card') continue; const C = BB.filter(b => !b.m && b.amt < p.amt && (() => { const x = dts(p, b); return x != null && (Math.abs(x) <= WIN.k1 + 60 || shift(x + 30)); })());
+        let hit = null; outer: for (let a = 0; a < C.length; a++) for (let b = a + 1; b < C.length; b++){ if (Math.abs(C[a].s - C[b].s) > 600) continue; if (eq(C[a].amt + C[b].amt, p.amt)){ hit = [C[a], C[b]]; break outer; }
+          for (let c = b + 1; c < C.length; c++){ if (Math.abs(C[a].s - C[c].s) > 600) continue; if (eq(C[a].amt + C[b].amt + C[c].amt, p.amt)){ hit = [C[a], C[b], C[c]]; break outer; } } }
+        if (hit) link(p, hit, 'K3', {split: hit.length}); }
+      pass(PP, BB, k4, 'K4', (p, b) => diffKind(p, b)); pass(PP, BB, k5, 'K5', (p, b) => diffKind(p, b));
+      pass(PP, BB, k6, 'K6', {far: true});
+    }
+    // K7 (cards only): the customer's card was read on another shop's terminal — same amount, within 3 minutes
+    for (const d of days){ const PP = P.filter(p => p.d === d && p.g === 'card' && free(p)), BB = B.filter(b => b.d === d && b.src === 'term' && !b.m); if (PP.length && BB.length) pass(PP, BB, (p, b) => b.st !== p.st && eq(p.amt, b.amt) ? near(p, b, WIN.other) : null, 'K7', (p, b) => ({other: b.st})); }
+    // 5.4 wrong form: what is left on both sides, any form, same shop (and the collecting account)
+    for (const st of shops) for (const d of days){ const PP = P.filter(p => p.st === st && p.d === d && free(p) && (p.g === 'card' || p.g === 'qt' || p.g === 'cash')), BB = B.filter(b => b.d === d && !b.m && (b.st === st || b.st === '*')); if (!PP.length || !BB.length) continue;
+      const cross = f => (p, b) => p.g !== b.g ? f(p, b) : null;
+      pass(PP, BB, cross(k1), 'X1', (p, b) => ({x: true})); pass(PP, BB, cross(k2), 'X2', (p, b) => ({x: true, shift: true}));
+      const nc = PP.filter(p => p.g !== 'cash'); pass(nc, BB, cross(k4), 'X4', (p, b) => Object.assign({x: true}, diffKind(p, b))); pass(nc, BB, cross(k5), 'X5', (p, b) => Object.assign({x: true}, diffKind(p, b))); }
+    // 5.5 final search: every credit of the shop and of the collecting account that no other receipt uses
+    for (const st of shops) for (const d of days){ const PP = P.filter(p => p.st === st && p.d === d && free(p) && (p.g === 'card' || p.g === 'qt')), BB = B.filter(b => b.d === d && !b.m && (b.st === st || b.st === '*')); if (!PP.length || !BB.length) continue;
+      pass(PP, BB, (p, b) => { const x = dts(p, b); return eq(p.amt, b.amt) && x != null && (Math.abs(x) <= WIN.fin + 60 || shift(x + 30)) ? Math.abs(x) : null; }, 'F', (p, b) => ({x: p.g !== b.g})); }
+
+    // ---- day × shop × group totals (bank − POS) ----
+    const cells = {}; const cell = (st, d) => cells[st + '|' + d] || (cells[st + '|' + d] = {st, d, pos: {card: 0, qt: 0, cash: 0, credit: 0, swap: 0}, bank: {card: 0, qt: 0}, nP: 0, nB: 0});
+    for (const p of P) cell(p.st, p.d).pos[p.g] += p.amt;
+    const bById = B, pById = P;
+    for (const b of B){ let st = b.st; if (st === '*' || st === '?'){ if (b.m && pById[b.m.p]) st = pById[b.m.p].st; else continue; }   // the collecting account counts for a shop only through a matched receipt
+      if (b.m && b.m.k === 'K7') st = pById[b.m.p].st;
+      cell(st, b.d).bank[b.g] += b.amt; }
+    // ---- rows: exactly one category per line ----
+    const rows = [], bOf = p => (p.m && p.m.b || []).map(i => bById[i]);
+    const freeP = {}; for (const p of P) if (free(p) && p.amt > 0 && (p.g === 'card' || p.g === 'qt')){ const k = p.st + '|' + p.d; (freeP[k] = freeP[k] || []).push(p); }
+    for (const p of P){ const c = cells[p.st + '|' + p.d], bs = bOf(p), b = bs[0];
+      const base = {st: p.st, d: p.d, kas: p.kas, till: p.till, t: p.t, no: p.no, form: p.form, pbank: p.bank, g: p.g, amt: p.amt, pi: p.i, bank: b ? bs.map(x => x.src === 'term' ? x.bank + ' ' + x.term : x.acc).join(' + ') : '', bt: b ? bs.map(x => x.t).join(' + ') : '', bamt: b ? bs.reduce((a, x) => a + x.raw, 0) : null, bg: b ? b.g : '', bkind: b ? (b.src === 'term' ? 'card' : b.kind) : '', appr: b ? bs.map(x => x.appr).filter(Boolean).join(' ') : '', desc: b ? b.desc : ''};
+      if (p.m && p.m.k !== 'void'){ const m = p.m, x = m.x || m.k === 'K7';
+        if (x) rows.push(Object.assign(base, {cat: 'Х', pass: m.k, diff: m.diff || 0, why: m.k === 'K7' ? 'өөр дэлгүүрийн терминал (' + m.other + ')' : 'POS-д хэлбэр буруу: ' + (b.src === 'term' ? 'картаар төлсөн' : b.kind === 'qpay' ? 'QPay-ээр төлсөн' : 'шилжүүлгээр төлсөн')}));
+        else if (m.diff) rows.push(Object.assign(base, {cat: 'Д', pass: m.k, diff: m.diff, why: m.diff < 0 ? 'дутуу орсон' : 'илүү орсон'}));
+        else if (opt && opt.all) rows.push(Object.assign(base, {cat: '', pass: m.k, diff: 0, why: m.split ? 'хуваан төлсөн' : m.shift ? 'кассын цаг 1 цаг хоцорсон' : m.far ? 'цаг хол' : m.small ? 'бага зөрүү ' + m.small + ' ₮' : ''}));
+        continue; }
+      if (p.m || !(p.amt > 0) || (p.g !== 'card' && p.g !== 'qt')) continue;
+      const diff = c.bank[p.g] - c.pos[p.g];
+      if (gapDay(p.st, p.d) && p.g === 'qt') rows.push(Object.assign(base, {cat: 'Т', diff: -p.amt, why: 'хуулга дутуу — дахин оруулах'}));
+      else if (diff <= -cfg.tol) rows.push(Object.assign(base, {cat: (freeP[p.st + '|' + p.d] || []).length >= cfg.bulk ? 'Б' : 'А', diff: -p.amt, why: 'банк/терминалд олдсонгүй'}));
+      else if (opt && opt.all) rows.push(Object.assign(base, {cat: '', pass: '', diff: 0, why: 'хосгүй, өдрийн дүн таарсан'}));
+    }
+    const noPos = {};
+    for (const b of B){ if (b.m) continue; if (b.st === '*'){ continue; } const c = cells[b.st + '|' + b.d]; if (!c){ if (b.st !== '?') (noPos[b.st + '|' + b.d] = noPos[b.st + '|' + b.d] || {st: b.st, d: b.d, card: 0, qt: 0, n: 0}, noPos[b.st + '|' + b.d][b.g] += b.amt, noPos[b.st + '|' + b.d].n++); continue; }
+      if (!(c.pos[b.g] > 0)) continue;                       // no POS data for this form that day → day flag «POS өгөгдөл алга», not a line per payment
+      const diff = c.bank[b.g] - c.pos[b.g]; if (diff >= cfg.tol) rows.push({cat: 'И', st: b.st, d: b.d, g: b.g, bank: b.src === 'term' ? b.bank + ' ' + b.term : b.acc, bt: b.t, bamt: b.raw, bkind: b.src === 'term' ? 'card' : b.kind, appr: b.appr || '', desc: b.desc, diff: b.amt, why: 'дансанд/терминалд орсон, POS-д бүртгэлгүй'}); }
+    // money on the collecting account from outside that no receipt explains
+    const loose = B.filter(b => b.st === '*' && !b.m).map(b => ({d: b.d, t: b.t, amt: b.raw, acc: b.acc, cp: b.cp, desc: b.desc}));
+    // ---- day status ----
+    const daysOut = Object.values(cells).map(c => { const dc = c.bank.card - c.pos.card, dq = c.bank.qt - c.pos.qt, tol = cfg.tol, gap = gapDay(c.st, c.d);
+      const np = (c.bank.card >= tol && !(c.pos.card > 0)) || (c.bank.qt >= tol && !(c.pos.qt > 0));
+      const stt = gap ? 'gap' : np ? 'nopos' : Math.abs(dc) < tol && Math.abs(dq) < tol ? 'ok' : (dc * dq < 0 && Math.abs(dc + dq) < tol) ? 'swap' : 'bad';
+      return {st: c.st, d: c.d, pos: c.pos, bank: c.bank, dCard: dc, dQt: dq, status: stt}; }).sort((a, b) => a.st.localeCompare(b.st) || a.d.localeCompare(b.d));
+    const stat = {}; for (const p of P){ const k = p.m ? p.m.k : (p.g === 'card' || p.g === 'qt') && p.amt > 0 ? 'free' : 'n/a'; stat[k] = (stat[k] || 0) + 1; }
+    for (const k in noPos) daysOut.push({st: noPos[k].st, d: noPos[k].d, pos: {card: 0, qt: 0, cash: 0}, bank: {card: noPos[k].card, qt: noPos[k].qt}, dCard: noPos[k].card, dQt: noPos[k].qt, status: 'nopos'});
+    return {rows, days: daysOut, loose, gaps, warn, stat, P, B};
+  }
+  return {CFG, group, credit, termSt, run};
+})();
+
 const VIVI = (() => {
   const OWN = new Set(['4003978523','4002598034','1825100856','5175306931','5175306920','5175278095','5174134484','5174134473','405095875','405095876','405095877','405096869','405096868','5174135239','5311365725','2106025813','5174139482','5403962410','5403962396','5403962454','5224167095','5224167073','1735156519','1735159300','1735159334','1735159299','405097294','4002622637','405097565','4002594661','4002639706','4002636496','4002599151','5310744690','405102965']);
   const ACC_STORE = {'5403962396':'Food city','5311365725':'Food city','1735156519':'Food city','5403962410':'Драгон','5174139482':'Драгон','5175278095':'Драгон','5310744690':'Драгон','5403962454':'Дархан / Сандэй плаза','5174134484':'Е март баянгол-3 давхар','405095875':'ХХБ 405095875 (Эрдэнэт, Хан-Уул, онлайн)','5175306920':'Онлайн дэлгүүр'};
@@ -2112,7 +2277,8 @@ const VIVI = (() => {
       kas.cov = {days: all.size, withKas: wk.size, miss: [...all].filter(d => !wk.has(d)).sort()}; }
     const explain = explainDiffs({d0, d1, forms, smart, bank, ncBankRows, cash, W, kas});
     const card = cardModel(smart, files.filter(f => f.type === 'merchant'), bank, d0, d1);
-    return {card, d0, d1, summary, cash, noncash, deposits: allDeps, totals, forms, waterfall: W, kas, explain, nSmart: smart.length, nBank: bank.length, detail: FD, ledger: LED, spRec};
+    let recon = null; try{ recon = RECON.run(smart, [].concat(...files.filter(f => f.type === 'merchant').map(f => f.rows || [])), bank, {d0, d1, cfg: {own: [...OWN]}}); }catch(e){ if (typeof console !== 'undefined') console.warn('recon', e); }
+    return {recon, card, d0, d1, summary, cash, noncash, deposits: allDeps, totals, forms, waterfall: W, kas, explain, nSmart: smart.length, nBank: bank.length, detail: FD, ledger: LED, spRec};
   }
   // ---------- why the forms differ: every day × store × form difference gets a reason ----------
   // words customers write in the transfer description → which shop (a pop-up's money often lands on a regular shop's account)
@@ -4719,7 +4885,7 @@ async function runRev(){
   const m = VIVI.build(lastFiles, {d0, d1});
   if (m.error){ $('#cash-msg').textContent = parsedFiles.some(f => f.type === 'bank') ? (window.REV_DAILY === false ? 'POS «Борлуулалтын жагсаалт /төлбөрийн хэлбэрээр/» тайланг хуулгатай хамт оруулна уу.' : 'Хуулгын хугацаанд «Өдрийн тайлан»-д төлбөрийн хэлбэрийн өгөгдөл алга — тухайн өдрүүдийн POS тайланг «Өдрийн тайлан»-д оруулна уу.') : 'Банкны хуулгаа оруулна уу.'; return; }
   const CHK = stmtCheck(lastFiles, m.d0, m.d1); $('#cash-check').innerHTML = stmtCheckHTML(CHK);
-  pendingRun = {calcV: CALC_V, spRec: (m.spRec || []).slice(0, 400), check: CHK, d0: m.d0, d1: m.d1, summary: m.summary, rows: m.cash.map(g => ({store:g.store, days:g.days, first:g.first, smart:Math.round(g.smart), dep:Math.round(g.dep), diff:Math.round(g.diff), depDates:g.depDates, status:g.status, how:g.how})), forms: m.forms, waterfall: m.waterfall, kas: m.kas ? {cashiers: m.kas.cashiers, errors: m.kas.errors.slice(0, 400), unres: m.kas.unres.slice(0, 200),  cov: m.kas.cov || null} : null, explain: trimExp(m.explain), card: trimCard(m.card), accs: parsedFiles.filter(p => p.type === 'bank').map(p => p.label)};
+  pendingRun = {calcV: CALC_V, spRec: (m.spRec || []).slice(0, 400), check: CHK, d0: m.d0, d1: m.d1, summary: m.summary, rows: m.cash.map(g => ({store:g.store, days:g.days, first:g.first, smart:Math.round(g.smart), dep:Math.round(g.dep), diff:Math.round(g.diff), depDates:g.depDates, status:g.status, how:g.how})), forms: m.forms, waterfall: m.waterfall, kas: m.kas ? {cashiers: m.kas.cashiers, errors: m.kas.errors.slice(0, 400), unres: m.kas.unres.slice(0, 200),  cov: m.kas.cov || null} : null, explain: trimExp(m.explain), recon: trimRecon(m.recon), card: trimCard(m.card), accs: parsedFiles.filter(p => p.type === 'bank').map(p => p.label)};
   $('#cash-save').disabled = false; $('#cash-msg').textContent = 'Тооцоолсон. Хадгалбал нягтлан тайлбар бичих боломжтой болно.';
   render();
 }
@@ -4872,7 +5038,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 6;
+const CALC_V = 7;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
@@ -4882,7 +5048,7 @@ async function refreshRunKas(run, manual){
     const kas = {cashiers: m.kas.cashiers, errors: m.kas.errors.slice(0, 400), unres: m.kas.unres.slice(0, 200), cov: m.kas.cov || null};
     const explain = trimExp(m.explain);
     if (full){   // the whole result again: daily forms, totals, cash days, statement check
-      const up = {card: trimCard(m.card), spRec: (m.spRec || []).slice(0, 400), kas, explain, forms: m.forms, waterfall: m.waterfall, summary: m.summary, rows: m.cash.map(g => ({store:g.store, days:g.days, first:g.first, smart:Math.round(g.smart), dep:Math.round(g.dep), diff:Math.round(g.diff), depDates:g.depDates, status:g.status, how:g.how})), check: stmtCheck(files, run.d0, run.d1), calcV: CALC_V};
+      const up = {recon: trimRecon(m.recon), card: trimCard(m.card), spRec: (m.spRec || []).slice(0, 400), kas, explain, forms: m.forms, waterfall: m.waterfall, summary: m.summary, rows: m.cash.map(g => ({store:g.store, days:g.days, first:g.first, smart:Math.round(g.smart), dep:Math.round(g.dep), diff:Math.round(g.diff), depDates:g.depDates, status:g.status, how:g.how})), check: stmtCheck(files, run.d0, run.d1), calcV: CALC_V};
       Object.assign(run, up); if (canWrite){ try{ await db.doc('cashruns/' + run.id).update(up); if (S.cash && S.cash.runId === run.id) await db.doc('cash/latest').update(up); }catch(e){ console.warn('recalc save', e); } } render(); return; }
     if (!kas.cashiers.length && !manual && run.explain) return;
     if (canWrite){ await db.doc('cashruns/' + run.id).update({kas, explain}); if (S.cash && S.cash.runId === run.id) await db.doc('cash/latest').update({kas, explain}); }
@@ -10822,6 +10988,50 @@ function plSwSync(){ const on = !!window.FLOW_IN_PL, F = document.querySelector(
   document.querySelectorAll('.pl-sw').forEach(w => { if (w.parentNode.firstElementChild !== w) w.parentNode.prepend(w); w.hidden = !on; w.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.plsw === 'flow') === inFlow)); });
   if (on && inFlow){ const p = document.querySelector('nav.tabs button[data-tab="pl"]'); if (p) p.setAttribute('aria-selected', 'true'); } }
 document.addEventListener('click', e => { const b = e.target.closest('.pl-sw button[data-plsw]'); if (b) showTab(b.dataset.plsw); });
+// ===================== upd206: payment-by-payment reconciliation (RECON) — list of the payments behind every difference =====================
+const RCN = {cat: '', html: '', only: false};
+function rcnSel(){ if (!RCN.only || typeof RV === 'undefined' || !RV.sel) return null; const p = String(RV.sel).split('|'), d = p.find(x => /^\d{4}-\d\d-\d\d$/.test(x)), st = p.find(x => x !== d && x && !/^[a-z]*$/.test(x)); return d && st ? [st, d] : null; }
+const RC_CAT = {'Х': ['Х · Буруу хэлбэр', 'c-warn', 'Мөнгө орсон, POS-д хэлбэр буруу (эсвэл өөр дэлгүүрийн терминал). POS-д засна, авлага үүсэхгүй.'], 'Д': ['Д · Дүн зөрүүтэй', 'c-acc', 'Хосолсон, дүн зөрүүтэй. Дутуу бол кассчнаас тайлбар авна.'], 'А': ['А · Ороогүй', 'c-bad', 'Бүх алхмын дараа ч банк/терминалд олдоогүй. Слип авна; олдохгүй бол авлага.'], 'Б': ['Б · Бөөнөөр ороогүй', 'c-bad', 'Нэг өдөрт 10+ хосгүй мөр — эхлээд хуулга/өөр данс шалгана.'], 'И': ['И · POS-д бүртгэлгүй', 'c-ok', 'Дансанд/терминалд орсон, POS-д алга — хэний борлуулалт болохыг тодруулна.'], 'Т': ['Т · Хуулга дутуу', 'c-grey', 'Тэр өдрийн хуулга тасарсан — дахин оруулна.']};
+const RC_G = {card: 'Карт', qt: 'QPay/шилжүүлэг', cash: 'Бэлэн'}, RC_BK = {card: 'Карт (терминал)', qpay: 'QPay', transfer: 'Шилжүүлэг'};
+function trimRecon(r){ if (!r) return null; const keep = ['cat', 'pass', 'st', 'd', 'kas', 'till', 't', 'no', 'pbank', 'g', 'amt', 'bank', 'bt', 'bamt', 'bkind', 'appr', 'desc', 'diff', 'why'];
+  return {v: 1, rows: (r.rows || []).slice(0, 1500).map(x => { const o = {}; for (const k of keep) if (x[k] != null && x[k] !== '') o[k] = k === 'desc' ? String(x[k]).slice(0, 80) : x[k]; return o; }), nRows: (r.rows || []).length,
+    days: (r.days || []).map(d => ({st: d.st, d: d.d, dc: Math.round(d.dCard), dq: Math.round(d.dQt), s: d.status})), gaps: r.gaps || {}, warn: r.warn || [], stat: r.stat || {}, loose: (r.loose || []).slice(0, 100)}; }
+function reconRows(run){ const R = run && run.recon; if (!R) return []; let L = R.rows || []; const q = rcnSel(); if (q) L = L.filter(r => r.st === q[0] && r.d === q[1]);
+  return RCN.cat ? L.filter(r => r.cat === RCN.cat) : L; }
+function renderRecon(){ const res = document.getElementById('rv-res') || document.querySelector('[data-panel="rev"]'); if (!res) return; const run = (typeof pendingRun !== 'undefined' && pendingRun) || (typeof selectedRun === 'function' ? selectedRun() : null);
+  let box = document.getElementById('rv-recon'); if (!box){ const body = document.querySelector('.rv-body'); if (!body) return; box = document.createElement('div'); box.id = 'rv-recon'; box.className = 'rv-recon'; const cb = document.getElementById('rv-cardbox'); (cb || body).after(box); }
+  const R = run && run.recon; if (!R){ if (RCN.html !== ''){ RCN.html = ''; box.innerHTML = ''; } box.hidden = true; return; } box.hidden = false;
+  const all = R.rows || [], sel = rcnSel(), L = reconRows(run);
+  const cnt = {}; for (const r of (sel && sel[0] && sel[1] ? all.filter(r => r.st === sel[0] && r.d === sel[1]) : all)){ const c = cnt[r.cat] = cnt[r.cat] || {n: 0, a: 0}; c.n++; c.a += r.diff || 0; }
+  const W = []; for (const a in R.gaps || {}) for (const d in R.gaps[a]) W.push(`📄 Хуулга дутуу байж болзошгүй: ${esc(a)} · ${esc(d)} — ${esc(R.gaps[a][d])}. Тэр өдрийн хосгүй мөрийг «ороогүй» гэж дүгнэхгүй.`);
+  for (const w of R.warn || []) if (w.k === 'term') W.push(`⚠ Бүртгэлгүй терминал ${esc(w.term)} — ${w.n} гүйлгээ. Аль дэлгүүрийнх болохыг тохиргоонд нэмнэ.`);
+  { const np = (R.days || []).filter(d => d.s === 'nopos'); if (np.length) W.push(`ℹ POS-ын өгөгдөлгүй өдөр (${np.length}): ${esc(np.slice(0, 8).map(d => d.st + ' ' + d.d.slice(5)).join(', '))}${np.length > 8 ? ' …' : ''} — дансанд мөнгө орсон, POS тайлан алга.`); }
+  if ((R.loose || []).length) W.push(`ℹ Төвлөрүүлэх данс 5224167095-д гаднаас орсон, баримттай таараагүй ${R.loose.length} гүйлгээ · ${fmt0(R.loose.reduce((a, x) => a + x.amt, 0))} ₮.`);
+  const ks = {}; for (const r of L){ if (!r.kas) continue; const k = r.st + '|' + r.kas, o = ks[k] = ks[k] || {st: r.st, kas: r.kas, X: 0, Xa: 0, D: 0, Da: 0, A: 0, Aa: 0, days: new Set()}; if (r.cat === 'Х'){ o.X++; o.Xa += r.amt || 0; } else if (r.cat === 'Д'){ o.D++; o.Da += r.diff || 0; } else if (r.cat === 'А' || r.cat === 'Б'){ o.A++; o.Aa += r.diff || 0; } o.days.add(r.d.slice(5)); }
+  const h = `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🧾 Төлбөр бүрээр — зөрүүтэй баримтууд</h2><label class="note" style="display:inline-flex;align-items:center;gap:6px;width:auto;cursor:pointer"><input type="checkbox" id="rcn-only" style="width:auto" ${RCN.only ? 'checked' : ''}> зөвхөн тор дээр сонгосон өдөр, дэлгүүр${sel ? ': <b>' + esc(sel[0]) + ' · ' + esc(sel[1]) + '</b>' : ''}</label></div>
+    <p class="note" style="margin:4px 0 8px">POS-ын төлбөр бүрийг терминалын гүйлгээ, дансны хуулгатай цаг, дүнгээр нь хослуулсан (кассын цаг 1 цаг хоцорсон, хуваан төлсөн, буруу хэлбэр, төвлөрүүлэх данс зэргийг тооцсон). Доор зөвхөн таараагүй эсвэл зөрүүтэй нь харагдана. Зөрүү = банк − POS.</p>
+    ${W.map(w => `<div class="sb-warn" style="background:var(--warn-soft,#fbf0d5);color:inherit">${w}</div>`).join('')}
+    <div class="filter chips" id="rcn-cats" style="margin:0 0 8px;flex-wrap:wrap"><button type="button" data-rcn="" aria-pressed="${!RCN.cat}">Бүгд (${Object.values(cnt).reduce((a, c) => a + c.n, 0)})</button>${Object.keys(RC_CAT).filter(k => cnt[k]).map(k => `<button type="button" data-rcn="${k}" aria-pressed="${RCN.cat === k}" title="${esc(RC_CAT[k][2])}">${RC_CAT[k][0]} · ${cnt[k].n} · ${fmt0(cnt[k].a)} ₮</button>`).join('')}</div>
+    <div class="tbl"><table><thead><tr><th>Ангилал</th><th>Огноо</th><th>Дэлгүүр</th><th>Кассчин</th><th>POS цаг</th><th>Баримт №</th><th>POS хэлбэр</th><th class="n">POS дүн</th><th>Банк / терминал</th><th>Банк цаг</th><th class="n">Банк дүн</th><th class="n">Зөрүү</th><th>Дүгнэлт</th></tr></thead><tbody id="rcn-body">${L.length ? L.map(r => { const c = RC_CAT[r.cat] || ['', 'c-grey', ''];
+      return `<tr><td><span class="chip ${c[1]}" title="${esc(c[2])}">${esc(c[0])}</span></td><td style="white-space:nowrap">${esc(r.d)}</td><td>${esc(r.st)}</td><td>${esc(r.kas || '')}${r.till ? ' · ' + esc(r.till) : ''}</td><td>${esc(r.t || '')}</td><td class="mono">${esc(r.no || '')}</td><td>${r.amt != null ? esc(RC_G[r.g] || '') + (r.pbank ? ' · ' + esc(r.pbank) : '') : ''}</td><td class="n">${r.amt != null ? fmt0(r.amt) : ''}</td><td>${r.bamt != null ? esc(RC_BK[r.bkind] || '') + ' · <span class="mono">' + esc(r.bank || '') + '</span>' + (r.appr ? ' · ' + esc(r.appr) : '') + (r.desc ? `<div class="note">${esc(r.desc)}</div>` : '') : '—'}</td><td>${esc(r.bt || '')}</td><td class="n">${r.bamt != null ? fmt0(r.bamt) : ''}</td><td class="n" style="color:${r.diff < 0 ? 'var(--bad)' : r.diff > 0 ? 'var(--ok)' : 'inherit'};font-weight:600">${r.diff ? (r.diff > 0 ? '+' : '−') + fmt0(Math.abs(r.diff)) : '0'}</td><td>${esc(r.why || '')}</td></tr>`; }).join('') : '<tr><td colspan="13" class="empty">Зөрүүтэй төлбөр алга ✓</td></tr>'}</tbody></table></div>
+    ${R.nRows > (R.rows || []).length ? `<p class="note">Эхний ${R.rows.length} мөр харагдаж байна (нийт ${R.nRows}).</p>` : ''}
+    ${Object.keys(ks).length ? `<details style="margin-top:10px"><summary class="note" style="cursor:pointer;font-weight:600">Кассчнаар нэгтгэсэн</summary><div class="tbl"><table><thead><tr><th>Дэлгүүр</th><th>Кассчин</th><th class="n">Х тоо</th><th class="n">Х дүн</th><th class="n">Д тоо</th><th class="n">Д зөрүү</th><th class="n">А тоо</th><th class="n">А дүн</th><th>Өдрүүд</th></tr></thead><tbody id="rcn-kas">${Object.values(ks).sort((a, b) => a.Aa - b.Aa).map(o => `<tr><td>${esc(o.st)}</td><td>${esc(o.kas)}</td><td class="n">${o.X || ''}</td><td class="n">${o.X ? fmt0(o.Xa) : ''}</td><td class="n">${o.D || ''}</td><td class="n">${o.D ? fmt0(o.Da) : ''}</td><td class="n">${o.A || ''}</td><td class="n" style="${o.A ? 'color:var(--bad);font-weight:700' : ''}">${o.A ? fmt0(o.Aa) : ''}</td><td>${esc([...o.days].sort().join(', '))}</td></tr>`).join('')}</tbody></table></div></details>` : ''}</div>`;
+  if (RCN.html !== h){ RCN.html = h; box.innerHTML = h; }
+}
+document.addEventListener('click', e => { const b = e.target.closest('#rcn-cats button[data-rcn]'); if (b){ RCN.cat = b.dataset.rcn; render(); } });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'rcn-only'){ RCN.only = e.target.checked; render(); } });
+function reconXl(wb, XS){ const run = (typeof pendingRun !== 'undefined' && pendingRun) || selectedRun(), R = run && run.recon; if (!R || !(R.rows || []).length) return;
+  const A = [['Кассчин – цагаар: зөрүүг үүсгэсэн төлбөр бүр', (run.d0 || '') + ' – ' + (run.d1 || '')], ['Ангилал', 'Огноо', 'Дэлгүүр', 'Кассчин', 'Касс', 'POS цаг', 'Баримт №', 'POS хэлбэр', 'POS банк', 'POS дүн', 'Банк/терминал: хэлбэр', 'Данс / терминал', 'Банк цаг', 'Банк дүн', 'Зөрүү (банк − POS)', 'Дүгнэлт', 'Approval', 'Гүйлгээний утга', 'Шалгасан ✓/✗', 'Тэмдэглэл']];
+  for (const r of R.rows) A.push([r.cat, r.d, r.st, r.kas || '', r.till || '', r.t || '', r.no || '', r.amt != null ? RC_G[r.g] || '' : '', r.pbank || '', r.amt != null ? r.amt : '', RC_BK[r.bkind] || '', r.bank || '', r.bt || '', r.bamt != null ? r.bamt : '', r.diff || 0, r.why || '', r.appr || '', r.desc || '', '', '']);
+  const ws = XS.utils.aoa_to_sheet(A); ws['!cols'] = [9, 11, 12, 16, 10, 8, 14, 16, 18, 12, 16, 22, 10, 12, 14, 40, 10, 44, 10, 26].map(w => ({wch: w})); ws['!autofilter'] = {ref: 'A2:T' + A.length};
+  for (let i = 2; i < A.length; i++) for (const c of [9, 13, 14]){ const cell = ws[XS.utils.encode_cell({r: i, c})]; if (cell && typeof cell.v === 'number') cell.z = '#,##0'; }
+  XS.utils.book_append_sheet(wb, ws, 'Кассчин – цагаар');
+  const ks = {}; for (const r of R.rows){ if (!r.kas) continue; const k = r.st + '|' + r.kas, o = ks[k] = ks[k] || [r.st, r.kas, 0, 0, 0, 0, 0, 0, new Set()]; if (r.cat === 'Х'){ o[2]++; o[3] += r.amt || 0; } else if (r.cat === 'Д'){ o[4]++; o[5] += r.diff || 0; } else if (r.cat === 'А' || r.cat === 'Б'){ o[6]++; o[7] += r.diff || 0; } o[8].add(r.d.slice(5)); }
+  const B = [['Кассчин – нэгтгэл'], ['Дэлгүүр', 'Кассчин', 'Буруу хэлбэр (тоо)', 'Буруу хэлбэр (дүн)', 'Дүн зөрүүтэй (тоо)', 'Дүн зөрүү (₮)', 'Ороогүй (тоо)', 'Ороогүй (₮)', 'Алдаатай өдрүүд']].concat(Object.values(ks).map(o => o.slice(0, 8).concat([[...o[8]].sort().join(', ')])));
+  const ws2 = XS.utils.aoa_to_sheet(B); ws2['!cols'] = [14, 18, 12, 14, 12, 14, 12, 14, 40].map(w => ({wch: w})); XS.utils.book_append_sheet(wb, ws2, 'Кассчин – нэгтгэл'); window.RC_XL = {A, B}; }
+{ const _rxc = revXlCompact; revXlCompact = function(wb, XS){ const r = _rxc.apply(this, arguments); try{ reconXl(wb, XS); }catch(e){ console.warn('reconXl', e); } return r; }; }
+{ const _ri6 = renderInner; renderInner = function(){ _ri6.apply(this, arguments); try{ if (pVis('rev')) renderRecon(); }catch(e){ console.warn('recon', e); } }; }
+
 { const _show = showTab; showTab = function(t){ if (t === 'cash') t = 'rev'; try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); plSwSync(); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
