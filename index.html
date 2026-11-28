@@ -416,7 +416,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd202</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd204</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -4106,6 +4106,7 @@ const nameOf = id => id === me ? 'Та' : (S.names[id] || 'Хэрэглэгч');
 // ---------- request status & matching ----------
 function reqStatus(r){
   const a = S.approvals[r.id];
+  if (r.replacedBy) return 'rejected';   // upd204: replaced by a corrected request — its approval is void
   if (a && a.decision === 'rejected') return 'rejected';
   if (r.paidAt) return 'paid';
   if (a && a.decision === 'approved') return 'approved';
@@ -4119,20 +4120,21 @@ let MB_PASS = false, MB_MEMO = null, PU_PASS = null;
 function matchBank(){ if (MB_PASS && MB_MEMO) return MB_MEMO; const res = matchBankNow(); if (MB_PASS) MB_MEMO = res; return res; }
 function matchBankNow(){
   const used = new Set(), res = {}, byAcc = new Map();
-  for (const r of S.requests){ const k = normAcc(r.payeeAcc); let a = byAcc.get(k); if (!a) byAcc.set(k, a = []); a.push(r); }   // same order as S.requests
+  const eff = r => { const a = S.approvals[r.id]; return a && a.decision === 'approved' && a.amount != null ? {acc: a.payeeAcc || r.payeeAcc, amount: +a.amount || 0} : {acc: r.payeeAcc, amount: +r.amount || 0}; };   // upd203
+  for (const r of S.requests){ const k = normAcc(eff(r).acc); let a = byAcc.get(k); if (!a) byAcc.set(k, a = []); a.push(r); }   // same order as S.requests
   const PU = MB_PASS ? (PU_PASS = PU_PASS || {}) : {};
   const txs = S.banktx.slice().sort((a,b) => String(a.dt).localeCompare(String(b.dt)));
   for (const t of txs){
     const to = normAcc(t.toAcc);
     if (VIVI.OWN.has(to)) { res[t.id] = {st:'internal', label:'Дотоод шилжүүлэг', cls:'c-grey'}; continue; }
     const cands = (byAcc.get(to) || []).filter(r => !used.has(r.id));
-    const same = cands.filter(r => Math.abs((+r.amount||0) - (+t.amount||0)) <= 1);
+    const same = cands.filter(r => Math.abs(eff(r).amount - (+t.amount||0)) <= 1);
     const appr = same.filter(r => ['approved','paid'].includes(reqStatus(r)));
     if (appr.length){ used.add(appr[0].id); res[t.id] = {st:'ok', label:'Зөвшөөрөлтэй', cls:'c-ok', req: appr[0].id}; continue; }
     const rm = typeof recurMatch === 'function' ? recurMatch(t) : null;
     if (rm && rm.st === 'ok'){ res[t.id] = rm; continue; }
     const sv = supTx(t); if (sv && sv.st === 'ok' && !same.some(r => reqStatus(r) === 'rejected')){ res[t.id] = sv; continue; }
-    if (same.length){ res[t.id] = {st:'warn', label: reqStatus(same[0]) === 'rejected' ? '⛔ Татгалзсан ч шилжүүлсэн' : '⚠ Шийдвэрээс өмнө шилжүүлсэн', cls:'c-bad', req: same[0].id}; continue; }
+    if (same.length){ res[t.id] = {st:'warn', label: same[0].replacedBy ? '⚠ Солигдсон хүсэлтийн дүнгээр шилжүүлсэн' : reqStatus(same[0]) === 'rejected' ? '⛔ Татгалзсан ч шилжүүлсэн' : '⚠ Шийдвэрээс өмнө шилжүүлсэн', cls:'c-bad', req: same[0].id}; continue; }
     if (cands.length){ res[t.id] = {st:'warn', label:'⚠ Хүсэлтээс өөр дүн', cls:'c-bad', req: cands[0].id}; continue; }
     if (sv && sv.st !== 'ok'){ res[t.id] = sv; continue; }
     { const pl = payUsedLabel(t, PU); if (pl){ res[t.id] = pl; continue; } }
@@ -4251,12 +4253,13 @@ function renderInner(){
 }
 function reqCard(r, matches){
   const s = reqStatus(r), a = S.approvals[r.id];
-  const chip = {pending:[r.reopenedAt ? '↺ Дахин нээсэн' : r.resendCount ? 'Дахин ирсэн' : 'Хүлээгдэж буй','c-warn'], hold:['⏸ Хүлээлгэсэн','c-hold'], approved:['Зөвшөөрсөн','c-ok'], paid:['Шилжүүлсэн','c-acc'], rejected:['Татгалзсан','c-bad']}[s];
+  const chip = {pending:[r.reopenedAt ? '↺ Дахин нээсэн' : r.resendCount ? 'Дахин ирсэн' : 'Хүлээгдэж буй','c-warn'], hold:['⏸ Хүлээлгэсэн','c-hold'], approved:['Зөвшөөрсөн','c-ok'], paid:['Шилжүүлсэн','c-acc'], rejected: r.replacedBy ? ['↻ Солигдсон','c-grey'] : ['Татгалзсан','c-bad']}[s];
   let acts = '';
   if (isOwner && (s === 'pending' || s === 'hold')) acts += `<input id="cm-${esc(r.id)}" placeholder="Тайлбар (заавал биш)"><button class="btn ok" data-act="approve" data-id="${esc(r.id)}">Зөвшөөрөх</button>${s === 'pending' ? `<select id="rm-${esc(r.id)}" class="rm-sel" title="Хүлээлгэвэл хэзээ дахин сануулах"><option value="">Сануулахгүй</option><option value="2h">2 цагийн дараа</option><option value="eve">Өнөөдөр 18:00</option><option value="tom">Маргааш 09:00</option><option value="2d">Нөгөөдөр 09:00</option><option value="custom">Огноо, цаг сонгох…</option></select><input type="datetime-local" id="rmc-${esc(r.id)}" class="rm-custom" hidden><button class="btn hold" data-act="hold" data-id="${esc(r.id)}">⏸ Хүлээлгэх</button>` : ''}<button class="btn bad" data-act="reject" data-id="${esc(r.id)}">Татгалзах</button>`;
   if (isOwner && s === 'approved' && r.supbill && !a) acts += `<input id="cm-${esc(r.id)}" placeholder="Тайлбар (заавал биш)"><button class="btn bad" data-act="reject" data-id="${esc(r.id)}">Татгалзах</button>`;
-  if (isOwner && s === 'rejected') acts += `<button class="btn primary" data-act="reopen" data-id="${esc(r.id)}" title="Татгалзсан шийдвэрээ буцааж, хүсэлтийг дахин шийдвэрлэх">↺ Дахин нээх</button>`;
+  if (isOwner && s === 'rejected' && !r.replacedBy) acts += `<button class="btn primary" data-act="reopen" data-id="${esc(r.id)}" title="Татгалзсан шийдвэрээ буцааж, хүсэлтийг дахин шийдвэрлэх">↺ Дахин нээх</button>`;
   if (canWrite && !isOwner && s === 'hold') acts += `<button class="btn primary" data-act="resend" data-id="${esc(r.id)}">↻ Дахин илгээх</button>`;
+  if (canWrite && !r.replacedBy && (s === 'approved' || s === 'rejected') && (a || r.supbill)) acts += `<button class="btn" data-act="redo" data-id="${esc(r.id)}" title="Дүн, дансыг өөрчилж эзэмшигчид дахин илгээнэ. Энэ хүсэлт, шийдвэр түүхэнд үлдэнэ.">✎ Өөрчилж дахин илгээх</button>`;
   if (canWrite && s === 'approved') acts += `<button class="btn primary" data-act="paid" data-id="${esc(r.id)}">Шилжүүлсэн гэж тэмдэглэх</button>`;
   if (s === 'approved' || s === 'paid') acts += `<button class="btn" data-act="print" data-id="${esc(r.id)}">🖨 Зарлагын баримт</button>`;
   if (canWrite && s === 'paid') acts += `<select data-fromacc="${esc(r.id)}" style="width:auto" title="Бодитоор аль данснаас шилжүүлсэн"><option value="">🏦 Данс солих…</option>${FROM_ACCS.filter(([a]) => a !== r.fromAcc).map(([a, l]) => `<option value="${a}">${esc(l)}</option>`).join('')}</select>`;
@@ -4273,7 +4276,7 @@ function reqCard(r, matches){
       <div class="meta">${esc(r.payeeAcc)} · ${esc(r.payeeBank||'')}</div>
       <div class="meta">Данснаас: ${esc(ACC_LABEL[r.fromAcc] || r.fromAcc || '')}${(r.fromEdits || []).length ? ` <span class="note" title="${esc(r.fromEdits.map(x => fmtDT(x.at) + ' · ' + (ACC_LABEL[x.from] || x.from) + ' → ' + (ACC_LABEL[x.to] || x.to) + ' · ' + nameOf(x.by)).join('\n'))}">(солисон: өмнө ${esc(ACC_LABEL[r.fromEdits.at(-1).from] || r.fromEdits.at(-1).from || '—')})</span>` : ''}</div>
       ${r.requester ? `<div class="meta">📨 Хүсэлт гаргасан: ${esc(nameOf(r.requester))}${r.prNo ? ' · ' + esc(r.prNo) : ''}</div>` : ''}
-      ${r.supbill ? supReqNote(r, s) : ''}
+      ${r.supbill ? supReqNote(r, s) : ''}${r.replacedBy ? `<div class="note">↻ Шинэ хүсэлтээр солигдсон${r.replacedAt ? ' · ' + esc(fmtDT(r.replacedAt)) : ''} — энэ хүсэлтийн шийдвэр хүчингүй</div>` : ''}${r.replaces ? `<div class="note" style="color:var(--warn,#9a6700)">↻ Өөрчилж дахин илгээсэн — өмнөх хүсэлт: ${fmt(r.replacesAmt || 0)} ₮ · ${r.replacesSt === 'approved' ? 'зөвшөөрсөн байсан' : 'татгалзсан байсан'}${r.replacesAcc && normAcc(r.replacesAcc) !== normAcc(r.payeeAcc) ? ' · данс өөрчлөгдсөн (өмнө: ' + esc(r.replacesAcc) + ')' : ''}</div>` : ''}
       <div style="margin-top:4px">${esc(r.note||'')}</div>
       <div class="note">${esc(r.category||'')}${r.store ? ' · ' + esc(String(r.store).split(',').join(', ')) + (String(r.store).includes(',') ? ' (' + (ALLOC_LABEL[r.alloc || 'sales'] || '') + ')' : '') : ''} · ${esc(nameOf(r.createdBy))} · ${esc(fmtDT(r.createdAt))}${S.approvals[r.id] && S.approvals[r.id].at && localDay(S.approvals[r.id].at) !== localDay(r.createdAt) ? ' · шийдвэрлэсэн ' + esc(fmtDT(S.approvals[r.id].at)) : ''}</div>
       ${a && a.comment ? `<div class="note">Эзэмшигчийн тайлбар: ${esc(a.comment)}</div>` : ''}
@@ -4486,6 +4489,10 @@ document.addEventListener('click', async e => {
         reopenLog: firebase.firestore.FieldValue.arrayUnion({at: now, by: me, rejectedAt: a.at || '', note: a.comment || ''})});
       await db.doc('approvals/'+id).delete();
       if (typeof rsSync === 'function') rsSync(r, 'taken', 'захирал дахин нээсэн');
+    } else if (act === 'redo'){
+      const st0 = reqStatus(r); setReqEdit(r); editingReq = null; window.RQ_REDO = {id: r.id, st: st0};
+      $('#rq-title').textContent = 'Хүсэлтийг өөрчилж дахин илгээх'; $('#rq-submit').textContent = 'Эзэмшигчид дахин илгээх';
+      $('#rq-msg').textContent = `Одоогийн хүсэлт (${fmt(r.amount)} ₮, ${st0 === 'approved' ? 'зөвшөөрсөн' : 'татгалзсан'}) түүхэнд үлдэж, хүчингүй болно. Өөрчилсөн хүсэлт эзэмшигчийн шинэ шийдвэрийг хүлээнэ.`;
     } else if (act === 'edit'){
       setReqEdit(r);
     } else if (act === 'print'){
@@ -4575,7 +4582,7 @@ document.addEventListener('change', async e => {
   }catch(err){ alertMsg(err); }
 });
 let editingReq = null;
-function setReqEdit(r){ rqFold(false); window.RQ_SUP = null;
+function setReqEdit(r){ rqFold(false); window.RQ_SUP = null; window.RQ_REDO = null;
   editingReq = r ? r.id : null;
   $('#rq-title').textContent = r ? 'Хүсэлт засах' : 'Шинэ төлбөрийн хүсэлт';
   $('#rq-submit').textContent = r ? 'Өөрчлөлтийг хадгалах' : 'Хүсэлт илгээх';
@@ -4614,7 +4621,11 @@ $('#req-form').addEventListener('submit', async e => {
       const D = window.RQ_DRAFT || null, attachments = (D ? (D.attachments || []) : []).concat(ups), attachId = attachments.length ? attachments[0].id : null, attachType = attachments.length ? attachments[0].type : null;
       const extra = D ? {fromDraft: D.id, requester: D.createdBy, prNo: typeof rsNo === 'function' ? rsNo(D) : ''} : {};
       if (window.RQ_SUP){ extra.supbill = window.RQ_SUP.id; window.RQ_SUP = null; $('#rq-title').textContent = 'Шинэ төлбөрийн хүсэлт'; $('#rq-cancel-edit').hidden = true; }
-      const ref = await db.collection('requests').add({payee, payeeAcc: acc, payeeBank: $('#rq-bank').value, amount, fromAcc: $('#rq-from').value, category: $('#rq-cat').value, store: $('#rq-store').value, alloc: $('#rq-store').value.includes(',') ? $('#rq-alloc').value : '', note: $('#rq-note').value.trim(), attachments, attachId, attachType, createdBy: me, createdAt: new Date().toISOString(), ownerNotified: false, ...extra});
+      const RD = window.RQ_REDO || null, old = RD ? S.requests.find(x => x.id === RD.id) : null;
+      if (RD && (!old || old.replacedBy || old.paidAt)){ $('#rq-msg').textContent = 'Энэ хүсэлтийг дахин илгээх боломжгүй (аль хэдийн солигдсон эсвэл шилжүүлсэн).'; setReqEdit(null); return; }
+      if (old){ Object.assign(extra, {replaces: old.id, replacesAmt: +old.amount || 0, replacesAcc: old.payeeAcc || '', replacesSt: RD.st}); if (old.supbill) extra.supbill = old.supbill; if (old.requester){ extra.requester = old.requester; extra.prNo = old.prNo || ''; } attachments.unshift(...attList(old)); }
+      const ref = await db.collection('requests').add({payee, payeeAcc: acc, payeeBank: $('#rq-bank').value, amount, fromAcc: $('#rq-from').value, category: $('#rq-cat').value, store: $('#rq-store').value, alloc: $('#rq-store').value.includes(',') ? $('#rq-alloc').value : '', note: $('#rq-note').value.trim(), attachments, attachId: attachments.length ? attachments[0].id : null, attachType: attachments.length ? attachments[0].type : null, createdBy: me, createdAt: new Date().toISOString(), ownerNotified: false, ...extra});
+      if (old){ await db.doc('requests/' + old.id).update({replacedBy: (ref && ref.id) || 'new', replacedAt: new Date().toISOString(), replacedByUid: me}); window.RQ_REDO = null; $('#rq-title').textContent = 'Шинэ төлбөрийн хүсэлт'; $('#rq-submit').textContent = 'Хүсэлт илгээх'; $('#rq-cancel-edit').hidden = true; }
       if (D){ try{ await db.doc('reqdraft/' + D.id).update({status: 'taken', reqId: ref.id, stAt: new Date().toISOString(), stBy: me, subNotified: false, hist: firebase.firestore.FieldValue.arrayUnion({st: 'taken', at: new Date().toISOString(), by: me, note: ''})}); }catch(err){ console.warn('reqdraft', err); } window.RQ_DRAFT = null; $('#rq-title').textContent = 'Шинэ төлбөрийн хүсэлт'; $('#rq-cancel-edit').hidden = true; }
       e.target.reset(); $('#rq-msg').textContent = 'Хүсэлт илгээгдлээ.';
     }
@@ -6781,7 +6792,7 @@ function renderRecur(){
     const ch = r.appr && r.status === 'pending' ? [r.appr.amount !== r.amount ? `дүн ${fmt(r.appr.amount)} → ${fmt(r.amount)}` : '', r.appr.accN !== rcAcc(r.acc) ? `данс ${r.appr.accN} → ${rcAcc(r.acc)}` : '', r.appr.name !== r.name ? `нэр ${r.appr.name} → ${r.name}` : ''].filter(Boolean).join(' · ') : '';
     let acts = '';
     if (isOwner && r.status === 'pending') acts += `<button class="btn ok" data-rc="approve" data-id="${esc(r.id)}">Батлах</button><button class="btn bad" data-rc="reject" data-id="${esc(r.id)}">Татгалзах</button>`;
-    if (canWrite) acts += `<button class="btn" data-rc="edit" data-id="${esc(r.id)}">✎</button><button class="btn" data-rc="del" data-id="${esc(r.id)}" title="Устгах">🗑</button>`;
+    if (canWrite) acts += `<button class="btn" data-rc="edit" data-id="${esc(r.id)}">✎</button>` + (isOwner || !r.appr ? `<button class="btn" data-rc="del" data-id="${esc(r.id)}" title="Устгах">🗑</button>` : '');
     return `<tr class="${r.status === 'pending' ? 'sev-warn' : ''} rc-row" data-rcrow="${esc(r.id)}" style="cursor:pointer"><td class="n">${i + 1}</td><td><b>${esc(r.name)}</b>${r.fromAcc ? `<div class="note">${esc(ACC_LABEL[r.fromAcc] || r.fromAcc)}</div>` : ''}</td><td class="mono">${esc(r.acc)}</td><td>${esc(r.holder || '')}</td><td>${esc(r.desc || '')}${ch ? `<div class="note" style="color:var(--warn)">${esc(ch)}</div>` : ''}</td>
       <td class="n">${fmt(r.amount)}${freqOf(r) !== 'm' ? `<div class="note">× ${o ? o.exp : 0} өдөр = ${fmt(fix)}</div>` : (+r.times || 1) > 1 ? `<div class="note">× ${r.times} = ${fmt(fix)}</div>` : ''}</td><td>${mcell}</td><td class="n">${o && o.osum ? `<span class="chip c-grey" title="${esc(o.other.map(t => dtS(t) + ' · ' + fmt(t.amount)).join('\n'))}">${fmt(o.osum)}</span>` : '–'}</td>
       <td><span class="chip ${st[1]}">${st[0]}</span></td><td class="acts" style="white-space:nowrap">${acts}</td></tr>${det}`; }).join('');
@@ -6857,7 +6868,7 @@ document.addEventListener('click', async e => {
   const r = (S.recurring || []).find(x => x.id === b.dataset.id); if (!r) return; const now = new Date().toISOString();
   try{
     if (b.dataset.rc === 'edit') return rcFill(r);
-    if (b.dataset.rc === 'del'){ if (!confirm(`«${r.name}» давтамжит гүйлгээг устгах уу?`)) return; await db.doc('recurring/' + r.id).delete(); return; }
+    if (b.dataset.rc === 'del'){ if (!isOwner && r.appr){ alert('Зөвшөөрөгдсөн давтамжит гүйлгээг зөвхөн эзэмшигч устгана.'); return; } if (!confirm(`«${r.name}» давтамжит гүйлгээг устгах уу?`)) return; await db.doc('recurring/' + r.id).delete(); return; }
     if (b.dataset.rc === 'approve') await db.doc('recurring/' + r.id).update({status: 'approved', appr: {accN: rcAcc(r.acc), amount: +r.amount, name: r.name, at: now, by: me}, decidedAt: now});
     if (b.dataset.rc === 'reject'){
       if (r.appr) await db.doc('recurring/' + r.id).update({status: 'approved', amount: r.appr.amount, name: r.appr.name, decidedAt: now, rejectedChangeAt: now});   // change rejected: back to the approved version
@@ -10618,7 +10629,7 @@ const SB_ST = {open: ['🔴 Төлөөгүй', 'c-bad'], partial: ['🟡 Хэс�
 // bank transfers ↔ settlements, once per data change (bank list, requests, decisions, settlements)
 function supState(){
   const M = SB.memo; if (M && M.tx === S.banktx && M.rq === S.requests && M.ap === S.approvals && M.v === SB.v) return M.P;
-  const rej = q => (S.approvals[q.id] || {}).decision === 'rejected';
+  const rej = q => (!!q.replacedBy || (S.approvals[q.id] || {}).decision === 'rejected');
   const RQ = (S.requests || []).filter(r => r.supbill && !rej(r)), usedR = new Set();
   const txs = (S.banktx || []).map(t => ({id: t.id, dt: t.dt, amount: +t.amount || 0, toAcc: t.toAcc, bank: ACC_LABEL[normAcc(t.fromAcc)] || String(t.fromAcc || '')}));
   if (RQ.length) for (const o of txs.slice().sort((a, b) => String(a.dt).localeCompare(String(b.dt)))){ const r = RQ.find(r => !usedR.has(r.id) && SUPB.same(r.payeeAcc, o.toAcc) && Math.abs((+r.amount || 0) - o.amount) <= 1); if (r){ usedR.add(r.id); o.sb = r.supbill; o.req = r.id; } }
@@ -10629,7 +10640,7 @@ function supTx(t){ if (!SB.list.length) return null; const r = supState().tx[t.i
   if (r.left <= 0 && r.used > 0) return {st: 'ok', label: '🤝 Нийлүүлэгчийн тооцоо', cls: 'c-ok', sup: true};
   if (r.used > 0) return {st: 'warn', label: '⚠ Тооцооноос илүү шилжүүлсэн', cls: 'c-bad', sup: true};
   return {st: 'warn', label: '⚠ Нээлттэй тооцоогүй нийлүүлэгч рүү', cls: 'c-bad', sup: true}; }
-function supAuto(r){ const b = SB.by[r.supbill]; return !!b && SUPB.auto(r, b, S.requests, q => (S.approvals[q.id] || {}).decision === 'rejected'); }
+function supAuto(r){ const b = SB.by[r.supbill]; return !!b && SUPB.auto(r, b, S.requests, q => (!!q.replacedBy || (S.approvals[q.id] || {}).decision === 'rejected')); }
 function supOpen(){ let n = 0, rest = 0; for (const b of SB.list){ const t = SUPB.totals(b); if (t.status === 'open' || t.status === 'partial'){ n++; rest += t.rest; } } return {n, rest}; }
 // instalment requests of one settlement that are still on their way (not rejected, not yet seen in the bank)
 function supPend(b){ const paidReq = new Set((b.pays || []).map(p => p.reqId).filter(Boolean)); const L = (S.requests || []).filter(r => r.supbill === b.id && !paidReq.has(r.id) && ['pending', 'hold', 'approved'].includes(reqStatus(r))); return {n: L.length, amt: L.reduce((q, r) => q + (+r.amount || 0), 0)}; }
