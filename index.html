@@ -327,7 +327,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 /* ===== upd195: compact requests, calendar from–to always on screen ===== */
 #rq-mode{display:flex;gap:8px;align-items:center;margin:0 0 8px}
 #req-list.compact .req:not(.open){cursor:pointer;padding-top:8px;padding-bottom:8px}
-#req-list.compact .req:not(.open) > div:first-of-type > .meta ~ .meta,#req-list.compact .req:not(.open) > div:first-of-type > a,#req-list.compact .req:not(.open) > .acts{display:none}
+#req-list.compact .req:not(.open) > div:first-of-type > .who + .meta + .meta,#req-list.compact .req:not(.open) > div:first-of-type > a,#req-list.compact .req:not(.open) > .acts{display:none}
 #req-list.compact .req:not(.open) .amt{font-size:16px}
 #req-list.compact .req.open{outline:2px solid var(--bar,#16181d);outline-offset:-2px}
 #dr-custom[hidden],#pl-custom[hidden],#bank-custom[hidden]{display:inline-flex!important}
@@ -403,7 +403,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd199</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd201</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -4091,8 +4091,8 @@ function matchBankNow(){
     if (appr.length){ used.add(appr[0].id); res[t.id] = {st:'ok', label:'Зөвшөөрөлтэй', cls:'c-ok', req: appr[0].id}; continue; }
     const rm = typeof recurMatch === 'function' ? recurMatch(t) : null;
     if (rm && rm.st === 'ok'){ res[t.id] = rm; continue; }
-    if (same.length){ res[t.id] = {st:'warn', label: reqStatus(same[0]) === 'rejected' ? 'Татгалзсан хүсэлт' : 'Зөвшөөрөөгүй', cls:'c-warn', req: same[0].id}; continue; }
-    if (cands.length){ res[t.id] = {st:'warn', label:'Дүн зөрүүтэй', cls:'c-warn', req: cands[0].id}; continue; }
+    if (same.length){ res[t.id] = {st:'warn', label: reqStatus(same[0]) === 'rejected' ? '⛔ Татгалзсан ч шилжүүлсэн' : '⚠ Шийдвэрээс өмнө шилжүүлсэн', cls:'c-bad', req: same[0].id}; continue; }
+    if (cands.length){ res[t.id] = {st:'warn', label:'⚠ Хүсэлтээс өөр дүн', cls:'c-bad', req: cands[0].id}; continue; }
     { const pl = payUsedLabel(t, PU); if (pl){ res[t.id] = pl; continue; } }
     if (/\s(ФС|ДР|АГ|ОФ|НС|Н|ОХ)\s*$/i.test(t.desc||'')) { res[t.id] = {st:'warn', label:'Цалин? Жагсаалттай тулга', cls:'c-warn'}; continue; }
     if (rm){ res[t.id] = rm; continue; }
@@ -4153,8 +4153,9 @@ function renderInner(){
   if (pVis('req')) $('#req-list').innerHTML = list.length ? list.map(r => reqCard(r, byReq[r.id])).join('') : `<div class="empty">${reqFilter === 'pending' ? 'Хүлээгдэж буй хүсэлт алга.' : reqFilter === 'hold' ? 'Хүлээлгэсэн хүсэлт алга.' : 'Энэ төлөвт хүсэлт алга.'}</div>`;
   // bank
   const unm = S.banktx.filter(t => !t._old && mt[t.id] && mt[t.id].st === 'none');
-  $('#k-unm').textContent = unm.length; $('#k-unm-s').textContent = unm.length ? fmt(unm.reduce((s,t)=>s+(+t.amount||0),0)) + ' ₮' : (S.banktx.length ? 'Бүгд тулгагдсан' : 'Гүйлгээ алга');
-  $('#t-bank').hidden = !unm.length; $('#t-bank').textContent = unm.length;
+  const viol = S.banktx.filter(t => !t._old && mt[t.id] && mt[t.id].st === 'warn'), nBad = unm.length + viol.length;   // upd201: a broken decision counts like a missing request
+  $('#k-unm').textContent = nBad; $('#k-unm-s').textContent = nBad ? fmt(unm.concat(viol).reduce((s,t)=>s+(+t.amount||0),0)) + ' ₮' + (viol.length ? ` · зөрчилтэй ${viol.length}` : '') : (S.banktx.length ? 'Бүгд тулгагдсан' : 'Гүйлгээ алга');
+  $('#t-bank').hidden = !nBad; $('#t-bank').textContent = nBad;
   const AB = bankAB();
   const catOf = t => VIVI.outCat({desc: t.desc, cpName: t.toName, cp: t.toAcc, dr: +t.amount || 0});
   const periodRows = S.banktx.filter(t => AB ? (String(t.dt).slice(0,10) >= AB[0] && String(t.dt).slice(0,10) <= AB[1]) : !t._old);
@@ -4167,7 +4168,8 @@ function renderInner(){
   { const ext = dayRows.filter(t => mt[t.id] && mt[t.id].st !== 'internal'), bad = dayRows.filter(t => mt[t.id] && mt[t.id].st === 'none');
     $('#day-sum').innerHTML = (bankDayMode ? `<b>${esc(dayLong(AB[0]))}</b>` : AB ? `<b>${esc(AB[0])} – ${esc(AB[1])}</b> <span class="note">(${Math.round((Date.parse(AB[1]) - Date.parse(AB[0])) / 86400e3) + 1} хоног)</span>` : '<b>Бүх өдөр</b> <span class="note">(сүүлийн 45 хоног)</span>')
       + ` · ${dayRows.length} гүйлгээ · гадагш ${fmt(ext.reduce((s,t)=>s+(+t.amount||0),0))} ₮`
-      + (bad.length ? ` · <span style="color:var(--bad)">зөвшөөрөлгүй ${bad.length} (${fmt(bad.reduce((s,t)=>s+(+t.amount||0),0))} ₮)</span>` : '');
+      + (bad.length ? ` · <span style="color:var(--bad)">зөвшөөрөлгүй ${bad.length} (${fmt(bad.reduce((s,t)=>s+(+t.amount||0),0))} ₮)</span>` : '')
+      + (() => { const w = dayRows.filter(t => mt[t.id] && mt[t.id].st === 'warn'); return w.length ? ` · <span style="color:var(--bad)">зөрчилтэй ${w.length} (${fmt(w.reduce((s,t)=>s+(+t.amount||0),0))} ₮)</span>` : ''; })();
     $('#day-next').disabled = !bankDay || bankDay >= today(); $('#day-today').disabled = bankRange === 'day' && bankDay === today(); $('#day-all').disabled = !AB; }
   const rows = dayRows.filter(t => bankFilter === 'all' || (mt[t.id] && mt[t.id].st === bankFilter)).sort((a,b) => String(b.dt).localeCompare(String(a.dt)));
   BANK_X = {rows, mt, AB, catOf};
@@ -9206,7 +9208,7 @@ async function fixSave(box){
   const key = box.dataset.fixForm, diff = +box.dataset.fixDiff, v = k => (box.querySelector(`[data-fx="${k}"]`) || {}).value || '', act = v('act'), amt = Math.abs(parseAmt(v('amt')) || 0);
   if (!amt){ alert('Дүн оруулна уу.'); return; } if (act === 'kas' && !v('kas').trim()){ alert('Кассчны нэр оруулна уу.'); return; }
   if ((act === 'shift' || act === 'form') && !v('link') && !v('note').trim()){ alert('Хос зөрүүг сонгох эсвэл хаана орсныг тайлбарт бичнэ үү.'); return; }
-  const rid = box.dataset.fixRun || fixRunId(), parts = key.split('|'), store = parts[1], d = parts[2] || '', ch = parts[0] === 'F' ? parts[3] : 'cash', now = new Date().toISOString(), status = amt < FIX.LIMIT || isOwner ? 'done' : 'pending';
+  const rid = box.dataset.fixRun || fixRunId(), parts = key.split('|'), store = parts[1], d = parts[2] || '', ch = parts[0] === 'F' ? parts[3] : 'cash', now = new Date().toISOString(), cumFix = FIX.list.filter(x => x.key === key && x.run === rid && x.status === 'done').reduce((q, x) => q + Math.abs(+x.amt || 0), 0) + Math.abs(amt), status = cumFix < FIX.LIMIT || isOwner ? 'done' : 'pending';   // upd201: no splitting under the threshold
   try{ await db.collection('revfix').add({run: rid, key, link: v('link') || '', store, d: d || '', ch: ch || 'cash', diff: Math.round(diff), act, amt, kas: v('kas').trim(), note: v('note').trim(), status, by: me, at: now, ownerNotified: status !== 'pending', lim: FIX.LIMIT});
     FIX.open = ''; render(); }
   catch(err){ alert('Хадгалж чадсангүй: ' + (err.code || err.message)); }
@@ -10251,8 +10253,10 @@ function renderToday(){
   const bn = id => { const e = document.getElementById(id); return e && !e.hidden ? (parseInt(e.textContent, 10) || 0) : 0; }, tx = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
   const R = [], t = today(), yd = shiftDay(t, -1);
   if (on('req')) R.push(['req', 'Төлбөрийн хүсэлт — шийдвэр хүлээж буй', bn('t-req'), bn('t-req') ? tx('k-pend-s') : 'бүгд шийдвэрлэгдсэн']);
-  if (on('bank')){ let n7 = 0, a7 = 0; try{ const mt = matchBank(), from = shiftDay(t, -6); for (const x of S.banktx) if (!x._old && mt[x.id] && mt[x.id].st === 'none' && String(x.dt).slice(0, 10) >= from){ n7++; a7 += +x.amount || 0; } }catch(e){}
-    R.push(['bank', 'Хүсэлтгүй гүйлгээ — сүүлийн 7 хоног', n7, n7 ? fmt0(a7) + ' ₮' + (bn('t-bank') > n7 ? ` · нийт ${bn('t-bank')} (45 хоногт)` : '') : bn('t-bank') ? `сүүлийн 7 хоногт алга · өмнөх ${bn('t-bank')}` : 'бүгд тулгагдсан']); }
+  if (on('req') && typeof RS !== 'undefined'){ const W = (RS.list || []).filter(d => d.status === 'new' || d.status === 'review'), a = W.reduce((q, d) => q + (+d.amount || 0), 0);
+    R.push(['req', 'Ажилтны хүсэлт — нягтлан бөглөж илгээх', W.length, W.length ? (a ? fmt0(a) + ' ₮ · ' : '') + '«📨 Ажилтны хүсэлт» хэсэгт' : 'хүлээгдэж буй хүсэлт алга']); }
+  if (on('bank')){ let n7 = 0, a7 = 0, v7 = 0; try{ const mt = matchBank(), from = shiftDay(t, -6); for (const x of S.banktx) if (!x._old && mt[x.id] && (mt[x.id].st === 'none' || mt[x.id].st === 'warn') && String(x.dt).slice(0, 10) >= from){ n7++; a7 += +x.amount || 0; if (mt[x.id].st === 'warn') v7++; } }catch(e){}
+    R.push(['bank', 'Хүсэлтгүй / зөрчилтэй гүйлгээ — сүүлийн 7 хоног', n7, n7 ? fmt0(a7) + ' ₮' + (v7 ? ` · үүнээс ${v7} нь шийдвэр зөрчсөн` : '') + (bn('t-bank') > n7 ? ` · нийт ${bn('t-bank')} (45 хоногт)` : '') : bn('t-bank') ? `сүүлийн 7 хоногт алга · өмнөх ${bn('t-bank')}` : 'бүгд тулгагдсан']); }
   if (on('rev')) R.push(['rev', 'Орлого тулгалт — шалгах зөрүү', bn('t-rev'), bn('t-rev') ? 'улаан нүд / батлах шийдвэр' : 'шалгах зөрүү алга']);
   if (on('cash')){ const c = parseInt(tx('k-cash'), 10); R.push(['cash', 'Бэлэн мөнгө — тайлбаргүй өдөр', isNaN(c) ? null : c, isNaN(c) ? 'өгөгдөл ачаалаагүй' : c ? tx('k-cash-s') : 'бүгд тайлбартай']); }
   if (on('pay')) R.push(['pay', 'Цалин — жагсаалт, жагсаалтгүй шилжүүлэг', bn('t-pay'), bn('t-pay') ? 'шийдвэр / тодруулах' : 'хүлээгдэж буй зүйл алга']);
