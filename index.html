@@ -344,6 +344,13 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 .rv-card td.mono{white-space:nowrap}
 .rv-card .hint{font-size:12px;color:var(--muted);white-space:normal;min-width:180px}
 .rv-cardnote{margin:8px 2px 0;padding:8px 10px;border-radius:10px;background:var(--sunk);font-size:13px}
+
+/* ===== upd198: statuses of the revenue grid; the old tables in one fold ===== */
+.rv-c.more{background:#fff3cd;border-color:#f0d58a;color:#7a5b00}
+.rv-c.nostmt{background:#fff8e1;border:1px dashed #e0b84a;color:#7a5b00}
+.rv-kpis .warn .v{color:#8a6100}
+#rv-old > summary h2{margin:0}
+#rv-old .rv-more{box-shadow:none;margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -390,7 +397,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd197</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd198</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -573,7 +580,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <div class="rv-kpis" id="rv-kpis"></div>
       <div id="rv-fixq"></div>
       <div class="rv-body"><div class="rv-grid" id="rv-grid"><p class="empty">Хяналт хийгдээгүй байна.</p></div><aside class="rv-cell" id="rv-cell" hidden></aside></div>
-      <p class="note" id="rv-legend" style="margin:8px 0 0">✓ бүгд орсон · ⚠ зөрүү (дарж шалгана) · ⏳ мөнгө хараахан орох боломжгүй (дараа өдрийн хуулга алга) · + илүү орсон · Ваучер, солилт, хувь хүний зээл банкинд орохгүй (авлага) — тулгалтад ороогүй.</p>
+      <p class="note" id="rv-legend" style="margin:8px 0 0">✓ бүгд орсон · ⚠ дутуу орсон (дарж шалгана) · + илүү орсон (тайлбарлах) · 📄 тухайн дансны хуулга дутуу · ⏳ мөнгө маргааш орно · Ваучер, солилт, хувь хүний зээл банкинд орохгүй (авлага) — тулгалтад ороогүй.</p>
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
@@ -2573,7 +2580,7 @@ const VIVI = (() => {
     return wb;
   }
 
-  return {stmtBal, kasCheck, parseRows, build, parseDates, matchCash, classifyCredit, iso, OWN, norm, parseMail, mailLocal, diffDetail, report, outCat, setBase, toWorkbook, ACC_NAME, accAlias, ACC_ALIAS};
+  return {stmtBal, kasCheck, parseRows, build, parseDates, matchCash, classifyCredit, iso, OWN, norm, parseMail, mailLocal, diffDetail, report, outCat, setBase, toWorkbook, ACC_NAME, accAlias, ACC_ALIAS, ACC_STORE, CASH_ACC, TERM_NO, accSt};
 })();
 
 
@@ -9988,17 +9995,38 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-rv-cell]'); if (c){ RV.sel = c.dataset.rvCell; render(); const box = $('#rv-cell'); if (box && innerWidth < 900) setTimeout(() => box.scrollIntoView({behavior: 'smooth', block: 'start'}), 50); }
 });
 // one cell = one day × shop (or × form): POS, bank, what is left after the closed decisions, whether the money could be in yet
+// upd198: which accounts the money of a shop × form lands on (cash deposit account, terminal settlement accounts, QPay / transfer accounts)
+function rvAccs(store, ch, d){ const V = VIVI, st = a => V.accSt ? V.accSt(a, d) : (V.ACC_STORE || {})[a];
+  if (ch === 'cash') return Object.keys(V.CASH_ACC || {}).filter(a => st(a) === store);
+  if (ch === 'pos') return [...new Set(Object.values(V.TERM_NO || {}).filter(T => T.st === store || st(T.acc) === store).map(T => T.acc))];
+  return Object.keys(V.ACC_STORE || {}).filter(a => st(a) === store); }
 function rvCells(run){
   const F = ((run && run.forms) || []).filter(f => f.store !== '?' && CH_SHORT[f.ch]), chk = run && run.check, rid = typeof fixRunId === 'function' ? fixRunId() : '';
-  const zs = chk && chk.rows ? chk.rows.filter(r => r.req && r.z).map(r => r.z) : [], lastZ = zs.length ? zs.sort()[0] : '';
-  const cell = {}, add = (k, f) => { const o = cell[k] = cell[k] || {k, d: f.d, store: f.store, ch: RV.mode === 'form' ? f.ch : '', smart: 0, bank: 0, left: 0, bad: 0, more: 0, fixed: 0, rows: []};
+  // how far each statement reaches. QPay / transfers come the same day; card settlements and cash deposits the next day.
+  const Z = {}, CR = (chk && chk.rows) || []; let gmax = ''; for (const r of CR){ if (r.z && r.z > gmax) gmax = r.z; if (r.req || r.z) Z[r.acc] = r.z || ''; }
+  const cover = f => { if (!CR.length) return {ok: true}; const need = f.ch === 'qpay' ? f.d : addD(f.d, 1), A = rvAccs(f.store, f.ch, f.d).filter(a => a in Z), short = A.filter(a => Z[a] < need);
+    if (A.length ? !short.length : gmax >= need) return {ok: true}; return {ok: false, wait: need > gmax, need, accs: short.map(a => ({acc: a, z: Z[a]}))}; };
+  const cell = {}, add = (k, f) => { const o = cell[k] = cell[k] || {k, d: f.d, store: f.store, ch: RV.mode === 'form' ? f.ch : '', smart: 0, bank: 0, left: 0, bad: 0, more: 0, fixed: 0, rows: [], shortA: 0, moreA: 0, waitA: 0, noA: 0, nWait: 0, nNo: 0, why: []};
     o.smart += f.smart; o.bank += f.bank; o.rows.push(f); const d = f.bank - f.smart, c = diffCls(d, f.smart), on = c && typeof fixOf === 'function' ? fixOf(fixKeyF(f), d, rid).on : 0, left = d - on;
-    if (c === 'c-bad' && Math.abs(left) >= 1 && diffCls(left, f.smart)) { o.bad++; o.left += left; } else if (c === 'c-grey' && Math.abs(left) >= 1) { o.more++; o.left += left; } else if (c) o.fixed++; };
+    if (c === 'c-bad' && Math.abs(left) >= 1 && diffCls(left, f.smart)){ const cv = cover(f);
+      if (cv.ok){ o.bad++; o.shortA += left; } else if (cv.wait){ o.nWait++; o.waitA += left; o.why.push({ch: f.ch, wait: true, need: cv.need, amt: left}); } else { o.nNo++; o.noA += left; o.why.push({ch: f.ch, need: cv.need, accs: cv.accs, amt: left}); } }
+    else if (c === 'c-grey' && Math.abs(left) >= 1 && diffCls(left, f.smart)){ o.more++; o.moreA += left; }
+    else if (c) o.fixed++; };
   for (const f of F) add(f.d + '|' + f.store + (RV.mode === 'form' ? '|' + f.ch : ''), f);
-  for (const o of Object.values(cell)){ o.wait = !!lastZ && addD(o.d, 1) > lastZ && o.bad > 0; o.st = o.wait ? 'wait' : o.bad ? 'bad' : o.more ? 'more' : 'ok'; }
+  for (const o of Object.values(cell)){ o.st = o.bad ? 'bad' : o.nNo ? 'nostmt' : o.more ? 'more' : o.nWait ? 'wait' : 'ok'; o.wait = o.st === 'wait';
+    o.left = o.st === 'bad' ? o.shortA : o.st === 'nostmt' ? o.noA : o.st === 'more' ? o.moreA : o.waitA; }
   { const P = rvProbs(run); for (const o of Object.values(cell)) if (!o.ch || o.ch === 'pos'){ const L = P[o.store + '|' + o.d] || []; o.cp = L.length; o.cpBad = L.filter(z => RV_CBAD.has(z.st)).length; } }
-  return {cell, lastZ};
+  return {cell, lastZ: gmax};
 }
+const RV_ST = {bad: ['⚠ ДУТУУ — шалгах', 'c-bad'], nostmt: ['📄 хуулга дутуу', 'c-warn'], more: ['+ илүү орсон — тайлбарлах', 'c-warn'], wait: ['⏳ маргааш орно', 'c-grey'], ok: ['✓', 'c-ok']};
+const rvAccName = a => ((VIVI.ACC_NAME || {})[a] ? VIVI.ACC_NAME[a] + ' ' : '') + a;
+// under the grid: which required statements are missing or end too early
+function rvCovNote(run){ const C = run && run.check; if (!C || !C.rows) return ''; const B = C.rows.filter(r => r.req && (r.st === 'miss' || r.st === 'part'));
+  return `<p class="note" style="margin:6px 2px 0">${B.length ? '📄 <b>Хуулга дутуу</b> — эдгээр дансанд орох мөнгийг бүрэн шалгах боломжгүй: ' + B.map(r => esc(rvAccName(r.acc)) + (r.z ? ' (' + esc(r.z) + ' хүртэл)' : ' (ороогүй)')).join('; ') + '. QPay, шилжүүлэг тухайн өдөртөө; карт, бэлэн мөнгө дараа өдөр нь ордог.' : 'Шаардлагатай бүх хуулга орсон ✓ (QPay, шилжүүлэг тухайн өдөртөө; карт, бэлэн мөнгө дараа өдөр нь ордог)'}</p>`; }
+// in the cell: why a shortage is not counted yet, and what an extra means
+function rvWhy(o){ const L = o.why.map(w => `<div class="banner" style="margin:6px 0 0">${w.wait ? `⏳ <b>${CH_SHORT[w.ch] || w.ch}</b> ${sgn0(w.amt)} ₮: мөнгө ${esc(w.need)}-нд орох ёстой — тэр өдрийн хуулга хараахан алга.` : `📄 <b>${CH_SHORT[w.ch] || w.ch}</b> ${sgn0(w.amt)} ₮: ${w.accs.map(a => esc(rvAccName(a.acc)) + (a.z ? ' — ' + esc(a.z) + ' хүртэл' : ' — ороогүй')).join('; ')}. ${esc(w.need)}-ний өдрийг хамарсан хуулга оруулсны дараа шалгана.`}</div>`);
+  if (o.moreA) L.push(`<div class="banner" style="margin:6px 0 0">+ <b>Илүү орсон ${fmt0(o.moreA)} ₮</b> — POS-оос их мөнгө орсон. 🔍 дарж POS-д байхгүй банкны гүйлгээг харна: өөр хэлбэрээр бүртгэсэн (ж. бэлэн → шилжүүлэг), POS-д бүртгээгүй борлуулалт, эсвэл борлуулалт биш орлого эсэхийг тодруулна.</div>`);
+  return L.join(''); }
 function rvBadge(){
   const t = $('#t-rev'); if (!t) return; const run = typeof selectedRun === 'function' ? (pendingRun || selectedRun()) : null;
   const n = run && run.forms ? Object.values(rvCells(run).cell).filter(o => o.st === 'bad').length : 0, P = FIX.list.filter(x => x.status === 'pending').length;
@@ -10010,32 +10038,32 @@ function renderRevGrid(run){
   if (!run || !run.forms || !run.forms.length){ const h = '<p class="empty">Хяналт хийгдээгүй байна — дээр хугацаагаа сонгоод «Харах» дарна уу.</p>'; if (RV.html !== h){ box.innerHTML = h; RV.html = h; } side.hidden = true; K.innerHTML = ''; return; }
   const {cell, lastZ} = rvCells(run), L = Object.values(cell), W = run.waterfall || {};
   let ts = 0, tb = 0; for (const k of Object.keys(CH_LABEL)) if (W[k]){ ts += W[k].smart; tb += W[k].bank; }
-  const nb = L.filter(o => o.st === 'bad').length, nw = L.filter(o => o.st === 'wait').length, left = L.filter(o => o.st === 'bad').reduce((a, o) => a + o.left, 0);
-  // upd191: what was due by now and came / what could not come yet / what has to be checked — so the header never looks like missing money
-  const waitAmt = L.filter(o => o.st === 'wait').reduce((a, o) => a + (o.smart - o.bank), 0), other = (tb - ts) + waitAmt - left;
+  const sum = k => L.reduce((a, o) => a + (o[k] || 0), 0), nb = L.filter(o => o.bad).length, nm = L.filter(o => o.more).length, nw = L.filter(o => o.nWait).length, nn = L.filter(o => o.nNo).length;
+  // upd198: missing money / extra money / not checkable yet — three separate numbers
   K.innerHTML = `<div><div class="l">POS борлуулалт</div><div class="v">${fmt(Math.round(ts))} ₮</div><div class="s">дансанд орсон ${fmt(Math.round(tb))} ₮</div></div>`
-    + `<div><div class="l">⏳ Хүлээгдэж буй — хараахан орох ёсгүй</div><div class="v">${fmt(Math.round(waitAmt))} ₮</div><div class="s">${nw} нүд · дараагийн хуулгаар шалгана</div></div>`
-    + `<div class="${nb ? 'bad' : 'ok'}"><div class="l">Шалгах зөрүү (хаагдаагүй)</div><div class="v">${nb ? sgn(Math.round(left)) + ' ₮' : '✓ 0 ₮'}</div><div class="s">${nb ? nb + ' нүд — улаан нүдэн дээр дарна' : 'шалгах зүйл алга'}</div></div>`
-    + `<div><div class="l">Бусад: шимтгэл, хаасан зөрүү, илүү орсон</div><div class="v">${sgn(Math.round(other))} ₮</div><div class="s">POS − хүлээгдэж буй + зөрүү + бусад = орсон</div></div>`;
+    + `<div class="${nb ? 'bad' : 'ok'}"><div class="l">⚠ Дутуу орсон — шалгах</div><div class="v">${nb ? sgn(Math.round(sum('shortA'))) + ' ₮' : '✓ 0 ₮'}</div><div class="s">${nb ? nb + ' нүд — улаан нүдэн дээр дарна' : 'дутуу орсон мөнгө алга'}</div></div>`
+    + `<div class="${nm ? 'warn' : ''}"><div class="l">+ Илүү орсон — тайлбарлах</div><div class="v">${nm ? '+' + fmt(Math.round(sum('moreA'))) + ' ₮' : '0 ₮'}</div><div class="s">${nm ? nm + ' нүд — POS-д байхгүй орлого' : 'илүү орсон мөнгө алга'}</div></div>`
+    + `<div><div class="l">Шалгах боломжгүй (одоохондоо)</div><div class="v">${fmt(Math.round(-(sum('waitA') + sum('noA'))))} ₮</div><div class="s">${nn ? '📄 ' + nn + ' нүд — хуулга дутуу' : ''}${nn && nw ? ' · ' : ''}${nw ? '⏳ ' + nw + ' нүд — маргааш орно' : ''}${!nn && !nw ? 'бүгдийг шалгасан' : ''}</div></div>`;
   const stores = [...new Set(L.map(o => o.store))].sort((a, b) => L.filter(o => o.store === b).reduce((x, o) => x + o.smart, 0) - L.filter(o => o.store === a).reduce((x, o) => x + o.smart, 0));
   const rows = [...new Set(L.map(o => o.d + (RV.mode === 'form' ? '|' + o.ch : '')))].sort((a, b) => a < b ? 1 : a > b ? -1 : 0);
-  if (!RV.sel || !cell[RV.sel]){ const f = L.filter(o => o.st === 'bad').sort((a, b) => a.d < b.d ? 1 : -1)[0]; RV.sel = f ? f.k : ''; }
+  if (!RV.sel || !cell[RV.sel]){ const pr = {bad: 0, more: 1, nostmt: 2}, f = L.filter(o => o.st in pr).sort((a, b) => pr[a.st] - pr[b.st] || (a.d < b.d ? 1 : -1))[0]; RV.sel = f ? f.k : ''; }
   const wd = d => { const x = new Date(d + 'T12:00:00Z'); return ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'][x.getUTCDay()]; };
-  const btn = o => { if (!o) return '<span class="rv-c none">–</span>'; const t = o.st === 'bad' ? '⚠ ' + sgn(Math.round(o.left)) : o.st === 'wait' ? '⏳<span class="lg"> маргааш орно</span>' : o.st === 'more' ? '+ ' + fmt(Math.round(o.left)) : '✓' + (o.fixed ? '<span class="lg"> хаасан</span>' : '');
+  const btn = o => { if (!o) return '<span class="rv-c none">–</span>'; const t = o.st === 'bad' ? '⚠ ' + sgn(Math.round(o.shortA)) + (o.moreA ? `<span class="lg"> · +${fmt(Math.round(o.moreA))} илүү</span>` : '') : o.st === 'nostmt' ? '📄<span class="lg"> хуулга дутуу</span>' : o.st === 'wait' ? '⏳<span class="lg"> маргааш орно</span>' : o.st === 'more' ? '+ ' + fmt(Math.round(o.moreA)) + '<span class="lg"> илүү</span>' : '✓' + (o.fixed ? '<span class="lg"> хаасан</span>' : '');
     return `<button type="button" class="rv-c ${o.st}${o.k === RV.sel ? ' sel' : ''}" data-rv-cell="${esc(o.k)}" title="${esc(o.store + ' · ' + o.d)}">${t}<small>${fmt(Math.round(o.smart))} ₮</small>${o.cp ? `<span class="rv-cp${o.cpBad ? ' bad' : ''}" title="Картын таараагүй гүйлгээ: ${o.cp}">💳${o.cp}</span>` : ''}</button>`; };
   const html = `<table><thead><tr><th>Огноо</th>${stores.map(s => `<th>${esc(s)}</th>`).join('')}<th class="n">Нийт POS</th></tr></thead><tbody>${rows.map(r => { const [d, ch] = r.split('|'), tot = L.filter(o => o.d === d && (!ch || o.ch === ch)).reduce((a, o) => a + o.smart, 0);
       return `<tr><td style="white-space:nowrap"><b>${esc(d.slice(5).replace('-', '.'))}</b> ${wd(d)}${ch ? `<div class="note">${CH_SHORT[ch] || ch}</div>` : ''}</td>${stores.map(s => `<td>${btn(cell[d + '|' + s + (ch ? '|' + ch : '')])}</td>`).join('')}<td class="n" style="font-weight:700">${fmt(Math.round(tot))}</td></tr>`; }).join('')}</tbody></table>`
     + rvCardNote(run, L)
-    + (lastZ ? `<p class="note" style="margin:6px 2px 0">Хуулга ${esc(lastZ)} хүртэл орсон — ${esc(lastZ)}-ний картын болон бэлэн мөнгө маргааш орно.</p>` : '');
+    + rvCovNote(run);
   if (RV.html !== html){ box.innerHTML = html; RV.html = html; }
   // the clicked cell: every form of that day × shop, the receipts behind a difference (🔍: cashier, till, receipt №, time), the decision
   const o = cell[RV.sel]; side.hidden = !o; if (!o){ const cb0 = $('#rv-cardbox'); if (cb0) cb0.hidden = true; return; }
   const rid = typeof fixRunId === 'function' ? fixRunId() : '', canDet = !!(run.rawN || run === pendingRun);
   const all = (run.forms || []).filter(f => f.d === o.d && f.store === o.store && CH_SHORT[f.ch]);
-  const ch = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:16px">${esc(o.d.slice(5).replace('-', '.'))} · ${esc(o.store)}</b>${o.st === 'bad' ? `<span class="chip c-bad">${sgn(Math.round(o.left))} ₮</span>` : o.st === 'wait' ? '<span class="chip c-grey">⏳ хүлээгдэж буй</span>' : '<span class="chip c-ok">✓</span>'}</div>
+  const ch = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:16px">${esc(o.d.slice(5).replace('-', '.'))} · ${esc(o.store)}</b><span class="chip ${RV_ST[o.st][1]}">${RV_ST[o.st][0]}${o.st === 'ok' ? '' : ' ' + sgn0(o.left) + ' ₮'}</span></div>
     <div class="tbl"><table><thead><tr><th>Хэлбэр</th><th class="n">POS</th><th class="n">Банк</th><th class="n">Зөрүү</th></tr></thead><tbody>${all.map(f => { const d = f.bank - f.smart, c = diffCls(d, f.smart);
       const fc = typeof fixCell === 'function' && (c || fixOf(fixKeyF(f), d, rid).L.length) ? fixCell('F', f) : '';
       return `<tr class="${c === 'c-bad' ? 'sev-bad' : ''}"><td>${canDet && c ? `<a href="#" data-det="${esc(f.store + '|' + f.d + '|' + f.ch)}" data-ch="${esc(f.ch)}" title="Баримт, гүйлгээгээр харах">🔍</a> ` : ''}${CH_SHORT[f.ch] || f.ch}</td><td class="n">${fmt(f.smart)}</td><td class="n">${fmt(f.bank)}</td><td class="n">${c ? `<span class="chip ${c}">${sgn(d)}</span>` : sgn(d)}</td></tr>${fc ? `<tr class="rv-fx"><td colspan="4">${fc}</td></tr>` : ''}`; }).join('')}</tbody></table></div>
+    ${rvWhy(o)}
     <p class="note" style="margin:8px 0 0">${canDet ? '🔍 дарвал тухайн зөрүүний ард байгаа <b>баримт бүр</b> (кассчин, касс, баримт №, цаг) ба банкны гүйлгээ гарна. ' : 'Энэ хадгалсан хяналтад хуулгын файл алга — баримтаар задлах боломжгүй. '}Босго: ${fmt(FIX.LIMIT)} ₮-өөс бага бол нягтлан хаана, түүнээс дээш эзэмшигч батална (Тохиргоо). Бүх зөрүүний задаргаа Excel-ийн «Зөрүүний задаргаа» хуудсанд.</p>`;
   side.className = 'rv-cell' + (o.st === 'bad' ? ' bad' : '');
   const key = RV.sel + '|' + ch; if (RV.cellHtml !== key){ side.innerHTML = ch; RV.cellHtml = key; }
@@ -10405,20 +10433,20 @@ function revXlCompact(wb, XS){
   const mode0 = RV.mode; let cD, cF, lastZ; try{ RV.mode = 'day'; const a = rvCells(run); cD = a.cell; lastZ = a.lastZ; RV.mode = 'form'; cF = rvCells(run).cell; } finally { RV.mode = mode0; }
   const LD = Object.values(cD), LF = Object.values(cF), W = run.waterfall || {}, R0 = v => Math.round(v || 0), rid = typeof fixRunId === 'function' ? fixRunId() : '';
   let ts = 0, tb = 0; for (const k of Object.keys(CH_LABEL)) if (W[k]){ ts += W[k].smart; tb += W[k].bank; }
-  const nb = LD.filter(o => o.st === 'bad').length, nw = LD.filter(o => o.st === 'wait').length, left = LD.filter(o => o.st === 'bad').reduce((a, o) => a + o.left, 0), waitAmt = LD.filter(o => o.st === 'wait').reduce((a, o) => a + (o.smart - o.bank), 0), other = (tb - ts) + waitAmt - left;
+  const sumK = k => LD.reduce((a, o) => a + (o[k] || 0), 0), nb = LD.filter(o => o.bad).length, nm = LD.filter(o => o.more).length, nw = LD.filter(o => o.nWait).length, nn = LD.filter(o => o.nNo).length;
   const wd = d => ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'][new Date(d + 'T12:00:00Z').getUTCDay()];
   const ncp = LD.reduce((a, o) => a + (o.cp || 0), 0), ncb = LD.reduce((a, o) => a + (o.cpBad || 0), 0), cov = rvCardCov(run), miss = {};
   for (const f of run.forms) if (f.ch === 'pos' && f.smart > 0 && f.store !== '?' && !cov.has(f.store + '|' + f.d)) (miss[f.store] = miss[f.store] || []).push(f.d);
   // 1) «Тойм»: the four numbers of the panel, the card line, the list of differences to check, what each sheet is
-  const stOf = o => o.st === 'wait' ? '⏳ хүлээгдэж буй' : o.st === 'bad' ? '⚠ ШАЛГАХ' : o.st === 'more' ? '+ илүү орсон' : o.fixed ? '✓ хаасан' : '✓';
-  const todo = LF.filter(o => o.st !== 'ok' || o.fixed).sort((a, b) => ({bad: 0, wait: 1, more: 2, ok: 3})[a.st] - ({bad: 0, wait: 1, more: 2, ok: 3})[b.st] || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0) || a.store.localeCompare(b.store))
+  const stOf = o => o.st === 'wait' ? '⏳ маргааш орно' : o.st === 'nostmt' ? '📄 хуулга дутуу' : o.st === 'bad' ? '⚠ ДУТУУ — ШАЛГАХ' : o.st === 'more' ? '+ илүү орсон — тайлбарлах' : o.fixed ? '✓ хаасан' : '✓';
+  const todo = LF.filter(o => o.st !== 'ok' || o.fixed).sort((a, b) => ({bad: 0, more: 1, nostmt: 2, wait: 3, ok: 4})[a.st] - ({bad: 0, more: 1, nostmt: 2, wait: 3, ok: 4})[b.st] || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0) || a.store.localeCompare(b.store))
     .map(o => { const f = o.rows[0], d = f.bank - f.smart, on = typeof fixOf === 'function' ? fixOf(fixKeyF(f), d, rid).on : 0; return [o.d, wd(o.d), o.store, CH_SHORT[o.ch] || o.ch, R0(f.smart), R0(f.bank), R0(d), R0(on), R0(d - on), stOf(o), '', '']; });
   const A = [['VIVI — Орлого тулгалт: өдрийн орлого дансанд орсон уу'], [`Хугацаа: ${run.d0} – ${run.d1} · гаргасан: ${new Date().toLocaleString('sv-SE').slice(0, 16)}${lastZ ? ' · хуулга ' + lastZ + ' хүртэл' : ''}`], [],
     ['Үзүүлэлт', 'Дүн ₮', 'Тайлбар'],
     ['POS борлуулалт', R0(ts), ''], ['Дансанд орсон', R0(tb), ''],
-    ['⏳ Хүлээгдэж буй — хараахан орох ёсгүй', R0(waitAmt), nw + ' нүд · дараагийн хуулгаар шалгана'],
-    ['⚠ Шалгах зөрүү (хаагдаагүй)', R0(left), nb ? nb + ' нүд — доорх жагсаалт' : 'шалгах зүйл алга ✓'],
-    ['Бусад: шимтгэл, хаасан зөрүү, илүү орсон', R0(other), 'POS − хүлээгдэж буй + зөрүү + бусад = орсон'], [],
+    ['⚠ Дутуу орсон — шалгах', R0(sumK('shortA')), nb ? nb + ' нүд — доорх жагсаалт' : 'дутуу орсон мөнгө алга ✓'],
+    ['+ Илүү орсон — тайлбарлах', R0(sumK('moreA')), nm ? nm + ' нүд — POS-д байхгүй орлого' : ''],
+    ['Шалгах боломжгүй (одоохондоо)', R0(-(sumK('waitA') + sumK('noA'))), [nn ? '📄 ' + nn + ' нүд — хуулга дутуу' : '', nw ? '⏳ ' + nw + ' нүд — маргааш орно' : ''].filter(Boolean).join(' · ')], [],
     ['💳 Карт баримт бүрээр', run.card ? ncp : '', !run.card ? 'Мерчант хуулга оруулаагүй — картыг зөвхөн өдрийн нийт дүнгээр тулгасан' : ncp ? `таараагүй гүйлгээ (үүнээс ${ncb} нь мөнгө дутсан байж болох) — «Карт – гүйлгээ» хуудас` : 'бүх баримт терминалын гүйлгээтэй таарсан ✓']];
   if (run.card && Object.keys(miss).length) A.push(['⚠ Мерчант хуулга хамраагүй', '', Object.entries(miss).map(([st, D]) => st + ': ' + D.sort()[0].slice(5) + '–' + D.sort().at(-1).slice(5) + ' (' + D.length + ' өдөр)').join('; ')]);
   A.push([]); const hTodo = A.length; A.push(['ШАЛГАХ ЗӨРҮҮ — мөр бүрийн баримтыг «Зөрүүний задаргаа» хуудаснаас (хэн, аль касс, хэзээ, баримт №) харна']);
@@ -10435,21 +10463,21 @@ function revXlCompact(wb, XS){
   const HD = {font: {bold: true, color: {rgb: 'FFFFFF'}}, fill: {patternType: 'solid', fgColor: {rgb: '16181D'}}, alignment: {vertical: 'center', wrapText: true}}, FILL = rgb => ({fill: {patternType: 'solid', fgColor: {rgb}}});
   S(ws1, 0, 0, {font: {bold: true, sz: 15}}); for (let c = 0; c < 3; c++) S(ws1, 3, c, HD);
   for (let r = 4; r <= 8; r++){ const x = C(ws1, r, 1); if (x){ x.z = '#,##0'; x.s = {font: {bold: true, sz: 12}}; } }
-  S(ws1, 7, 0, {font: {bold: true, color: {rgb: nb ? 'B42318' : '2E7D4F'}}}); S(ws1, 7, 1, {font: {bold: true, sz: 12, color: {rgb: nb ? 'B42318' : '2E7D4F'}}});
+  S(ws1, 6, 0, {font: {bold: true, color: {rgb: nb ? 'B42318' : '2E7D4F'}}}); S(ws1, 6, 1, {font: {bold: true, sz: 12, color: {rgb: nb ? 'B42318' : '2E7D4F'}}});
   S(ws1, hTodo, 0, {font: {bold: true, sz: 12}}); S(ws1, hSheets, 0, {font: {bold: true, sz: 12}}); for (let c = 0; c < 12; c++) S(ws1, hHead, c, HD);
-  todo.forEach((row, i) => { const r = hHead + 1 + i, st = row[9], col = /ШАЛГАХ/.test(st) ? 'F8D7DA' : /хүлээгдэж/.test(st) ? 'EEEEEE' : /илүү/.test(st) ? 'E8EEF4' : 'D4EDDA';
+  todo.forEach((row, i) => { const r = hHead + 1 + i, st = row[9], col = /ШАЛГАХ/.test(st) ? 'F8D7DA' : /маргааш/.test(st) ? 'EEEEEE' : /илүү|хуулга/.test(st) ? 'FFF3CD' : 'D4EDDA';
     for (let c = 0; c < 12; c++){ const x = C(ws1, r, c); if (!x) continue; if (c >= 4 && c <= 8) x.z = '#,##0'; if (c === 9 || c === 6 || c === 8) x.s = {...FILL(col), font: {bold: c === 9}}; } });
   ws1['!autofilter'] = {ref: XS.utils.encode_range({s: {r: hHead, c: 0}, e: {r: hHead + Math.max(1, todo.length), c: 11}})};
   // 2) «Өдөр × дэлгүүр»: the grid of the panel, then the POS amounts
   const stores = [...new Set(LD.map(o => o.store))].sort((a, b) => LD.filter(o => o.store === b).reduce((x, o) => x + o.smart, 0) - LD.filter(o => o.store === a).reduce((x, o) => x + o.smart, 0)), days = [...new Set(LD.map(o => o.d))].sort().reverse();
-  const txt = o => !o ? '–' : (o.st === 'bad' ? '⚠ ' + sgn0(o.left) : o.st === 'wait' ? '⏳ маргааш орно' : o.st === 'more' ? '+ ' + fmt0(o.left) : '✓' + (o.fixed ? ' хаасан' : '')) + (o.cp ? '  💳' + o.cp : '');
-  const G = [['Өдөр × дэлгүүр — төлөв: ' + run.d0 + ' – ' + run.d1], ['✓ таарсан · ⚠ шалгах зөрүү (банк − POS) · ⏳ мөнгө хараахан орох ёсгүй · + илүү орсон · 💳 картын таараагүй гүйлгээний тоо'], [], ['Огноо', 'Гараг'].concat(stores, ['Нийт POS'])];
+  const txt = o => !o ? '–' : (o.st === 'bad' ? '⚠ ' + sgn0(o.shortA) + (o.moreA ? ' · +' + fmt0(o.moreA) + ' илүү' : '') : o.st === 'nostmt' ? '📄 хуулга дутуу' : o.st === 'wait' ? '⏳ маргааш орно' : o.st === 'more' ? '+ ' + fmt0(o.moreA) + ' илүү' : '✓' + (o.fixed ? ' хаасан' : '')) + (o.cp ? '  💳' + o.cp : '');
+  const G = [['Өдөр × дэлгүүр — төлөв: ' + run.d0 + ' – ' + run.d1], ['✓ таарсан · ⚠ дутуу орсон (банк − POS) · + илүү орсон · 📄 тухайн дансны хуулга дутуу · ⏳ мөнгө маргааш орно · 💳 картын таараагүй гүйлгээний тоо'], [], ['Огноо', 'Гараг'].concat(stores, ['Нийт POS'])];
   for (const d of days) G.push([d, wd(d)].concat(stores.map(st => txt(cD[d + '|' + st])), [R0(LD.filter(o => o.d === d).reduce((a, o) => a + o.smart, 0))]));
   G.push([]); const g2 = G.length; G.push(['POS борлуулалт ₮']); G.push(['Огноо', 'Гараг'].concat(stores, ['Нийт']));
   for (const d of days) G.push([d, wd(d)].concat(stores.map(st => cD[d + '|' + st] ? R0(cD[d + '|' + st].smart) : ''), [R0(LD.filter(o => o.d === d).reduce((a, o) => a + o.smart, 0))]));
   const ws2 = XS.utils.aoa_to_sheet(G); ws2['!cols'] = [12, 7].concat(stores.map(() => 22), [16]).map(w => ({wch: w}));
   S(ws2, 0, 0, {font: {bold: true, sz: 14}}); S(ws2, g2, 0, {font: {bold: true, sz: 12}}); for (let c = 0; c < stores.length + 3; c++){ S(ws2, 3, c, HD); S(ws2, g2 + 1, c, HD); }
-  days.forEach((d, i) => { stores.forEach((st, j) => { const o = cD[d + '|' + st]; if (o) S(ws2, 4 + i, 2 + j, {...FILL(o.st === 'bad' ? 'F8D7DA' : o.st === 'wait' ? 'EEEEEE' : o.st === 'more' ? 'E8EEF4' : 'D4EDDA'), font: {bold: o.st === 'bad'}, alignment: {horizontal: 'center'}}); const y = C(ws2, g2 + 2 + i, 2 + j); if (y && typeof y.v === 'number') y.z = '#,##0'; });
+  days.forEach((d, i) => { stores.forEach((st, j) => { const o = cD[d + '|' + st]; if (o) S(ws2, 4 + i, 2 + j, {...FILL(o.st === 'bad' ? 'F8D7DA' : o.st === 'wait' ? 'EEEEEE' : o.st === 'more' || o.st === 'nostmt' ? 'FFF3CD' : 'D4EDDA'), font: {bold: o.st === 'bad'}, alignment: {horizontal: 'center'}}); const y = C(ws2, g2 + 2 + i, 2 + j); if (y && typeof y.v === 'number') y.z = '#,##0'; });
     for (const r of [4 + i, g2 + 2 + i]){ const t = C(ws2, r, 2 + stores.length); if (t){ t.z = '#,##0'; t.s = {font: {bold: true}}; } } });
   // keep the sheets the panel points to, in the panel's order
   for (const n of wb.SheetNames.slice()) if (!KEEP.includes(n)){ delete wb.Sheets[n]; }
@@ -10457,6 +10485,13 @@ function revXlCompact(wb, XS){
   XS.utils.book_append_sheet(wb, ws1, 'Тойм'); XS.utils.book_append_sheet(wb, ws2, 'Өдөр × дэлгүүр');
   wb.SheetNames = ['Тойм', 'Өдөр × дэлгүүр'].concat(wb.SheetNames.filter(n => n !== 'Тойм' && n !== 'Өдөр × дэлгүүр'));
 }
+
+// ===================== upd198: the old tables of «Орлого тулгалт» in one fold (nothing removed) =====================
+(function(){ const P = document.querySelector('section[data-panel="rev"]'); if (!P) return;
+  const L = [...P.children].filter(c => c.tagName === 'DETAILS' && c.classList.contains('rv-more') && c.id !== 'rev-arch-card'); if (!L.length) return;
+  const d = document.createElement('details'); d.className = 'card rv-more'; d.id = 'rv-old';
+  d.innerHTML = '<summary><h2>📋 Дэлгэрэнгүй хүснэгтүүд <span class="note" style="font-weight:400">— хэлбэрээр, өдрөөр, кассчнаар, бэлэн мөнгө, карт (дээрх самбартай ижил тоо, өөр задаргаагаар)</span></h2></summary><div class="rv-in"></div>';
+  L[0].before(d); const inn = d.querySelector('.rv-in'); for (const c of L) inn.appendChild(c); })();
 { const _show = showTab; showTab = function(t){ try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
