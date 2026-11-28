@@ -293,6 +293,19 @@ details.why > .note{margin:6px 0 0}
 
 /* upd191 */
 .rv-kpis .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sb-bar{gap:8px;flex-wrap:wrap;margin:0 0 10px}.sb-h{margin:16px 0 6px;font-size:15px}.sb-n{background:var(--badge);color:#fff;font-weight:700;font-size:11.5px;border-radius:9px;padding:1px 6px}
+#sb-detail .sb-box,#sb-form .sb-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--sunk)}
+#sb-detail .sb-box h3{margin:0 0 8px;font-size:15px}.sb-box .row{gap:8px;flex-wrap:wrap;align-items:end}
+[data-panel="sup"] td .btn{padding:3px 9px;font-size:12.5px;margin:1px 0}[data-panel="sup"] tr.sb-sel td{background:var(--accent-soft)}
+[data-panel="sup"] tr.sb-x td{color:var(--muted)}[data-panel="sup"] tr.sb-x td.n{text-decoration:line-through}
+.sb-hist{margin-top:14px}.sb-hist > summary{cursor:pointer;font-weight:600;padding:6px 0}
+.sb-warn{background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:13.5px}
+@media (max-width:700px){ #sb-bar select{flex:1 1 140px} #sb-bar input[type=date]{max-width:138px}
+  .sb-t1 tr > :nth-child(2),.sb-t1 tr > :nth-child(3),.sb-t1 tr > :nth-child(4),.sb-t1 tr > :nth-child(5),.sb-t1 tr > :nth-child(7){display:none}
+  .sb-t2 tr > :nth-child(4),.sb-t2 tr > :nth-child(5),.sb-t2 tr > :nth-child(7),.sb-t2 tr > :nth-child(9){display:none}
+  .sb-t3 tr > :nth-child(3),.sb-t3 tr > :nth-child(5){display:none}
+  [data-panel="sup"] td,[data-panel="sup"] th{padding-left:8px;padding-right:8px} #sb-led-b td:nth-child(5){display:none} #sb-led thead th:nth-child(5){display:none} }
+
 .rv-kpis .ok .v{color:var(--ok,#2e7d4f)}
 
 /* ===== upd192: «Өнөөдөр» ===== */
@@ -403,7 +416,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd201</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd202</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -433,6 +446,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
     <button role="tab" data-tab="inv" aria-selected="false">Тооллого</button>
     <button role="tab" data-tab="rot" aria-selected="false">Эргэлт, захиалга</button>
     <button role="tab" data-tab="rqs" aria-selected="false">Хүсэлт гаргах</button>
+    <button role="tab" data-tab="sup" aria-selected="false">🤝 Нийлүүлэгчийн тооцоо<span class="n" id="t-sup" hidden></span></button>
     <button role="tab" data-tab="contr" aria-selected="false">Гэрээ<span class="n" id="t-ct" hidden></span></button>
     <button role="tab" data-tab="hr" aria-selected="false">HR</button>
     <button role="tab" data-tab="chat" aria-selected="false">💬 Чат<span class="n" id="t-chat" hidden></span></button>
@@ -1168,6 +1182,31 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
   </section>
 
   <!-- CONTRACTS: loans, credit lines, leasing — payment day, instalment, PDF, reminder 3 days before -->
+  <section class="panel" data-panel="sup" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">🤝 Нийлүүлэгчийн тооцоо</h2>
+        <button class="btn" type="button" id="sb-xl">📥 Excel</button></div>
+      <p class="note" style="margin:0 0 10px">POS самбарт баталсан нийлүүлэгчийн тооцоо (сард 2 удаа) энд автоматаар орж ирнэ. Банкны шилжүүлэг нийлүүлэгчийн данс руу гарахад хамгийн хуучин нээлттэй тооцоог эхэлж хаана. Баталсан дүнгийн дотор хэсэгчилж төлөхөд тусдаа зөвшөөрөл шаардахгүй.</p>
+      <div class="rv-kpis" id="sb-kpis"></div>
+      <div class="row sb-bar" id="sb-bar">
+        <span class="row"><input type="date" id="sb-a" style="width:auto" aria-label="Эхлэх өдөр"> – <input type="date" id="sb-z" style="width:auto" aria-label="Дуусах өдөр"></span>
+        <span class="filter chips" id="sb-q"><button type="button" data-q="m" aria-pressed="false">Энэ сар</button><button type="button" data-q="3" aria-pressed="false">3 сар</button><button type="button" data-q="all" aria-pressed="true">Бүгд</button></span>
+        <select id="sb-sup" style="width:auto" aria-label="Нийлүүлэгч"><option value="">Бүх нийлүүлэгч</option></select>
+        <select id="sb-st" style="width:auto" aria-label="Төлөв"><option value="">Бүх төлөв</option><option value="due">Төлөгдөөгүй (🔴 + 🟡)</option><option value="open">🔴 Төлөөгүй</option><option value="partial">🟡 Хэсэгчлэн</option><option value="paid">✓ Төлсөн</option><option value="cancel">✕ Цуцалсан</option></select>
+      </div>
+      <div id="sb-alert"></div>
+      <h3 class="sb-h">Нийлүүлэгчид</h3>
+      <div class="tbl"><table class="sb-t1"><thead><tr><th>Нийлүүлэгч</th><th>Данс</th><th class="n">Тооцоо</th><th class="n">Төлөх ёстой</th><th class="n">Төлсөн</th><th class="n">Үлдэгдэл өр</th><th class="n">Нээлттэй</th><th></th></tr></thead><tbody id="sb-sups"><tr><td colspan="8" class="empty">–</td></tr></tbody></table></div>
+      <div id="sb-detail"></div>
+      <h3 class="sb-h">Тооцоо</h3>
+      <div class="tbl"><table class="sb-t2"><thead><tr><th>Төлөв</th><th>Нийлүүлэгч</th><th>Хугацаа</th><th>Төрөл</th><th class="n">Ширхэг</th><th class="n">Баталсан дүн</th><th class="n">Төлсөн</th><th class="n">Үлдэгдэл</th><th>Баталсан</th><th></th></tr></thead><tbody id="sb-bills"><tr><td colspan="10" class="empty">–</td></tr></tbody></table></div>
+      <div id="sb-form"></div>
+      <h3 class="sb-h">Нийлүүлэгчийн данс руу гарсан, тооцоонд ороогүй шилжүүлэг <span class="n sb-n" id="sb-loose-n" hidden></span></h3>
+      <div class="tbl"><table class="sb-t3"><thead><tr><th>Огноо</th><th>Нийлүүлэгч</th><th>Данс</th><th class="n">Шилжүүлсэн</th><th class="n">Тооцоонд орсон</th><th class="n">Илүү / ороогүй</th><th>Төлөв</th><th></th></tr></thead><tbody id="sb-loose"><tr><td colspan="8" class="empty">–</td></tr></tbody></table></div>
+      <details class="sb-hist" id="sb-hist-fold"><summary>🕘 Түүх — хэн, юу, хэзээ</summary>
+        <div class="tbl"><table><thead><tr><th>Хэзээ</th><th>Нийлүүлэгч</th><th>Тооцоо</th><th>Үйлдэл</th><th class="n">Дүн</th><th>Хэн</th><th>Тайлбар</th></tr></thead><tbody id="sb-hist"><tr><td colspan="7" class="empty">–</td></tr></tbody></table></div></details>
+    </div>
+  </section>
   <section class="panel" data-panel="contr" hidden>
     <div id="ct-alert"></div>
     <div class="card">
@@ -4070,6 +4109,7 @@ function reqStatus(r){
   if (a && a.decision === 'rejected') return 'rejected';
   if (r.paidAt) return 'paid';
   if (a && a.decision === 'approved') return 'approved';
+  if (r.supbill && !a && supAuto(r)) return 'approved';   // upd202: instalment of a settlement approved in POS
   if (r.holdAt) return 'hold';
   return 'pending';
 }
@@ -4091,8 +4131,10 @@ function matchBankNow(){
     if (appr.length){ used.add(appr[0].id); res[t.id] = {st:'ok', label:'Зөвшөөрөлтэй', cls:'c-ok', req: appr[0].id}; continue; }
     const rm = typeof recurMatch === 'function' ? recurMatch(t) : null;
     if (rm && rm.st === 'ok'){ res[t.id] = rm; continue; }
+    const sv = supTx(t); if (sv && sv.st === 'ok' && !same.some(r => reqStatus(r) === 'rejected')){ res[t.id] = sv; continue; }
     if (same.length){ res[t.id] = {st:'warn', label: reqStatus(same[0]) === 'rejected' ? '⛔ Татгалзсан ч шилжүүлсэн' : '⚠ Шийдвэрээс өмнө шилжүүлсэн', cls:'c-bad', req: same[0].id}; continue; }
     if (cands.length){ res[t.id] = {st:'warn', label:'⚠ Хүсэлтээс өөр дүн', cls:'c-bad', req: cands[0].id}; continue; }
+    if (sv && sv.st !== 'ok'){ res[t.id] = sv; continue; }
     { const pl = payUsedLabel(t, PU); if (pl){ res[t.id] = pl; continue; } }
     if (/\s(ФС|ДР|АГ|ОФ|НС|Н|ОХ)\s*$/i.test(t.desc||'')) { res[t.id] = {st:'warn', label:'Цалин? Жагсаалттай тулга', cls:'c-warn'}; continue; }
     if (rm){ res[t.id] = rm; continue; }
@@ -4212,6 +4254,7 @@ function reqCard(r, matches){
   const chip = {pending:[r.reopenedAt ? '↺ Дахин нээсэн' : r.resendCount ? 'Дахин ирсэн' : 'Хүлээгдэж буй','c-warn'], hold:['⏸ Хүлээлгэсэн','c-hold'], approved:['Зөвшөөрсөн','c-ok'], paid:['Шилжүүлсэн','c-acc'], rejected:['Татгалзсан','c-bad']}[s];
   let acts = '';
   if (isOwner && (s === 'pending' || s === 'hold')) acts += `<input id="cm-${esc(r.id)}" placeholder="Тайлбар (заавал биш)"><button class="btn ok" data-act="approve" data-id="${esc(r.id)}">Зөвшөөрөх</button>${s === 'pending' ? `<select id="rm-${esc(r.id)}" class="rm-sel" title="Хүлээлгэвэл хэзээ дахин сануулах"><option value="">Сануулахгүй</option><option value="2h">2 цагийн дараа</option><option value="eve">Өнөөдөр 18:00</option><option value="tom">Маргааш 09:00</option><option value="2d">Нөгөөдөр 09:00</option><option value="custom">Огноо, цаг сонгох…</option></select><input type="datetime-local" id="rmc-${esc(r.id)}" class="rm-custom" hidden><button class="btn hold" data-act="hold" data-id="${esc(r.id)}">⏸ Хүлээлгэх</button>` : ''}<button class="btn bad" data-act="reject" data-id="${esc(r.id)}">Татгалзах</button>`;
+  if (isOwner && s === 'approved' && r.supbill && !a) acts += `<input id="cm-${esc(r.id)}" placeholder="Тайлбар (заавал биш)"><button class="btn bad" data-act="reject" data-id="${esc(r.id)}">Татгалзах</button>`;
   if (isOwner && s === 'rejected') acts += `<button class="btn primary" data-act="reopen" data-id="${esc(r.id)}" title="Татгалзсан шийдвэрээ буцааж, хүсэлтийг дахин шийдвэрлэх">↺ Дахин нээх</button>`;
   if (canWrite && !isOwner && s === 'hold') acts += `<button class="btn primary" data-act="resend" data-id="${esc(r.id)}">↻ Дахин илгээх</button>`;
   if (canWrite && s === 'approved') acts += `<button class="btn primary" data-act="paid" data-id="${esc(r.id)}">Шилжүүлсэн гэж тэмдэглэх</button>`;
@@ -4230,6 +4273,7 @@ function reqCard(r, matches){
       <div class="meta">${esc(r.payeeAcc)} · ${esc(r.payeeBank||'')}</div>
       <div class="meta">Данснаас: ${esc(ACC_LABEL[r.fromAcc] || r.fromAcc || '')}${(r.fromEdits || []).length ? ` <span class="note" title="${esc(r.fromEdits.map(x => fmtDT(x.at) + ' · ' + (ACC_LABEL[x.from] || x.from) + ' → ' + (ACC_LABEL[x.to] || x.to) + ' · ' + nameOf(x.by)).join('\n'))}">(солисон: өмнө ${esc(ACC_LABEL[r.fromEdits.at(-1).from] || r.fromEdits.at(-1).from || '—')})</span>` : ''}</div>
       ${r.requester ? `<div class="meta">📨 Хүсэлт гаргасан: ${esc(nameOf(r.requester))}${r.prNo ? ' · ' + esc(r.prNo) : ''}</div>` : ''}
+      ${r.supbill ? supReqNote(r, s) : ''}
       <div style="margin-top:4px">${esc(r.note||'')}</div>
       <div class="note">${esc(r.category||'')}${r.store ? ' · ' + esc(String(r.store).split(',').join(', ')) + (String(r.store).includes(',') ? ' (' + (ALLOC_LABEL[r.alloc || 'sales'] || '') + ')' : '') : ''} · ${esc(nameOf(r.createdBy))} · ${esc(fmtDT(r.createdAt))}${S.approvals[r.id] && S.approvals[r.id].at && localDay(S.approvals[r.id].at) !== localDay(r.createdAt) ? ' · шийдвэрлэсэн ' + esc(fmtDT(S.approvals[r.id].at)) : ''}</div>
       ${a && a.comment ? `<div class="note">Эзэмшигчийн тайлбар: ${esc(a.comment)}</div>` : ''}
@@ -4531,7 +4575,7 @@ document.addEventListener('change', async e => {
   }catch(err){ alertMsg(err); }
 });
 let editingReq = null;
-function setReqEdit(r){ rqFold(false);
+function setReqEdit(r){ rqFold(false); window.RQ_SUP = null;
   editingReq = r ? r.id : null;
   $('#rq-title').textContent = r ? 'Хүсэлт засах' : 'Шинэ төлбөрийн хүсэлт';
   $('#rq-submit').textContent = r ? 'Өөрчлөлтийг хадгалах' : 'Хүсэлт илгээх';
@@ -4569,6 +4613,7 @@ $('#req-form').addEventListener('submit', async e => {
     } else {
       const D = window.RQ_DRAFT || null, attachments = (D ? (D.attachments || []) : []).concat(ups), attachId = attachments.length ? attachments[0].id : null, attachType = attachments.length ? attachments[0].type : null;
       const extra = D ? {fromDraft: D.id, requester: D.createdBy, prNo: typeof rsNo === 'function' ? rsNo(D) : ''} : {};
+      if (window.RQ_SUP){ extra.supbill = window.RQ_SUP.id; window.RQ_SUP = null; $('#rq-title').textContent = 'Шинэ төлбөрийн хүсэлт'; $('#rq-cancel-edit').hidden = true; }
       const ref = await db.collection('requests').add({payee, payeeAcc: acc, payeeBank: $('#rq-bank').value, amount, fromAcc: $('#rq-from').value, category: $('#rq-cat').value, store: $('#rq-store').value, alloc: $('#rq-store').value.includes(',') ? $('#rq-alloc').value : '', note: $('#rq-note').value.trim(), attachments, attachId, attachType, createdBy: me, createdAt: new Date().toISOString(), ownerNotified: false, ...extra});
       if (D){ try{ await db.doc('reqdraft/' + D.id).update({status: 'taken', reqId: ref.id, stAt: new Date().toISOString(), stBy: me, subNotified: false, hist: firebase.firestore.FieldValue.arrayUnion({st: 'taken', at: new Date().toISOString(), by: me, note: ''})}); }catch(err){ console.warn('reqdraft', err); } window.RQ_DRAFT = null; $('#rq-title').textContent = 'Шинэ төлбөрийн хүсэлт'; $('#rq-cancel-edit').hidden = true; }
       e.target.reset(); $('#rq-msg').textContent = 'Хүсэлт илгээгдлээ.';
@@ -9952,7 +9997,7 @@ function chatBtn(r){ const c = CH.chats.find(x => x.id === 'req_' + r.id); retur
 // ----- upd182: menu bar order (dark bar: header + main menu, then the white sub-menu strip), request form fold for the owner -----
 function rqFold(fold){ const c = $('#req-form-card'), b = $('#rq-fold'); if (!c || !b) return; c.classList.toggle('collapsed', !!fold); b.textContent = fold ? '＋ Шинэ хүсэлт бичих' : '▲ Хураах'; }
 (function(){ const b = document.getElementById('rq-fold'); if (b) b.addEventListener('click', () => rqFold(!$('#req-form-card').classList.contains('collapsed'))); })();
-const NAV_GROUPS = [['fin', '💰 Санхүү', ['today', 'req', 'rqs', 'bank', 'rev', 'flow', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl']],
+const NAV_GROUPS = [['fin', '💰 Санхүү', ['today', 'req', 'rqs', 'sup', 'bank', 'rev', 'flow', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl']],
   ['hr', '👥 HR', ['hr']], ['chat', '💬 Чат', ['chat']], ['set', '⚙ Тохиргоо', ['set', 'data']]];
 const navGrpOf = t => (NAV_GROUPS.find(g => g[2].includes(t)) || NAV_GROUPS[0])[0];
 let NAV_G = '';
@@ -10255,6 +10300,7 @@ function renderToday(){
   if (on('req')) R.push(['req', 'Төлбөрийн хүсэлт — шийдвэр хүлээж буй', bn('t-req'), bn('t-req') ? tx('k-pend-s') : 'бүгд шийдвэрлэгдсэн']);
   if (on('req') && typeof RS !== 'undefined'){ const W = (RS.list || []).filter(d => d.status === 'new' || d.status === 'review'), a = W.reduce((q, d) => q + (+d.amount || 0), 0);
     R.push(['req', 'Ажилтны хүсэлт — нягтлан бөглөж илгээх', W.length, W.length ? (a ? fmt0(a) + ' ₮ · ' : '') + '«📨 Ажилтны хүсэлт» хэсэгт' : 'хүлээгдэж буй хүсэлт алга']); }
+  if (on('sup')){ const o = supOpen(); R.push(['sup', 'Нийлүүлэгчийн тооцоо — төлөгдөөгүй', SB.loaded ? o.n : null, !SB.loaded ? 'ачаалж байна…' : o.n ? 'үлдэгдэл өр ' + sbM(o.rest) + ' ₮' : 'бүх тооцоо төлөгдсөн']); }
   if (on('bank')){ let n7 = 0, a7 = 0, v7 = 0; try{ const mt = matchBank(), from = shiftDay(t, -6); for (const x of S.banktx) if (!x._old && mt[x.id] && (mt[x.id].st === 'none' || mt[x.id].st === 'warn') && String(x.dt).slice(0, 10) >= from){ n7++; a7 += +x.amount || 0; if (mt[x.id].st === 'warn') v7++; } }catch(e){}
     R.push(['bank', 'Хүсэлтгүй / зөрчилтэй гүйлгээ — сүүлийн 7 хоног', n7, n7 ? fmt0(a7) + ' ₮' + (v7 ? ` · үүнээс ${v7} нь шийдвэр зөрчсөн` : '') + (bn('t-bank') > n7 ? ` · нийт ${bn('t-bank')} (45 хоногт)` : '') : bn('t-bank') ? `сүүлийн 7 хоногт алга · өмнөх ${bn('t-bank')}` : 'бүгд тулгагдсан']); }
   if (on('rev')) R.push(['rev', 'Орлого тулгалт — шалгах зөрүү', bn('t-rev'), bn('t-rev') ? 'улаан нүд / батлах шийдвэр' : 'шалгах зөрүү алга']);
@@ -10502,6 +10548,262 @@ function revXlCompact(wb, XS){
   const d = document.createElement('details'); d.className = 'card rv-more'; d.id = 'rv-old';
   d.innerHTML = '<summary><h2>📋 Дэлгэрэнгүй хүснэгтүүд <span class="note" style="font-weight:400">— хэлбэрээр, өдрөөр, кассчнаар, бэлэн мөнгө, карт (дээрх самбартай ижил тоо, өөр задаргаагаар)</span></h2></summary><div class="rv-in"></div>';
   L[0].before(d); const inn = d.querySelector('.rv-in'); for (const c of L) inn.appendChild(c); })();
+// ===== SUPB: supplier settlements from POS (supbill) ↔ bank transfers. Pure, no DOM / Firestore; the same text runs in the app and in Code.gs =====
+const SUPB = (() => {
+  const nacc = a => { let s = String(a == null ? '' : a).replace(/\D/g, ''); if (s.length >= 18) s = s.slice(-10); return s.replace(/^0+/, ''); };
+  const same = (a, b) => { a = nacc(a); b = nacc(b); return !!a && !!b && (a === b || (a.length >= 9 && b.length >= 9 && a.slice(-9) === b.slice(-9))); };
+  const str = s => s && typeof s.toDate === 'function' ? s.toDate().toISOString() : String(s || '');   // a Firestore Timestamp, if POS ever writes one
+  const day = s => str(s).slice(0, 10), R = n => Math.round(+n || 0);
+  const ms = s => { s = str(s); const t = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : (s.length <= 10 ? s + 'T00:00:00' : s) + '+08:00'); return isNaN(t) ? 0 : t; };   // bank times are Ulaanbaatar local
+  const iso = s => { const t = ms(s); return t ? new Date(t).toISOString() : str(s); };
+  const paidOf = b => (b.pays || []).reduce((q, p) => q + R(p.amt), 0);
+  const stOf = (b, paid) => b.status === 'cancel' ? 'cancel' : R(b.amt) > 0 && paid >= R(b.amt) ? 'paid' : paid > 0 ? 'partial' : 'open';
+  const totals = (b, pays) => { const paid = (pays || b.pays || []).reduce((q, p) => q + R(p.amt), 0); return {paid, rest: Math.max(0, R(b.amt) - paid), status: stOf(b, paid)}; };
+  // bills: supbill docs · txs: outgoing transfers {id, dt, amount, toAcc, bank, sb (bill of the matched instalment request), req} · skip: {txId: true} «Тооцоонд хамаарахгүй»
+  // → ops: what to write per bill · tx: per transfer to a supplier {sup, amt, used, left, bills, skip}
+  function plan(bills, txs, skip, o){
+    o = o || {}; skip = skip || {};
+    const B = (bills || []).map(b => ({b, id: b.id, pays: (b.pays || []).map(p => Object.assign({}, p)), add: [], link: [], paid: paidOf(b)}));
+    const used = {}; B.forEach(x => x.pays.forEach(p => { if (p.txId) used[p.txId] = (used[p.txId] || 0) + R(p.amt); }));
+    const open = x => x.b.status !== 'cancel' && R(x.b.amt) - x.paid > 0;
+    const res = {};
+    const T = (txs || []).slice().sort((a, b) => String(a.dt).localeCompare(String(b.dt)) || String(a.id).localeCompare(String(b.id)));
+    for (const t of T){
+      const amt = R(t.amount); if (!(amt > 0) || !t.id) continue;
+      const mine = B.filter(x => (x.b.acc && same(x.b.acc, t.toAcc)) || (t.sb && t.sb === x.id)); if (!mine.length) continue;
+      const r = res[t.id] = {sup: mine[0].b.sup || '', amt, used: used[t.id] || 0, left: 0, bills: [], skip: !!skip[t.id]};
+      mine.forEach(x => { if (x.pays.some(p => p.txId === t.id)) r.bills.push(x.id); });
+      let left = amt - (used[t.id] || 0);
+      if (skip[t.id]){ r.left = 0; continue; }
+      if (left > 0 && !used[t.id]){                    // the owner already wrote this payment by hand in POS → only link the transfer
+        for (const x of mine){ const corr = new Set(x.pays.filter(p => p.ref).map(p => p.ref));
+          const m = x.pays.find(p => p.src === 'manual' && !p.txId && !p.ref && R(p.amt) > 0 && Math.abs(R(p.amt) - amt) <= 1 && !corr.has(p.id) && Math.abs(ms(day(p.at)) - ms(day(t.dt))) <= 3 * 864e5 + 1);
+          if (m){ m.txId = String(t.id); x.link.push({id: m.id, txId: String(t.id)}); used[t.id] = amt; left = 0; r.bills.push(x.id); r.manual = true; break; } }
+      }
+      if (left > 0){                                   // oldest open settlement first; only transfers made after the period ended (B+1)
+        const el = mine.filter(x => open(x) && day(t.dt) > day(x.b.B)).sort((p, q) => ((t.sb === q.id) - (t.sb === p.id)) || String(p.b.A).localeCompare(String(q.b.A)) || String(p.id).localeCompare(String(q.id)));
+        for (const x of el){ if (left <= 0) break;
+          const a = Math.min(left, R(x.b.amt) - x.paid); let k = 0, id = 't' + t.id; while (x.pays.some(p => p.id === id)) id = 't' + t.id + '.' + (++k);
+          const p = {id, at: iso(t.dt), amt: a, txId: String(t.id), reqId: t.req || '', bank: t.bank || '', acc: String(t.toAcc || ''), by: o.by || 'auto', note: '', auto: true};
+          if (x.b.approvedAt && ms(t.dt) < ms(x.b.approvedAt)) p.pre = true;       // paid before the settlement was approved in POS
+          x.pays.push(p); x.add.push(p); x.paid += a; left -= a; used[t.id] = (used[t.id] || 0) + a; if (!r.bills.includes(x.id)) r.bills.push(x.id); }
+      }
+      r.used = amt - left; r.left = left;
+    }
+    const ops = B.filter(x => x.add.length || x.link.length).map(x => Object.assign({id: x.id, pays: x.pays, add: x.add, link: x.link}, totals(x.b, x.pays)));
+    return {ops, tx: res};
+  }
+  // an instalment request inside the approved amount needs no separate decision: same account as in POS, sum of instalments ≤ amt
+  function auto(r, bill, reqs, rejected){
+    if (!r || !bill || bill.status === 'cancel' || !bill.acc || !same(bill.acc, r.payeeAcc)) return false;
+    const reqIds = new Set((reqs || []).filter(q => q.supbill === bill.id).map(q => q.id));
+    const other = (bill.pays || []).reduce((q, p) => q + (p.reqId && reqIds.has(p.reqId) ? 0 : R(p.amt)), 0);      // paid outside these requests
+    let cum = 0; const L = (reqs || []).filter(q => q.supbill === bill.id && !(rejected && rejected(q))).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
+    for (const q of L){ cum += R(q.amount); if (q.id === r.id) return cum <= R(bill.amt) - other + 1; }
+    return false;
+  }
+  return {nacc, same, day, ms, iso, totals, plan, auto};
+})();
+
+// ===================== upd202: «🤝 Нийлүүлэгчийн тооцоо» — supplier settlements approved in POS (supbill), paid in instalments =====================
+const SB = {list: [], by: {}, marks: {}, markDocs: [], loaded: false, v: 0, a: '', z: '', q: 'all', sup: '', st: '', open: '', form: null, formSig: '', busy: false, errAt: 0, memo: null, timer: 0, html: {}};
+const sbM = v => Math.abs(v) >= 1e9 ? (v / 1e9).toFixed(2).replace('.', ',') + ' тэрбум' : fmt0(v);
+const sbKey = b => SUPB.nacc(b.acc) || 'n:' + String(b.sup || '').trim().toLowerCase();
+const sbMe = () => { try{ return String(user.email() || '').toLowerCase(); }catch(e){ return ''; } };
+const sbOwnerMail = () => String((window.VIVIFB && VIVIFB.OWNER) || '').toLowerCase();
+const sbPer = b => String(b.A || '').slice(0, 10).replace(/-/g, '.') + '–' + String(b.B || '').slice(5, 10).replace('-', '.');
+const sbWho = v => !v || v === 'auto' ? 'Систем' : String(v).toLowerCase() === sbMe() ? 'Та' : String(v).split('@')[0];
+const sbNotOwner = b => !!b.approvedBy && !!sbOwnerMail() && String(b.approvedBy).toLowerCase() !== sbOwnerMail();
+const SB_ST = {open: ['🔴 Төлөөгүй', 'c-bad'], partial: ['🟡 Хэсэгчлэн', 'c-warn'], paid: ['✓ Төлсөн', 'c-ok'], cancel: ['✕ Цуцалсан', 'c-grey']};
+// bank transfers ↔ settlements, once per data change (bank list, requests, decisions, settlements)
+function supState(){
+  const M = SB.memo; if (M && M.tx === S.banktx && M.rq === S.requests && M.ap === S.approvals && M.v === SB.v) return M.P;
+  const rej = q => (S.approvals[q.id] || {}).decision === 'rejected';
+  const RQ = (S.requests || []).filter(r => r.supbill && !rej(r)), usedR = new Set();
+  const txs = (S.banktx || []).map(t => ({id: t.id, dt: t.dt, amount: +t.amount || 0, toAcc: t.toAcc, bank: ACC_LABEL[normAcc(t.fromAcc)] || String(t.fromAcc || '')}));
+  if (RQ.length) for (const o of txs.slice().sort((a, b) => String(a.dt).localeCompare(String(b.dt)))){ const r = RQ.find(r => !usedR.has(r.id) && SUPB.same(r.payeeAcc, o.toAcc) && Math.abs((+r.amount || 0) - o.amount) <= 1); if (r){ usedR.add(r.id); o.sb = r.supbill; o.req = r.id; } }
+  const P = SB.list.length ? SUPB.plan(SB.list, txs, SB.marks, {by: sbMe()}) : {ops: [], tx: {}}; P.txs = txs;
+  SB.memo = {tx: S.banktx, rq: S.requests, ap: S.approvals, v: SB.v, P}; return P;
+}
+function supTx(t){ if (!SB.list.length) return null; const r = supState().tx[t.id]; if (!r || r.skip && !r.used) return null;
+  if (r.left <= 0 && r.used > 0) return {st: 'ok', label: '🤝 Нийлүүлэгчийн тооцоо', cls: 'c-ok', sup: true};
+  if (r.used > 0) return {st: 'warn', label: '⚠ Тооцооноос илүү шилжүүлсэн', cls: 'c-bad', sup: true};
+  return {st: 'warn', label: '⚠ Нээлттэй тооцоогүй нийлүүлэгч рүү', cls: 'c-bad', sup: true}; }
+function supAuto(r){ const b = SB.by[r.supbill]; return !!b && SUPB.auto(r, b, S.requests, q => (S.approvals[q.id] || {}).decision === 'rejected'); }
+function supOpen(){ let n = 0, rest = 0; for (const b of SB.list){ const t = SUPB.totals(b); if (t.status === 'open' || t.status === 'partial'){ n++; rest += t.rest; } } return {n, rest}; }
+// instalment requests of one settlement that are still on their way (not rejected, not yet seen in the bank)
+function supPend(b){ const paidReq = new Set((b.pays || []).map(p => p.reqId).filter(Boolean)); const L = (S.requests || []).filter(r => r.supbill === b.id && !paidReq.has(r.id) && ['pending', 'hold', 'approved'].includes(reqStatus(r))); return {n: L.length, amt: L.reduce((q, r) => q + (+r.amount || 0), 0)}; }
+function supReqNote(r, s){ const b = SB.by[r.supbill]; if (!b) return `<div class="note">🤝 Нийлүүлэгчийн тооцооны төлбөр${SB.loaded ? ' (тооцоо олдсонгүй)' : ''}</div>`;
+  const t = SUPB.totals(b), head = `🤝 ${esc(b.sup || '')} · ${esc(sbPer(b))} тооцоо`;
+  if (s === 'rejected' || s === 'paid') return `<div class="note">${head}</div>`;
+  if (S.approvals[r.id]) return `<div class="note">${head} · үлдэгдэл ${fmt0(t.rest)} ₮</div>`;
+  if (supAuto(r)) return `<div class="note" style="color:var(--ok)">${head} — POS-д баталсан дүнгийн хэсэгчилсэн төлбөр, үлдэгдэл ${fmt0(t.rest)} ₮ · тусдаа зөвшөөрөл шаардахгүй</div>`;
+  const why = b.status === 'cancel' ? 'тооцоо цуцлагдсан' : !b.acc ? 'POS-д нийлүүлэгчийн данс бүртгэгдээгүй' : !SUPB.same(b.acc, r.payeeAcc) ? `данс POS-д бүртгэсэн данснаас өөр (POS: ${esc(b.acc)})` : `баталсан дүнгээс хэтэрсэн (үлдэгдэл ${fmt0(t.rest)} ₮)`;
+  return `<div class="note" style="color:var(--bad)">${head} — ⚠ ${why}; эзэмшигчийн зөвшөөрөл хэрэгтэй</div>`; }
+
+// ---- writing: always inside a transaction on fresh documents (two open windows / the server script cannot count a transfer twice) ----
+async function sbTx(ids, fn){ const now = new Date().toISOString();
+  return db.runTransaction(async tr => { const fresh = []; for (const id of ids){ const s = await tr.get(db.doc('supbill/' + id)); if (s.exists) fresh.push({id, ...s.data()}); }
+    const W = fn(fresh) || []; for (const [id, data] of W) tr.update(db.doc('supbill/' + id), {...data, upAt: now}); return W.length; }); }
+const sbEdit = (id, mut) => sbTx([id], fresh => { const b = fresh[0]; if (!b) throw new Error('Тооцоо олдсонгүй'); const r = mut(b); if (!r) return [];
+  const pays = r.pays || b.pays || [], t = SUPB.totals({...b, ...(r.set || {})}, pays); return [[id, {pays, paid: t.paid, rest: t.rest, status: t.status, ...(r.set || {})}]]; });
+function supSyncSoon(){ if (SB.timer) return; SB.timer = setTimeout(() => { SB.timer = 0; supSync(); }, 1500); }
+async function supSync(){
+  if (!db || !SB.loaded || SB.busy || !canWrite || !(window.ALLOWX || {}).bank || !(S.banktx || []).length || Date.now() - SB.errAt < 60000) return;
+  const P = supState(); if (!P.ops.length) return; SB.busy = true;
+  try{ await sbTx(P.ops.map(o => o.id), fresh => { const ids = new Set(fresh.map(f => f.id));
+      const P2 = SUPB.plan(fresh.concat(SB.list.filter(b => !ids.has(b.id))), P.txs, SB.marks, {by: sbMe()});
+      return P2.ops.filter(o => ids.has(o.id)).map(o => [o.id, {pays: o.pays, paid: o.paid, rest: o.rest, status: o.status}]); }); SB.errAt = 0; }
+  catch(e){ console.warn('supSync', e); SB.errAt = Date.now(); } finally { SB.busy = false; }
+}
+
+// ---- view model: follows the period (from–to), supplier and status filters ----
+function sbRange(){ if (SB.q === 'm'){ const t = today(); return [t.slice(0, 8) + '01', t]; } if (SB.q === '3') return [shiftDay(today(), -92), today()]; if (SB.q === 'all') return ['', '']; return [SB.a || '', SB.z || '']; }
+function sbView(){
+  const [a, z] = sbRange(), inR = d => (!a || d >= a) && (!z || d <= z), P = supState(), txBy = Object.fromEntries((S.banktx || []).map(t => [t.id, t]));
+  const all = SB.list.map(b => ({b, t: SUPB.totals(b), key: sbKey(b)})).sort((x, y) => String(y.b.B).localeCompare(String(x.b.B)) || String(x.b.sup).localeCompare(String(y.b.sup)));
+  const names = {}; all.forEach(x => { names[x.key] = names[x.key] || x.b.sup || x.b.acc; });
+  const bills = all.filter(x => inR(String(x.b.B || '').slice(0, 10)) && (!SB.sup || x.key === SB.sup) && (!SB.st || (SB.st === 'due' ? x.t.status === 'open' || x.t.status === 'partial' : x.t.status === SB.st)));
+  const sups = {}; for (const x of bills){ const o = sups[x.key] = sups[x.key] || {key: x.key, sup: names[x.key], acc: x.b.acc || '', n: 0, due: 0, paid: 0, rest: 0, open: 0}; o.n++; if (!o.acc && x.b.acc) o.acc = x.b.acc;
+    if (x.t.status !== 'cancel'){ o.due += Math.round(+x.b.amt || 0); o.paid += x.t.paid; o.rest += x.t.rest; if (x.t.status !== 'paid') o.open++; } }
+  const loose = []; for (const id in P.tx){ const r = P.tx[id], t = txBy[id]; if (!t || !(r.left > 0 || r.skip)) continue; const d = String(t.dt).slice(0, 10); if (!inR(d)) continue;
+    const mine = all.filter(x => (x.b.acc && SUPB.same(x.b.acc, t.toAcc))); const key = mine[0] ? mine[0].key : ''; if (SB.sup && key !== SB.sup) continue;
+    const early = !r.skip && mine.some(x => x.t.rest > 0 && x.t.status !== 'cancel' && d <= String(x.b.B).slice(0, 10));
+    loose.push({t, r, key, sup: names[key] || r.sup, mark: SB.markDocs.find(m => m.id === id), early, mine}); }
+  loose.sort((x, y) => String(y.t.dt).localeCompare(String(x.t.dt)));
+  // history: who did what, when
+  const hist = []; for (const x of all){ if (SB.sup && x.key !== SB.sup) continue; const b = x.b, per = sbPer(b);
+    if (b.approvedAt) hist.push({at: b.approvedAt, sup: b.sup, per, act: 'POS-д баталсан' + (sbNotOwner(b) ? ' (эзэмшигч биш)' : ''), amt: Math.round(+b.amt || 0), by: b.approvedByName || sbWho(b.approvedBy), note: b.type || ''});
+    for (const p of b.pays || []) hist.push({at: p.at, sup: b.sup, per, act: sbPayKind(p), amt: -Math.round(+p.amt || 0), by: sbWho(p.by), note: p.note || ''});
+    if (b.status === 'cancel') hist.push({at: b.cancelAt || b.upAt || '', sup: b.sup, per, act: '✕ Тооцоо цуцалсан' + (b.cancelSrc === 'pos' ? ' (POS)' : ''), amt: 0, by: sbWho(b.cancelBy), note: b.cancelReason || ''}); }
+  for (const m of SB.markDocs){ if (SB.sup && !all.some(x => x.key === SB.sup && x.b.acc && txBy[m.id] && SUPB.same(x.b.acc, txBy[m.id].toAcc))) continue;
+    hist.push({at: m.at || '', sup: m.sup || '', per: '', act: m.skip ? 'Шилжүүлгийг «тооцоонд хамаарахгүй» гэж тэмдэглэсэн' : 'Тэмдэглэгээг буцаасан', amt: Math.round(+m.amt || 0), by: sbWho(m.byMail), note: m.note || ''}); }
+  const histR = hist.filter(h => inR(localDay(h.at) || String(h.at).slice(0, 10))).sort((x, y) => SUPB.ms(y.at) - SUPB.ms(x.at));
+  return {a, z, all, bills, sups: Object.values(sups).sort((x, y) => y.rest - x.rest || String(x.sup).localeCompare(String(y.sup))), loose, hist: histR, names, P};
+}
+function sbPayKind(p){ return p.ref ? '↩ Залруулга' : p.src === 'manual' ? '✍ Гараар (POS)' + (p.txId ? ' · банкаар батлагдсан' : '') : p.src === 'kontrola' ? '✍ Гараар (Kontrola)' : p.hand ? 'Банкны шилжүүлэг — эзэмшигч тооцсон' : 'Банкны шилжүүлэг' + (p.pre ? ' — батлахаас өмнө, автоматаар' : ''); }
+// the supplier's account: every settlement (+) and every payment (−) with a running balance; before the period = opening balance
+function sbLedger(key, a, z){ const ev = [];
+  for (const b of SB.list){ if (sbKey(b) !== key) continue; const per = sbPer(b), bd = localDay(b.approvedAt) || shiftDay(String(b.B).slice(0, 10), 1);
+    ev.push({d: bd, ts: SUPB.ms(b.approvedAt || bd), what: `Тооцоо ${per}${b.type ? ' · ' + b.type : ''} (POS) — баталсан ${b.approvedByName || sbWho(b.approvedBy)}${b.status === 'cancel' ? ' · ✕ ЦУЦАЛСАН' + (b.cancelReason ? ': ' + b.cancelReason : '') : ''}`, amt: b.status === 'cancel' ? 0 : Math.round(+b.amt || 0), bill: b, x: b.status === 'cancel', warn: sbNotOwner(b)});
+    const corr = new Set((b.pays || []).filter(p => p.ref).map(p => p.ref));
+    for (const p of b.pays || []){ const pd = localDay(p.at) || String(p.at).slice(0, 10); ev.push({d: pd, ts: SUPB.ms(p.at), what: `${sbPayKind(p)} · ${per}${p.bank ? ' · ' + p.bank : ''}${p.note ? ' · ' + p.note : ''}`, amt: -Math.round(+p.amt || 0), bill: b, pay: p, done: corr.has(p.id), by: p.by}); } }
+  ev.sort((x, y) => x.d.localeCompare(y.d) || x.ts - y.ts || (y.amt > 0) - (x.amt > 0));
+  let bal = 0, open = 0; const rows = []; for (const e of ev){ bal += e.amt; if (a && e.d < a){ open = bal; continue; } if (z && e.d > z) continue; rows.push({...e, bal}); }
+  return {rows, open, hasOpen: !!a && ev.some(e => e.d < a)}; }
+
+function renderSup(){
+  const V = sbView(), put = (id, h) => { if (SB.html[id] !== h){ SB.html[id] = h; const e = document.getElementById(id); if (e) e.innerHTML = h; } };
+  { const ia = $('#sb-a'), iz = $('#sb-z'); if (document.activeElement !== ia && ia.value !== V.a) ia.value = V.a; if (document.activeElement !== iz && iz.value !== V.z) iz.value = V.z;
+    $$('#sb-q button').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === SB.q)); }
+  { const keys = [...new Set(V.all.map(x => x.key))], h = '<option value="">Бүх нийлүүлэгч</option>' + keys.map(k => `<option value="${esc(k)}">${esc(V.names[k] || k)}</option>`).join(''); if (SB.html.supSel !== h){ SB.html.supSel = h; $('#sb-sup').innerHTML = h; } if ($('#sb-sup').value !== SB.sup) $('#sb-sup').value = SB.sup; }
+  const T = V.bills.reduce((q, x) => { if (x.t.status !== 'cancel'){ q.due += Math.round(+x.b.amt || 0); q.paid += x.t.paid; q.rest += x.t.rest; if (x.t.status !== 'paid') q.open++; } return q; }, {due: 0, paid: 0, rest: 0, open: 0});
+  put('sb-kpis', `<div><div class="l">Төлөх ёстой (баталсан)</div><div class="v">${sbM(T.due)} ₮</div><div class="s" style="color:inherit;opacity:.75">${V.bills.length} тооцоо</div></div>
+    <div class="ok"><div class="l">Төлсөн</div><div class="v">${sbM(T.paid)} ₮</div><div class="s">${T.due ? Math.round(T.paid / T.due * 100) : 0}%</div></div>
+    <div class="${T.rest ? 'bad' : 'ok'}"><div class="l">Үлдэгдэл өр</div><div class="v">${sbM(T.rest)} ₮</div><div class="s">${T.rest ? 'төлөх үлдсэн' : 'өргүй'}</div></div>
+    <div class="${T.open ? 'warn' : 'ok'}"><div class="l">Нээлттэй тооцоо</div><div class="v">${T.open}</div><div class="s">🔴 төлөөгүй + 🟡 хэсэгчлэн</div></div>`);
+  // warnings
+  { const W = [], nb = V.all.filter(x => sbNotOwner(x.b) && x.t.status !== 'cancel' && x.t.status !== 'paid').length, nl = V.loose.filter(x => !x.r.skip).length;
+    if (nb) W.push(`⚠ ${nb} нээлттэй тооцоог <b>эзэмшигч биш хүн</b> POS-д баталсан — доорх жагсаалтад тэмдэглэсэн.`);
+    if (nl) W.push(`⚠ Нийлүүлэгчийн данс руу гарсан ${nl} шилжүүлэг тооцоонд бүрэн ороогүй (илүү төлөлт эсвэл нээлттэй тооцоогүй) — доор шалгана уу.`);
+    if (SB.errAt && isOwner) W.push('⚠ Банкны шилжүүлгийг тооцоонд автоматаар бүртгэж чадсангүй (эрх / сүлжээ). Хуудсыг дахин ачаална уу.');
+    if (!(window.ALLOWX || {}).bank) W.push('Та «Банкны гүйлгээ» харах эрхгүй тул шилжүүлгийг сервер автоматаар бүртгэнэ (хэдэн минут).');
+    put('sb-alert', W.map(w => `<div class="sb-warn">${w}</div>`).join('')); }
+  put('sb-sups', V.sups.length ? V.sups.map(o => `<tr class="${o.key === SB.open ? 'sb-sel' : ''}"><td><b>${esc(o.sup || '—')}</b></td><td class="mono">${esc(o.acc || '— (POS-д данс алга)')}</td><td class="n">${o.n}</td><td class="n">${fmt0(o.due)}</td><td class="n">${fmt0(o.paid)}</td><td class="n" style="${o.rest ? 'color:var(--bad);font-weight:700' : ''}">${fmt0(o.rest)}</td><td class="n">${o.open || ''}</td><td><button class="btn" type="button" data-sb="open" data-k="${esc(o.key)}">${o.key === SB.open ? '▲ Хаах' : 'Данс харах ›'}</button></td></tr>`).join('')
+    + `<tr style="font-weight:700"><td>Нийт</td><td></td><td class="n">${V.bills.length}</td><td class="n">${fmt0(T.due)}</td><td class="n">${fmt0(T.paid)}</td><td class="n">${fmt0(T.rest)}</td><td class="n">${T.open || ''}</td><td></td></tr>`
+    : `<tr><td colspan="8" class="empty">${SB.loaded ? (SB.list.length ? 'Энэ хугацаа, шүүлтүүрт тооцоо алга.' : 'POS-оос баталсан тооцоо хараахан ирээгүй. POS самбар › «🤝 Нийлүүлэгчийн борлуулалт» › «Батлах — Kontrola руу илгээх».') : 'Ачаалж байна…'}</td></tr>`);
+  // supplier account (full width, under the list)
+  if (SB.open && V.all.some(x => x.key === SB.open)){ const L = sbLedger(SB.open, V.a, V.z), nm = V.names[SB.open] || '', acc = (V.all.find(x => x.key === SB.open && x.b.acc) || {b: {}}).b.acc || '';
+    const act = e => { if (!e.pay || !canWrite || e.pay.ref || e.done) return e.done ? '<span class="note">залруулсан</span>' : ''; const p = e.pay;
+      if (p.src === 'manual') return '<span class="note">POS-оос засна</span>'; if (p.src === 'kontrola' && !isOwner) return '';
+      return `<button class="btn" type="button" data-sb="corr" data-id="${esc(e.bill.id)}" data-p="${esc(p.id)}">${p.txId ? '↩ Салгах' : '↩ Залруулах'}</button>`; };
+    put('sb-detail', `<div class="sb-box" id="sb-led"><h3>${esc(nm)} — нийлүүлэгчийн данс <span class="note mono">${esc(acc)}</span></h3>
+      <div class="tbl"><table><thead><tr><th>Огноо</th><th>Юу</th><th class="n">Дүн</th><th class="n">Үлдэгдэл</th><th>Хэн</th><th></th></tr></thead><tbody id="sb-led-b">${L.hasOpen ? `<tr><td>${esc(V.a)}</td><td>Эхний үлдэгдэл (өмнөх хугацаанаас)</td><td class="n"></td><td class="n">${fmt0(L.open)}</td><td></td><td></td></tr>` : ''}
+      ${L.rows.map(e => `<tr class="${e.x ? 'sb-x' : ''}"><td>${esc(e.d)}</td><td>${esc(e.what)}${e.warn ? ' <span class="chip c-bad">эзэмшигч биш баталсан</span>' : ''}</td><td class="n" style="color:${e.amt > 0 ? 'var(--bad)' : e.amt < 0 ? 'var(--ok)' : 'inherit'}">${e.amt > 0 ? '+' : e.amt < 0 ? '−' : ''}${fmt0(Math.abs(e.amt))}</td><td class="n"><b>${fmt0(e.bal)}</b></td><td>${esc(e.pay ? sbWho(e.by) : '')}</td><td>${act(e)}</td></tr>`).join('') || (L.hasOpen ? '' : '<tr><td colspan="6" class="empty">Энэ хугацаанд бичилт алга.</td></tr>')}</tbody></table></div>
+      <p class="note" style="margin:8px 0 0">«+» баталсан тооцоо (өр нэмэгдэнэ), «−» төлбөр. Сүүлийн мөрийн үлдэгдэл = одоогийн өр.</p></div>`); }
+  else put('sb-detail', '');
+  put('sb-bills', V.bills.length ? V.bills.map(({b, t}) => { const st = SB_ST[t.status] || SB_ST.open, pn = supPend(b), can = canWrite && t.status !== 'cancel' && t.rest > 0;
+    return `<tr class="${t.status === 'cancel' ? 'sb-x' : ''}"><td><span class="chip ${st[1]}">${st[0]}</span></td><td><b>${esc(b.sup || '')}</b>${b.acc ? '' : ' <span class="chip c-warn">данс алга</span>'}</td><td>${esc(sbPer(b))}</td><td>${esc(b.type || '')}</td><td class="n">${fmt0(b.q || 0)}</td><td class="n">${fmt0(b.amt)}</td><td class="n">${fmt0(t.paid)}</td><td class="n" style="${t.rest && t.status !== 'cancel' ? 'color:var(--bad);font-weight:700' : ''}">${fmt0(t.rest)}</td>
+      <td>${esc(b.approvedByName || sbWho(b.approvedBy))} · ${esc(localDay(b.approvedAt) || '')}${sbNotOwner(b) ? ' <span class="chip c-bad">эзэмшигч биш</span>' : ''}${pn.n ? `<div class="note">хүлээгдэж буй хүсэлт ${pn.n} · ${fmt0(pn.amt)} ₮</div>` : ''}${t.status === 'cancel' && b.cancelReason ? `<div class="note">шалтгаан: ${esc(b.cancelReason)}</div>` : ''}</td>
+      <td>${can ? `<button class="btn primary" type="button" data-sb="req" data-id="${esc(b.id)}">Төлбөрийн хүсэлт үүсгэх</button> <button class="btn" type="button" data-sb="pay" data-id="${esc(b.id)}">✍ Гараар төлбөр</button> ` : ''}${isOwner && t.status !== 'cancel' ? `<button class="btn bad" type="button" data-sb="cancel" data-id="${esc(b.id)}">✕ Цуцлах</button>` : ''}</td></tr>`; }).join('')
+    + `<tr style="font-weight:700"><td>Нийт</td><td></td><td></td><td></td><td class="n">${fmt0(V.bills.reduce((q, x) => q + (x.t.status === 'cancel' ? 0 : +x.b.q || 0), 0))}</td><td class="n">${fmt0(T.due)}</td><td class="n">${fmt0(T.paid)}</td><td class="n">${fmt0(T.rest)}</td><td></td><td></td></tr>`
+    : `<tr><td colspan="10" class="empty">${SB.loaded ? 'Тооцоо алга.' : 'Ачаалж байна…'}</td></tr>`);
+  { const nl = V.loose.filter(x => !x.r.skip).length, e = $('#sb-loose-n'); e.textContent = nl || ''; e.hidden = !nl; }
+  put('sb-loose', V.loose.length ? V.loose.map(({t, r, sup, mark, early}) => { const chip = r.skip ? ['Тооцоонд хамаарахгүй', 'c-grey'] : r.used > 0 ? ['⚠ Тооцооноос илүү', 'c-bad'] : early ? ['⚠ Тооцооны хугацаа дуусахаас өмнө', 'c-warn'] : ['⚠ Нээлттэй тооцоогүй', 'c-bad'];
+    return `<tr><td>${esc(String(t.dt).slice(0, 16).replace('T', ' '))}</td><td>${esc(sup || t.toName || '')}</td><td class="mono">${esc(t.toAcc || '')}</td><td class="n">${fmt0(t.amount)}</td><td class="n">${fmt0(r.used)}</td><td class="n" style="color:var(--bad)">${fmt0(r.skip ? (+t.amount || 0) - r.used : r.left)}</td><td><span class="chip ${chip[1]}">${chip[0]}</span>${mark && mark.note && r.skip ? `<div class="note">${esc(mark.note)} · ${esc(sbWho(mark.byMail))}</div>` : ''}</td>
+      <td>${r.skip ? (isOwner ? `<button class="btn" type="button" data-sb="unskip" data-tx="${esc(t.id)}">↩ Буцаах</button>` : '') : (canWrite ? `<button class="btn" type="button" data-sb="skip" data-tx="${esc(t.id)}">Тооцоонд хамаарахгүй</button> ` : '') + (isOwner ? `<button class="btn" type="button" data-sb="assign" data-tx="${esc(t.id)}">Тооцоонд тооцох</button>` : '')}</td></tr>`; }).join('')
+    : '<tr><td colspan="8" class="empty">Бүх шилжүүлэг тооцоонд орсон ✓</td></tr>');
+  put('sb-hist', V.hist.length ? V.hist.map(h => `<tr><td>${esc(fmtDT(h.at))}</td><td>${esc(h.sup || '')}</td><td>${esc(h.per)}</td><td>${esc(h.act)}</td><td class="n">${h.amt ? (h.amt > 0 ? '+' : '−') + fmt0(Math.abs(h.amt)) : ''}</td><td>${esc(h.by)}</td><td>${esc(h.note)}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">–</td></tr>');
+  sbFormDraw(V);
+}
+// small inline form (manual payment, correction, cancel, «not related», assign) — drawn once so typing is not lost on re-render
+function sbFormDraw(V){ const F = SB.form, sig = F ? JSON.stringify([F.kind, F.id, F.p, F.tx]) : ''; if (sig === SB.formSig) return; SB.formSig = sig; const box = $('#sb-form'); if (!F){ box.innerHTML = ''; return; }
+  const b = F.id ? SB.by[F.id] : null, t = b ? SUPB.totals(b) : null, tx = F.tx ? (S.banktx || []).find(x => x.id === F.tx) : null, head = b ? `${esc(b.sup || '')} · ${esc(sbPer(b))}` : tx ? `${esc(tx.toName || tx.toAcc || '')} · ${fmt0(tx.amount)} ₮ · ${esc(String(tx.dt).slice(0, 10))}` : '';
+  const btns = `<button class="btn primary" type="button" data-sbf="ok">Хадгалах</button><button class="btn" type="button" data-sbf="no">Болих</button><span class="note" id="sbf-msg"></span>`;
+  let h = '';
+  if (F.kind === 'pay') h = `<h3>✍ Гараар төлбөр бүртгэх — ${head}</h3><p class="note" style="margin:0 0 8px">Банкаар гараагүй төлбөр (бэлэн мөнгө, харилцан тооцоо). Банкны шилжүүлгийг гараар бичих шаардлагагүй — автоматаар орно.</p><div class="row"><label class="f">Огноо<input type="date" id="sbf-d" value="${today()}" style="width:auto"></label><label class="f">Дүн (₮)<input id="sbf-a" inputmode="numeric" value="${numFmt(t.rest)}" style="width:150px"></label><label class="f" style="flex:1 1 220px">Тайлбар *<input id="sbf-n" placeholder="Жишээ: бэлнээр өгсөн, харилцан тооцоо"></label></div><div class="row" style="margin-top:8px">${btns}</div>`;
+  else if (F.kind === 'corr'){ const p = (b.pays || []).find(x => x.id === F.p) || {}; h = `<h3>↩ ${p.txId ? 'Шилжүүлгийг тооцооноос салгах' : 'Төлбөрийг залруулах'} — ${head} · ${fmt0(p.amt)} ₮</h3><p class="note" style="margin:0 0 8px">Бичилт устахгүй: эсрэг дүнтэй залруулга нэмэгдэж, түүхэнд үлдэнэ.${p.txId ? ' Шилжүүлэг «тооцоонд хамаарахгүй» болж, банкны гүйлгээнд хүсэлтээр шалгагдана.' : ''}</p><div class="row"><label class="f" style="flex:1 1 260px">Шалтгаан *<input id="sbf-n" placeholder="Жишээ: энэ шилжүүлэг өмнөх өрийн төлбөр"></label></div><div class="row" style="margin-top:8px">${btns}</div>`; }
+  else if (F.kind === 'cancel') h = `<h3>✕ Тооцоог цуцлах — ${head} · ${fmt0(b.amt)} ₮</h3><p class="note" style="margin:0 0 8px">Цуцалсан тооцоо устахгүй, ✕ тэмдэгтэй үлдэнэ; шинэ төлбөрийн хүсэлт гаргах боломжгүй болно. POS самбарт мөн харагдана.</p><div class="row"><label class="f" style="flex:1 1 260px">Шалтгаан *<input id="sbf-n"></label></div><div class="row" style="margin-top:8px">${btns}</div>`;
+  else if (F.kind === 'skip') h = `<h3>Тооцоонд хамаарахгүй шилжүүлэг — ${head}</h3><p class="note" style="margin:0 0 8px">Энэ шилжүүлэг нийлүүлэгчийн тооцоонд тооцогдохгүй; «Банкны гүйлгээ» хэсэгт ердийн журмаар (хүсэлттэй эсэх) шалгагдана.</p><div class="row"><label class="f" style="flex:1 1 260px">Тайлбар *<input id="sbf-n" placeholder="Жишээ: өөр гэрээний төлбөр"></label></div><div class="row" style="margin-top:8px">${btns}</div>`;
+  else if (F.kind === 'assign'){ const r = V.P.tx[F.tx] || {left: 0}, opts = V.all.filter(x => x.t.status !== 'cancel' && x.t.rest > 0 && (!x.b.acc || !tx || SUPB.same(x.b.acc, tx.toAcc))).sort((x, y) => String(x.b.A).localeCompare(String(y.b.A)));
+    h = `<h3>Шилжүүлгийг тооцоонд тооцох — ${head}</h3><p class="note" style="margin:0 0 8px">Тооцоонд ороогүй ${fmt0(r.left)} ₮-ийг сонгосон тооцоонд (үлдэгдлийнх нь хэмжээнд) бүртгэнэ.</p><div class="row"><label class="f" style="flex:1 1 260px">Тооцоо<select id="sbf-b">${opts.map(x => `<option value="${esc(x.b.id)}">${esc(x.b.sup || '')} · ${esc(sbPer(x.b))} · үлдэгдэл ${fmt0(x.t.rest)} ₮</option>`).join('')}</select></label><label class="f" style="flex:1 1 200px">Тайлбар<input id="sbf-n"></label></div><div class="row" style="margin-top:8px">${opts.length ? btns : '<span class="note">Нээлттэй тооцоо алга.</span><button class="btn" type="button" data-sbf="no">Хаах</button>'}</div>`; }
+  box.innerHTML = `<div class="sb-box">${h}</div>`; setTimeout(() => { try{ box.scrollIntoView({behavior: 'smooth', block: 'center'}); const i = box.querySelector('#sbf-n'); if (i && F.kind !== 'pay') i.focus({preventScroll: true}); }catch(e){} }, 30);
+}
+async function sbFormSave(){ const F = SB.form; if (!F || !db) return; const msg = t => { const m = $('#sbf-msg'); if (m) m.textContent = t; }, note = (($('#sbf-n') || {}).value || '').trim(), now = new Date().toISOString(), rid = c => c + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), mail = sbMe();
+  const mark = (tx, skip, extra) => db.doc('supmark/' + tx.id).set({skip, by: me, byMail: mail, at: now, note, amt: +tx.amount || 0, dt: tx.dt || '', toAcc: String(tx.toAcc || ''), ...(extra || {})}, {merge: true});
+  try{
+    if (F.kind === 'pay'){ const amt = Math.round(parseAmt($('#sbf-a').value)), d = $('#sbf-d').value; if (!(amt > 0) || !d || !note){ msg('Огноо, дүн, тайлбарыг бөглөнө үү.'); return; }
+      await sbEdit(F.id, b => { const t = SUPB.totals(b); if (b.status === 'cancel') throw new Error('Тооцоо цуцлагдсан.'); if (amt > t.rest) throw new Error(`Үлдэгдлээс (${fmt0(t.rest)} ₮) их байна.`); return {pays: (b.pays || []).concat([{id: rid('k'), src: 'kontrola', at: SUPB.iso(d + 'T12:00:00'), amt, bank: '', note, by: mail}])}; }); }
+    else if (F.kind === 'corr'){ if (!note){ msg('Шалтгааныг бичнэ үү.'); return; } let txId = '';
+      await sbEdit(F.id, b => { const p = (b.pays || []).find(x => x.id === F.p); if (!p || p.ref || (b.pays || []).some(x => x.ref === p.id)) throw new Error('Энэ бичилтийг аль хэдийн залруулсан.'); if (p.src === 'manual') throw new Error('POS-оос оруулсан бичилтийг POS самбараас засна.'); if (p.src === 'kontrola' && !isOwner) throw new Error('Зөвхөн эзэмшигч залруулна.');
+        txId = p.txId || ''; const c = {id: rid('c'), at: now, amt: -Math.round(+p.amt || 0), ref: p.id, by: mail, note}; if (txId) c.txId = txId; return {pays: (b.pays || []).concat([c])}; });
+      if (txId){ const tx = (S.banktx || []).find(x => x.id === txId) || {id: txId}; await mark(tx, true, {sup: (SB.by[F.id] || {}).sup || ''}); } }
+    else if (F.kind === 'cancel'){ if (!isOwner) return; if (!note){ msg('Шалтгааныг бичнэ үү.'); return; } await sbEdit(F.id, b => ({set: {status: 'cancel', cancelBy: mail, cancelReason: note, cancelAt: now}})); }
+    else if (F.kind === 'skip'){ if (!note){ msg('Тайлбар бичнэ үү.'); return; } const tx = (S.banktx || []).find(x => x.id === F.tx); if (!tx) return; const r = supState().tx[F.tx] || {}; await mark(tx, true, {sup: r.sup || ''}); }
+    else if (F.kind === 'assign'){ if (!isOwner) return; const tx = (S.banktx || []).find(x => x.id === F.tx), bid = ($('#sbf-b') || {}).value; if (!tx || !bid) return; const left = (supState().tx[F.tx] || {}).left || 0; if (!(left > 0)){ msg('Энэ шилжүүлэг бүрэн тооцогдсон.'); return; }
+      await sbEdit(bid, b => { const t = SUPB.totals(b); if (b.status === 'cancel' || !(t.rest > 0)) throw new Error('Энэ тооцоо хаагдсан.'); let k = 0, id = 't' + tx.id; while ((b.pays || []).some(p => p.id === id)) id = 't' + tx.id + '.' + (++k);
+        return {pays: (b.pays || []).concat([{id, at: SUPB.iso(tx.dt), amt: Math.min(left, t.rest), txId: String(tx.id), reqId: '', bank: ACC_LABEL[normAcc(tx.fromAcc)] || String(tx.fromAcc || ''), acc: String(tx.toAcc || ''), by: mail, note: note || 'эзэмшигч гараар тооцсон', hand: true}])}; }); }
+    SB.form = null; render();
+  }catch(err){ msg(err && err.code === 'permission-denied' ? 'Танд энэ үйлдлийг хийх эрх алга.' : (err && err.message) || 'Хадгалж чадсангүй.'); }
+}
+// «Төлбөрийн хүсэлт үүсгэх»: an ordinary payment request, pre-filled; it carries supbill so the instalment is tied to the settlement
+function supReq(id){ const b = SB.by[id]; if (!b) return; const t = SUPB.totals(b), pn = supPend(b), amt = Math.max(0, t.rest - pn.amt);
+  showTab('req'); setReqEdit(null); window.RQ_DRAFT = null; window.RQ_SUP = {id};
+  $('#rq-payee').value = b.sup || ''; $('#rq-acc').value = b.acc || ''; $('#rq-amt').value = numFmt(amt); $('#rq-note').value = `${b.sup || ''} ${String(b.A || '').replace(/-/g, '.')}–${String(b.B || '').slice(5, 7) === String(b.A || '').slice(5, 7) ? String(b.B || '').slice(8, 10) : String(b.B || '').slice(5, 10).replace('-', '.')} тооцоо`;
+  $('#rq-title').textContent = 'Нийлүүлэгчийн тооцооны төлбөр: ' + (b.sup || '') + ' · ' + sbPer(b);
+  $('#rq-msg').textContent = `Баталсан ${fmt0(b.amt)} ₮ · төлсөн ${fmt0(t.paid)} ₮${pn.n ? ` · хүлээгдэж буй хүсэлт ${fmt0(pn.amt)} ₮` : ''} · одоо хүсэх боломжтой ${fmt0(amt)} ₮. Дүнг өөрчилж болно; үлдэгдлээс хэтэрвэл эсвэл данс өөр бол эзэмшигчийн зөвшөөрөл шаардана.${b.acc ? '' : ' POS-д данс бүртгэгдээгүй тул дансыг гараар оруулна (зөвшөөрөл шаардана).'}`;
+  $('#rq-cancel-edit').hidden = false; $('#req-form-card').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+$('#rq-cancel-edit').addEventListener('click', () => { window.RQ_SUP = null; });
+// Excel: follows the same period / supplier / status filters as the screen
+async function sbXl(){ try{ if (window.VIVI_XLSX) await VIVI_XLSX.load(); }catch(e){} const XS = window.XLSX; if (!XS){ alert('Excel сан ачаалагдсангүй. Сүлжээгээ шалгаад дахин дарна уу.'); return; } const V = sbView(); if (!V.bills.length && !V.hist.length){ alert('Энэ хугацаа, шүүлтүүрт өгөгдөл алга.'); return; }
+  const per = V.a || V.z ? (V.a || '…') + ' – ' + (V.z || '…') : 'бүх хугацаа', stT = s => (SB_ST[s] || SB_ST.open)[0];
+  const A = [['Нийлүүлэгчийн тооцоо', per], ['Төлөв', 'Нийлүүлэгч', 'Данс', 'Төрөл', 'Эхлэх', 'Дуусах', 'Ширхэг', 'Баталсан дүн (₮)', 'Төлсөн (₮)', 'Үлдэгдэл (₮)', 'Баталсан хүн', 'Баталсан огноо', 'Эзэмшигч баталсан', 'Цуцалсан шалтгаан']];
+  let d = 0, p = 0, r = 0; for (const {b, t} of V.bills){ A.push([stT(t.status), b.sup || '', b.acc || '', b.type || '', b.A || '', b.B || '', +b.q || 0, Math.round(+b.amt || 0), t.paid, t.rest, b.approvedByName || b.approvedBy || '', fmtDT(b.approvedAt), sbNotOwner(b) ? 'ҮГҮЙ' : 'тийм', b.cancelReason || '']); if (t.status !== 'cancel'){ d += Math.round(+b.amt || 0); p += t.paid; r += t.rest; } }
+  A.push([], ['Нийт (цуцалсныг оруулаагүй)', '', '', '', '', '', '', d, p, r]);
+  const Bq = [['Төлбөр', per], ['Огноо', 'Нийлүүлэгч', 'Тооцооны хугацаа', 'Дүн (₮)', 'Төрөл', 'Банк / данснаас', 'Нийлүүлэгчийн данс', 'Банкны гүйлгээний ID', 'Хүсэлтийн ID', 'Хэн', 'Тайлбар']]; let ps = 0;
+  for (const {b} of V.bills) for (const x of b.pays || []){ Bq.push([fmtDT(x.at), b.sup || '', sbPer(b), Math.round(+x.amt || 0), sbPayKind(x), x.bank || '', x.acc || '', x.txId || '', x.reqId || '', x.by === 'auto' ? 'Систем' : x.by || '', x.note || '']); ps += Math.round(+x.amt || 0); }
+  Bq.push([], ['Нийт', '', '', ps]);
+  const C = [['Түүх — хэн, юу, хэзээ', per], ['Хэзээ', 'Нийлүүлэгч', 'Тооцоо', 'Үйлдэл', 'Дүн (₮)', 'Хэн', 'Тайлбар']]; for (const h of V.hist) C.push([fmtDT(h.at), h.sup || '', h.per, h.act, h.amt || '', h.by, h.note]);
+  const sheet = (rows, cols, nums) => { const ws = XS.utils.aoa_to_sheet(rows); ws['!cols'] = cols.map(w => ({wch: w})); for (let i = 2; i < rows.length; i++) for (const c of nums){ const cell = ws[XS.utils.encode_cell({r: i, c})]; if (cell && typeof cell.v === 'number') cell.z = '#,##0'; } return ws; };
+  const wb = XS.utils.book_new(); XS.utils.book_append_sheet(wb, sheet(A, [16, 26, 16, 14, 11, 11, 9, 16, 16, 16, 18, 17, 12, 30], [6, 7, 8, 9]), 'Тооцоо'); XS.utils.book_append_sheet(wb, sheet(Bq, [17, 26, 18, 16, 34, 26, 18, 26, 22, 24, 34], [3]), 'Төлбөр'); XS.utils.book_append_sheet(wb, sheet(C, [17, 26, 18, 44, 16, 18, 40], [4]), 'Түүх');
+  window.SB_XL = {A, B: Bq, C}; XS.writeFile(wb, `VIVI_niiluulegch_tootsoo_${V.a || 'buh'}_${V.z || today()}.xlsx`); }
+{ const P = document.querySelector('[data-panel="sup"]');
+  $('#sb-a').addEventListener('change', e => { const r = sbRange(); SB.a = e.target.value; SB.z = SB.q ? r[1] : SB.z; SB.q = ''; render(); });
+  $('#sb-z').addEventListener('change', e => { const r = sbRange(); SB.z = e.target.value; SB.a = SB.q ? r[0] : SB.a; SB.q = ''; render(); });
+  $('#sb-sup').addEventListener('change', e => { SB.sup = e.target.value; if (SB.sup) SB.open = SB.sup; render(); });
+  $('#sb-st').addEventListener('change', e => { SB.st = e.target.value; render(); });
+  $('#sb-xl').addEventListener('click', sbXl);
+  P.addEventListener('click', e => { const q = e.target.closest('#sb-q button'); if (q){ SB.q = q.dataset.q; render(); return; }
+    const f = e.target.closest('[data-sbf]'); if (f){ if (f.dataset.sbf === 'no'){ SB.form = null; render(); } else { f.disabled = true; sbFormSave().finally(() => { f.disabled = false; }); } return; }
+    const b = e.target.closest('[data-sb]'); if (!b) return; const a = b.dataset.sb;
+    if (a === 'open'){ SB.open = SB.open === b.dataset.k ? '' : b.dataset.k; render(); if (SB.open) setTimeout(() => { const l = $('#sb-led'); if (l) l.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 40); }
+    else if (a === 'req') supReq(b.dataset.id);
+    else if (a === 'unskip'){ if (isOwner && db) db.doc('supmark/' + b.dataset.tx).set({skip: false, by: me, byMail: sbMe(), at: new Date().toISOString()}, {merge: true}).catch(alertMsg); }
+    else { SB.form = a === 'skip' || a === 'assign' ? {kind: a, tx: b.dataset.tx} : {kind: a, id: b.dataset.id, p: b.dataset.p || ''}; render(); } });
+}
+function supBadge(){ const e = document.getElementById('t-sup'); if (!e) return; const n = SB.loaded ? supOpen().n : 0, tx = n ? String(n) : ''; if (e.textContent !== tx || e.hidden !== !n){ e.textContent = tx; e.hidden = !n; if (typeof renderNav === 'function') try{ renderNav(); }catch(err){} } }
+{ const _ri5 = renderInner; renderInner = function(){ _ri5.apply(this, arguments); try{ supBadge(); if (SB.loaded && supState().ops.length) supSyncSoon(); if (pVis('sup')) renderSup(); }catch(e){ console.warn('sup', e); } }; }
+
 { const _show = showTab; showTab = function(t){ try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
@@ -10621,9 +10923,9 @@ else VIVIFB.start(async () => {
   if (!isOwner){
     try{ const a = await db.doc('config/access').get(); const x = a.exists ? a.data() : {}; ALLOW = {...DEFAULT_PERMS, ...((x.perms || {})[String(user.email()).toLowerCase()] || {})}; }catch(e){ console.warn(e); }
   }
-  ALLOW.rcv = ['fc','dr','ns','ht'].some(k => ALLOW['rcv_' + k]); ALLOW.inv = !!(ALLOW.inv || ALLOW.invadm); ALLOW.chat = true; ALLOW.today = !!(isOwner || ALLOW.req || ALLOW.bank || ALLOW.rev || ALLOW.cash || ALLOW.bal || ALLOW.pay); ALLOW.flow = !!(isOwner || (ALLOW.bank && ALLOW.bal) || ALLOW.bal); ALLOW.anal = !!ALLOW.daily; ALLOW.rot = !!ALLOW.daily; ALLOW.data = !!(ALLOW.daily || ALLOW.rev || ALLOW.cash || isOwner); if (ALLOW.req) ALLOW.reqsub = false;   // an accountant makes real requests; the employee form is only for people without «Төлбөрийн хүсэлт»
+  ALLOW.rcv = ['fc','dr','ns','ht'].some(k => ALLOW['rcv_' + k]); ALLOW.inv = !!(ALLOW.inv || ALLOW.invadm); ALLOW.chat = true; ALLOW.sup = !!(isOwner || ALLOW.req); ALLOW.today = !!(isOwner || ALLOW.req || ALLOW.bank || ALLOW.rev || ALLOW.cash || ALLOW.bal || ALLOW.pay); ALLOW.flow = !!(isOwner || (ALLOW.bank && ALLOW.bal) || ALLOW.bal); ALLOW.anal = !!ALLOW.daily; ALLOW.rot = !!ALLOW.daily; ALLOW.data = !!(ALLOW.daily || ALLOW.rev || ALLOW.cash || isOwner); if (ALLOW.req) ALLOW.reqsub = false;   // an accountant makes real requests; the employee form is only for people without «Төлбөрийн хүсэлт»
   window.ALLOWX = ALLOW; if (!isOwner && !ALLOW.req && !ALLOW.rev) $('#role').textContent = 'Ажилтан · ' + user.email();
-  const TABS = {today:'today', daily:'daily', req:'req', bank:'bank', rev:'rev', cash:'cash', bal:'bal', pay:'pay', pl:'pl', wh:'wh', rcv:'rcv', inv:'inv', reqsub:'rqs', contr:'contr', flow:'flow', hr:'hr', chat:'chat', anal:'anal', rot:'rot', data:'data'}, KPI = {req:'#k-pend', bank:'#k-unm', cash:'#k-cash', bal:'#k-bal'};
+  const TABS = {today:'today', daily:'daily', req:'req', bank:'bank', rev:'rev', cash:'cash', bal:'bal', pay:'pay', pl:'pl', wh:'wh', rcv:'rcv', inv:'inv', reqsub:'rqs', contr:'contr', flow:'flow', hr:'hr', chat:'chat', anal:'anal', rot:'rot', data:'data', sup:'sup'}, KPI = {req:'#k-pend', bank:'#k-unm', cash:'#k-cash', bal:'#k-bal'};
   const OFF = new Set(['wh', 'rcv', 'inv', 'rot']);   // upd184: warehouse → VIVI POS panel
   for (const k in TABS){ const b = document.querySelector(`nav.tabs button[data-tab="${TABS[k]}"]`); if (b) b.hidden = !ALLOW[k] || OFF.has(TABS[k]) || (TABS[k] === 'rqs' && !!ALLOW.req); if (KPI[k]) $(KPI[k]).closest('.kpi').hidden = !ALLOW[k]; }   // upd184: staff requests are in «Төлбөрийн хүсэлт» (📨 Ажилтны хүсэлт) for whoever has it
   { const cur = document.querySelector('nav.tabs button[aria-selected="true"]'); if (!cur || cur.hidden){ const first = [...document.querySelectorAll('nav.tabs button')].find(b => !b.hidden); if (first) showTab(first.dataset.tab); } }
@@ -10631,7 +10933,7 @@ else VIVIFB.start(async () => {
   else if (![...document.querySelectorAll('nav.tabs button')].some(b => !b.hidden)) gate('Агуулахын ажил <b>VIVI POS самбар</b> руу шилжсэн: <a href="https://munkhdorjvivi-beep.github.io/vivi-pos/panel.html">POS самбар нээх</a>', true);
   // ----- start: only what the first screen needs (requests, bank KPI, cash KPI, balances, chat); every other part loads when its tab is first opened -----
   const LZ = {}, need = k => { const f = LZ[k]; if (!f) return; delete LZ[k]; try{ const t0 = performance.now(); f(); PERF.lazy[k] = Math.round(performance.now() - t0); }catch(e){ console.warn('lazy', k, e); } };
-  const LZ_TAB = {today: [], req: [], bank: [], rev: ['runs', 'daily', 'stmt', 'fix'], cash: ['runs', 'fix'], bal: ['runs', 'stmt', 'daily'], pay: ['pay', 'fix', 'data'], pl: ['pl', 'pay', 'runs', 'stmt', 'daily', 'data'],
+  const LZ_TAB = {today: [], req: [], sup: [], bank: [], rev: ['runs', 'daily', 'stmt', 'fix'], cash: ['runs', 'fix'], bal: ['runs', 'stmt', 'daily'], pay: ['pay', 'fix', 'data'], pl: ['pl', 'pay', 'runs', 'stmt', 'daily', 'data'],
     wh: ['wh'], rcv: ['wh'], inv: ['inv'], hr: ['hr', 'pay'], daily: ['daily', 'runs', 'stmt', 'snap', 'data'], anal: ['daily', 'snap'], rot: ['daily', 'snap'], data: ['data', 'daily', 'snap', 'runs', 'stmt'],
     flow: ['stmt', 'runs', 'daily', 'data', 'pl'], contr: ['stmt'], set: ['audit']};
   window.VIVI_NEED = t => (LZ_TAB[t] || []).forEach(need);
@@ -10659,6 +10961,8 @@ else VIVIFB.start(async () => {
     const got = {}; for (const k of ['fc','dr','ns','ht']) if (ALLOW['rcv_' + k]) db.collection('ship').where('store', '==', k).onSnapshot(s => { got[k] = s.docs.map(d => ({id: d.id, ...d.data()})); WS.ships = [].concat(...Object.values(got)); render(); }, onErr);
   }
   if (ALLOW.req) db.collection('recurring').onSnapshot(s => { S.recurring = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, onErr);
+  if (ALLOW.sup){ db.collection('supbill').onSnapshot(s => { SB.list = s.docs.map(d => ({id: d.id, ...d.data()})); SB.by = Object.fromEntries(SB.list.map(b => [b.id, b])); SB.loaded = true; SB.v++; render(); supSyncSoon(); }, onErr);
+    db.collection('supmark').onSnapshot(s => { SB.marks = {}; SB.markDocs = s.docs.map(d => ({id: d.id, ...d.data()})); SB.markDocs.forEach(m => { if (m.skip) SB.marks[m.id] = true; }); SB.v++; render(); supSyncSoon(); }, onErr); }
   if (ALLOW.req) db.collection('approvals').onSnapshot(s => { S.approvals = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); render(); }, onErr);
   const since = new Date(Date.now() - 45*86400e3).toISOString().slice(0,10);  // last 45 days keeps reads inside the free plan
   let bankRecent = [], bankOld = {};
