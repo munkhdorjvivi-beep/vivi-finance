@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd208</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd209</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1748,9 +1748,19 @@ const RECON = (() => {
     for (const st of shops) for (const d of days){ const PP = P.filter(p => p.st === st && p.d === d && free(p) && (p.g === 'card' || p.g === 'qt')), BB = B.filter(b => b.d === d && !b.m && (b.st === st || b.st === '*')); if (!PP.length || !BB.length) continue;
       pass(PP, BB, (p, b) => { const x = dts(p, b); return eq(p.amt, b.amt) && x != null && (Math.abs(x) <= WIN.fin + 60 || shift(x + 30)) ? Math.abs(x) : null; }, 'F', (p, b) => ({x: p.g !== b.g})); }
 
+    // 6.1 exchange: the cashier refunds the old receipt and closes the new one as «transfer» (or a card test sale is cancelled by a refund) — no money moves.
+    //     an unpaired payment equal to a refund receipt (or 2–3 of them) of the same shop, made 0–7 days before → not missing money
+    const RF = ((opt && opt.refunds) || []).map((r, i) => ({i, st: r.store, d: r.d, amt: R(r.amt), no: r.no || '', used: false}));
+    if (RF.length){ const back = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - n); return t.toISOString().slice(0, 10); };
+      const cand = p => RF.filter(r => !r.used && r.st === p.st && r.d <= p.d && r.d >= back(p.d, 7));
+      const FP = P.filter(p => free(p) && p.amt > 0 && (p.g === 'card' || p.g === 'qt')).sort((a, b) => b.amt - a.amt);
+      for (const p of FP){ const C = cand(p); let hit = C.filter(r => eq(r.amt, p.amt)).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 1);
+        if (!hit.length) outer: for (let a = 0; a < C.length; a++) for (let b = a + 1; b < C.length; b++){ if (eq(C[a].amt + C[b].amt, p.amt)){ hit = [C[a], C[b]]; break outer; } for (let c = b + 1; c < C.length; c++) if (eq(C[a].amt + C[b].amt + C[c].amt, p.amt)){ hit = [C[a], C[b], C[c]]; break outer; } }
+        if (hit.length){ hit.forEach(r => { r.used = true; }); p.m = {k: 'SW', rf: hit.map(r => r.d + ' ' + r.no + ' ' + r.amt).join(' + ')}; } }
+      for (const p of FP){ if (p.m) continue; const n = cand(p).filter(r => Math.abs(r.amt - p.amt) / p.amt <= 0.01).sort((a, b) => Math.abs(a.amt - p.amt) - Math.abs(b.amt - p.amt))[0]; if (n) p.hint = 'солилт байж магадгүй: буцаалт ' + n.d + ' ' + n.no + ' · ' + n.amt + ' ₮ — баталгаажуулна уу'; } }
     // ---- day × shop × group totals (bank − POS) ----
     const cells = {}; const cell = (st, d) => cells[st + '|' + d] || (cells[st + '|' + d] = {st, d, pos: {card: 0, qt: 0, cash: 0, credit: 0, swap: 0}, bank: {card: 0, qt: 0}, nP: 0, nB: 0});
-    for (const p of P) cell(p.st, p.d).pos[p.g] += p.amt;
+    for (const p of P){ const c = cell(p.st, p.d); if (p.m && p.m.k === 'SW') c.pos.swap += p.amt; else c.pos[p.g] += p.amt; }   // an exchange is not money to come in
     const bById = B, pById = P;
     for (const b of B){ let st = b.st; if (st === '*' || st === '?'){ if (b.m && pById[b.m.p]) st = pById[b.m.p].st; else continue; }   // the collecting account counts for a shop only through a matched receipt
       if (b.m && b.m.k === 'K7') st = pById[b.m.p].st;
@@ -1760,6 +1770,7 @@ const RECON = (() => {
     const freeP = {}; for (const p of P) if (free(p) && p.amt > 0 && (p.g === 'card' || p.g === 'qt')){ const k = p.st + '|' + p.d; (freeP[k] = freeP[k] || []).push(p); }
     for (const p of P){ const c = cells[p.st + '|' + p.d], bs = bOf(p), b = bs[0];
       const base = {st: p.st, d: p.d, kas: p.kas, till: p.till, t: p.t, no: p.no, form: p.form, pbank: p.bank, g: p.g, amt: p.amt, pi: p.i, bank: b ? bs.map(x => x.src === 'term' ? x.bank + ' ' + x.term : x.acc).join(' + ') : '', bt: b ? bs.map(x => x.t).join(' + ') : '', bamt: b ? bs.reduce((a, x) => a + x.raw, 0) : null, bg: b ? b.g : '', bkind: b ? (b.src === 'term' ? 'card' : b.kind) : '', appr: b ? bs.map(x => x.appr).filter(Boolean).join(' ') : '', desc: b ? b.desc : ''};
+      if (p.m && p.m.k === 'SW'){ rows.push(Object.assign(base, {cat: 'Х', pass: 'SW', diff: 0, sw: 1, why: 'солилт / буцаалтаар цуцалсан — мөнгөн гүйлгээгүй (буцаалт: ' + p.m.rf + '). Авлага үүсэхгүй; POS-д «Солилт» гэж бүртгэнэ'})); continue; }
       if (p.m && p.m.k !== 'void'){ const m = p.m, x = m.x || m.k === 'K7';
         if (x) rows.push(Object.assign(base, {cat: 'Х', pass: m.k, diff: m.diff || 0, why: m.k === 'K7' ? 'өөр дэлгүүрийн терминал (' + m.other + ')' : 'POS-д хэлбэр буруу: ' + (b.src === 'term' ? 'картаар төлсөн' : b.kind === 'qpay' ? 'QPay-ээр төлсөн' : 'шилжүүлгээр төлсөн')}));
         else if (m.diff) rows.push(Object.assign(base, {cat: 'Д', pass: m.k, diff: m.diff, why: m.diff < 0 ? 'дутуу орсон' : 'илүү орсон'}));
@@ -1768,7 +1779,7 @@ const RECON = (() => {
       if (p.m || !(p.amt > 0) || (p.g !== 'card' && p.g !== 'qt')) continue;
       const diff = c.bank[p.g] - c.pos[p.g];
       if (gapDay(p.st, p.d) && p.g === 'qt') rows.push(Object.assign(base, {cat: 'Т', diff: -p.amt, why: 'хуулга дутуу — дахин оруулах'}));
-      else if (diff <= -cfg.tol) rows.push(Object.assign(base, {cat: (freeP[p.st + '|' + p.d] || []).length >= cfg.bulk ? 'Б' : 'А', diff: -p.amt, why: 'банк/терминалд олдсонгүй'}));
+      else if (diff <= -cfg.tol) rows.push(Object.assign(base, {cat: (freeP[p.st + '|' + p.d] || []).length >= cfg.bulk ? 'Б' : 'А', diff: -p.amt, why: 'банк/терминалд олдсонгүй' + (p.hint ? ' · ' + p.hint : '')}));
       else if (opt && opt.all) rows.push(Object.assign(base, {cat: '', pass: '', diff: 0, why: 'хосгүй, өдрийн дүн таарсан'}));
     }
     const noPos = {};
@@ -1871,6 +1882,13 @@ const VIVI = (() => {
   function parseRows0(rows, name){
     // merchant statements: every card payment on our terminals (Khan «Картаар үйлчлэгч байгууллага» detailed report; Golomt …_success / …_failed)
     { const mp = parseMerchant(rows, name); if (mp) return mp; }
+    // refund report by item (title «…буцаалт…»): one refund receipt = its items summed
+    if (rows.slice(0, 6).some(r => (r || []).some(v => /буцаалт/i.test(String(v == null ? '' : v))))){ const hr = findRow(rows, r => r.includes('Байршил') && r.includes('Барааны код'));
+      if (hr >= 0){ const c = rows[hr].map(str), ix = k => c.indexOf(k), iD = ix('Огноо'), iS = ix('Байршил'), iT = ix('Нийт дүн'), iP = ix('Үнэ'), iQ = ix('Тоо хэмжээ'), out = []; let cur = null;
+        for (const r of rows.slice(hr + 1)){ const a = str(r[0]); if (/^Баримт/.test(a)){ cur = {no: a.replace(/\s+/g, ' ').trim(), d: '', store: '', amt: 0, n: 0}; out.push(cur); continue; }
+          const dt = toDT(r[iD]), st = str(r[iS]); if (!cur || !dt || !st) continue; const q = num(r[iQ]), v = iT >= 0 ? num(r[iT]) : num(r[iP]) * q; if (!(q > 0 && q < 1000) || !(v >= 0 && v < 5e7)) continue;   // a broken line (bar code typed as quantity) is skipped
+          cur.d = iso(dt); cur.store = st; cur.amt += v; cur.n += q; }
+        const L = out.filter(x => x.d && x.amt > 0).map(x => ({...x, amt: Math.round(x.amt)})); if (L.length) return {type: 'refund', label: 'Smart – буцаалтын жагсаалт', rows: L}; } }
     // POS payment-form report
     let h = findRow(rows, r => r.includes('Төлбөрийн хэлбэр') && r.includes('Дүн'));
     if (h >= 0){
@@ -2278,7 +2296,7 @@ const VIVI = (() => {
       kas.cov = {days: all.size, withKas: wk.size, miss: [...all].filter(d => !wk.has(d)).sort()}; }
     const explain = explainDiffs({d0, d1, forms, smart, bank, ncBankRows, cash, W, kas});
     const card = cardModel(smart, files.filter(f => f.type === 'merchant'), bank, d0, d1);
-    let recon = null; try{ recon = RECON.run(smart, [].concat(...files.filter(f => f.type === 'merchant').map(f => f.rows || [])), bank, {d0, d1, cfg: {own: [...OWN]}}); }catch(e){ if (typeof console !== 'undefined') console.warn('recon', e); }
+    let recon = null; try{ recon = RECON.run(smart, [].concat(...files.filter(f => f.type === 'merchant').map(f => f.rows || [])), bank, {d0, d1, cfg: {own: [...OWN]}, refunds: [].concat(...files.filter(f => f.type === 'refund').map(f => f.rows || []))}); }catch(e){ if (typeof console !== 'undefined') console.warn('recon', e); }
     return {recon, card, d0, d1, summary, cash, noncash, deposits: allDeps, totals, forms, waterfall: W, kas, explain, nSmart: smart.length, nBank: bank.length, detail: FD, ledger: LED, spRec};
   }
   // ---------- why the forms differ: every day × store × form difference gets a reason ----------
@@ -5041,7 +5059,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 8;
+const CALC_V = 9;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
@@ -5215,7 +5233,7 @@ function loadStyledXLSX(){
 // the saved control keeps its statements (in chunks), so anyone who can see it can download the full Excel later
 const RAW_CHUNK = 300000;
 async function saveRaw(files, id){
-  const keep = files.filter(f => f.type === 'bank' || f.type === 'smart' || f.type === 'merchant').map(f => ({type: f.type, bank: f.bank || null, acc: f.acc || null, per: f.per || null, terms: f.terms || null, mid: f.mid || null, failed: f.failed || null, label: f.label, file: f.file || '', rows: f.rows.map(r => r.dt instanceof Date ? {...r, dt: +r.dt} : r)}));
+  const keep = files.filter(f => f.type === 'bank' || f.type === 'smart' || f.type === 'merchant' || f.type === 'refund').map(f => ({type: f.type, bank: f.bank || null, acc: f.acc || null, per: f.per || null, terms: f.terms || null, mid: f.mid || null, failed: f.failed || null, label: f.label, file: f.file || '', rows: f.rows.map(r => r.dt instanceof Date ? {...r, dt: +r.dt} : r)}));
   const str = JSON.stringify(keep), n = Math.ceil(str.length / RAW_CHUNK);
   for (let i = 0; i < n; i++) await db.doc('cashraw/' + id + '_' + i).set({part: str.slice(i * RAW_CHUNK, (i + 1) * RAW_CHUNK), i, run: id, by: me, at: new Date().toISOString()});
   return n;
@@ -11079,7 +11097,8 @@ async function rcFormSave(run){ const F = RCF.form; if (!F || !db) return; const
   const diff = r.cat === 'Х' ? -(r.amt || 0) : r.cat === 'И' ? (r.bamt || 0) : (r.diff || 0), status = amt < FIX.LIMIT || isOwner ? 'done' : 'pending';
   const doc = {run: 'row', key: F.key, link: '', store: r.st, d: r.d, ch: rcnCh(r.g), diff: Math.round(diff), act, amt, kas: act === 'kas' ? kas : '', note, status, by: me, at: now, ownerNotified: status !== 'pending', lim: FIX.LIMIT,
     row: {cat: r.cat, t: r.t || '', no: r.no || '', amt: r.amt != null ? r.amt : null, pbank: r.pbank || '', bank: r.bank || '', bt: r.bt || '', bamt: r.bamt != null ? r.bamt : null, kas: r.kas || ''}};
-  if (r.cat === 'Х'){ if (r.bkind) doc.ch2 = r.bkind === 'card' ? 'pos' : 'qpay'; if (act !== 'kas'){ doc.mv = amt; doc.amt = 0; doc.status = 'done'; doc.ownerNotified = true; } }   // wrong form: no money is missing → nothing to approve
+  if (r.sw){ doc.mv = 0; doc.amt = 0; doc.status = 'done'; doc.ownerNotified = true; }
+  else if (r.cat === 'Х'){ if (r.bkind) doc.ch2 = r.bkind === 'card' ? 'pos' : 'qpay'; if (act !== 'kas'){ doc.mv = amt; doc.amt = 0; doc.status = 'done'; doc.ownerNotified = true; } }   // wrong form: no money is missing → nothing to approve
   try{ await db.collection('revfix').add(doc); RCF.form = null; render(); }catch(e){ msg(e && e.code === 'permission-denied' ? 'Эрх алга (эсвэл дүн босгоос их).' : 'Хадгалж чадсангүй.'); } }
 document.addEventListener('click', e => { const b = e.target.closest('[data-rcf]'); if (b){ RCF.form = {key: b.dataset.rcf}; RCF.sig = ''; render(); return; }
   if (e.target.closest('#rcf-no')){ RCF.form = null; render(); return; }
@@ -11097,7 +11116,7 @@ const RCN = {cat: '', html: '', only: false};
 function rcnSel(){ if (!RCN.only || typeof RV === 'undefined' || !RV.sel) return null; const p = String(RV.sel).split('|'), d = p.find(x => /^\d{4}-\d\d-\d\d$/.test(x)), st = p.find(x => x !== d && x && !/^[a-z]*$/.test(x)); return d && st ? [st, d] : null; }
 const RC_CAT = {'Х': ['Х · Буруу хэлбэр', 'c-warn', 'Мөнгө орсон, POS-д хэлбэр буруу (эсвэл өөр дэлгүүрийн терминал). POS-д засна, авлага үүсэхгүй.'], 'Д': ['Д · Дүн зөрүүтэй', 'c-acc', 'Хосолсон, дүн зөрүүтэй. Дутуу бол кассчнаас тайлбар авна.'], 'А': ['А · Ороогүй', 'c-bad', 'Бүх алхмын дараа ч банк/терминалд олдоогүй. Слип авна; олдохгүй бол авлага.'], 'Б': ['Б · Бөөнөөр ороогүй', 'c-bad', 'Нэг өдөрт 10+ хосгүй мөр — эхлээд хуулга/өөр данс шалгана.'], 'И': ['И · POS-д бүртгэлгүй', 'c-ok', 'Дансанд/терминалд орсон, POS-д алга — хэний борлуулалт болохыг тодруулна.'], 'Т': ['Т · Хуулга дутуу', 'c-grey', 'Тэр өдрийн хуулга тасарсан — дахин оруулна.']};
 const RC_G = {card: 'Карт', qt: 'QPay/шилжүүлэг', cash: 'Бэлэн'}, RC_BK = {card: 'Карт (терминал)', qpay: 'QPay', transfer: 'Шилжүүлэг'};
-function trimRecon(r){ if (!r) return null; const keep = ['cat', 'pass', 'st', 'd', 'kas', 'till', 't', 'no', 'pbank', 'g', 'amt', 'bank', 'bt', 'bamt', 'bkind', 'appr', 'desc', 'diff', 'why'];
+function trimRecon(r){ if (!r) return null; const keep = ['sw', 'cat', 'pass', 'st', 'd', 'kas', 'till', 't', 'no', 'pbank', 'g', 'amt', 'bank', 'bt', 'bamt', 'bkind', 'appr', 'desc', 'diff', 'why'];
   return {v: 2, rows: (r.rows || []).slice(0, 1500).map(x => { const o = {}; for (const k of keep) if (x[k] != null && x[k] !== '') o[k] = k === 'desc' ? String(x[k]).slice(0, 80) : x[k]; return o; }), nRows: (r.rows || []).length,
     days: (r.days || []).map(d => ({st: d.st, d: d.d, dc: Math.round(d.dCard), dq: Math.round(d.dQt), s: d.status, pc: Math.round(d.pos.card || 0), bc: Math.round(d.bank.card || 0), pq: Math.round(d.pos.qt || 0), bq: Math.round(d.bank.qt || 0)})), gaps: r.gaps || {}, warn: r.warn || [], stat: r.stat || {}, loose: (r.loose || []).slice(0, 100)}; }
 function reconRows(run){ const R = run && run.recon; if (!R) return []; let L = R.rows || []; const q = rcnSel(); if (q) L = L.filter(r => r.st === q[0] && r.d === q[1]);
