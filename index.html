@@ -293,6 +293,7 @@ details.why > .note{margin:6px 0 0}
 
 /* upd191 */
 .rv-kpis .s{font-size:12px;color:var(--muted);margin-top:2px}
+.pl-sw{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.pl-sw[hidden]{display:none}.pl-sw button{padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;font:inherit;font-weight:600;font-size:15px;cursor:pointer}.pl-sw button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}@media (max-width:700px){.pl-sw button{flex:1 1 0;padding:10px 8px;font-size:14px}}
 .sb-bar{gap:8px;flex-wrap:wrap;margin:0 0 10px}.sb-h{margin:16px 0 6px;font-size:15px}.sb-n{background:var(--badge);color:#fff;font-weight:700;font-size:11.5px;border-radius:9px;padding:1px 6px}
 #sb-detail .sb-box,#sb-form .sb-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--sunk)}
 #sb-detail .sb-box h3{margin:0 0 8px;font-size:15px}.sb-box .row{gap:8px;flex-wrap:wrap;align-items:end}
@@ -416,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd204</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd205</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -890,6 +891,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 
   <!-- INTERNAL REPORT -->
   <section class="panel" data-panel="pl" hidden>
+    <div class="pl-sw" hidden><button type="button" data-plsw="pl" aria-pressed="false">📊 Ашиг, зардал</button><button type="button" data-plsw="flow" aria-pressed="false">💵 Мөнгөн урсгал</button></div>
     <div class="card">
       <div class="row daybar" style="margin-bottom:6px">
         <button class="btn" id="pl-prev" title="Өмнөх">◀</button><input type="date" id="pl-day" style="width:auto"><button class="btn" id="pl-next" title="Дараах">▶</button>
@@ -1245,6 +1247,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 
   <!-- MONEY IN / OUT RECONCILIATION: opening + in − out = closing, per day and account, every outflow with its approval -->
   <section class="panel" data-panel="flow" hidden>
+    <div class="pl-sw" hidden><button type="button" data-plsw="pl" aria-pressed="false">📊 Ашиг, зардал</button><button type="button" data-plsw="flow" aria-pressed="false">💵 Мөнгөн урсгал</button></div>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap">
         <div><h2 style="margin:0">Орлого, зарлагын тулгалт</h2>
@@ -10008,7 +10011,7 @@ function chatBtn(r){ const c = CH.chats.find(x => x.id === 'req_' + r.id); retur
 // ----- upd182: menu bar order (dark bar: header + main menu, then the white sub-menu strip), request form fold for the owner -----
 function rqFold(fold){ const c = $('#req-form-card'), b = $('#rq-fold'); if (!c || !b) return; c.classList.toggle('collapsed', !!fold); b.textContent = fold ? '＋ Шинэ хүсэлт бичих' : '▲ Хураах'; }
 (function(){ const b = document.getElementById('rq-fold'); if (b) b.addEventListener('click', () => rqFold(!$('#req-form-card').classList.contains('collapsed'))); })();
-const NAV_GROUPS = [['fin', '💰 Санхүү', ['today', 'req', 'rqs', 'sup', 'bank', 'rev', 'flow', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl']],
+const NAV_GROUPS = [['fin', '💰 Санхүү', ['today', 'req', 'rqs', 'sup', 'bank', 'rev', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl', 'flow']],
   ['hr', '👥 HR', ['hr']], ['chat', '💬 Чат', ['chat']], ['set', '⚙ Тохиргоо', ['set', 'data']]];
 const navGrpOf = t => (NAV_GROUPS.find(g => g[2].includes(t)) || NAV_GROUPS[0])[0];
 let NAV_G = '';
@@ -10815,7 +10818,11 @@ async function sbXl(){ try{ if (window.VIVI_XLSX) await VIVI_XLSX.load(); }catch
 function supBadge(){ const e = document.getElementById('t-sup'); if (!e) return; const n = SB.loaded ? supOpen().n : 0, tx = n ? String(n) : ''; if (e.textContent !== tx || e.hidden !== !n){ e.textContent = tx; e.hidden = !n; if (typeof renderNav === 'function') try{ renderNav(); }catch(err){} } }
 { const _ri5 = renderInner; renderInner = function(){ _ri5.apply(this, arguments); try{ supBadge(); if (SB.loaded && supState().ops.length) supSyncSoon(); if (pVis('sup')) renderSup(); }catch(e){ console.warn('sup', e); } }; }
 
-{ const _show = showTab; showTab = function(t){ try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
+function plSwSync(){ const on = !!window.FLOW_IN_PL, F = document.querySelector('section[data-panel="flow"]'), inFlow = !!(F && !F.hidden);
+  document.querySelectorAll('.pl-sw').forEach(w => { if (w.parentNode.firstElementChild !== w) w.parentNode.prepend(w); w.hidden = !on; w.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.plsw === 'flow') === inFlow)); });
+  if (on && inFlow){ const p = document.querySelector('nav.tabs button[data-tab="pl"]'); if (p) p.setAttribute('aria-selected', 'true'); } }
+document.addEventListener('click', e => { const b = e.target.closest('.pl-sw button[data-plsw]'); if (b) showTab(b.dataset.plsw); });
+{ const _show = showTab; showTab = function(t){ if (t === 'cash') t = 'rev'; try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); plSwSync(); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
   const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
   const cur = btns.find(b => b.getAttribute('aria-selected') === 'true'); if (!NAV_G) NAV_G = navGrpOf(cur ? cur.dataset.tab : 'req');
@@ -10939,7 +10946,10 @@ else VIVIFB.start(async () => {
   const TABS = {today:'today', daily:'daily', req:'req', bank:'bank', rev:'rev', cash:'cash', bal:'bal', pay:'pay', pl:'pl', wh:'wh', rcv:'rcv', inv:'inv', reqsub:'rqs', contr:'contr', flow:'flow', hr:'hr', chat:'chat', anal:'anal', rot:'rot', data:'data', sup:'sup'}, KPI = {req:'#k-pend', bank:'#k-unm', cash:'#k-cash', bal:'#k-bal'};
   const OFF = new Set(['wh', 'rcv', 'inv', 'rot']);   // upd184: warehouse → VIVI POS panel
   for (const k in TABS){ const b = document.querySelector(`nav.tabs button[data-tab="${TABS[k]}"]`); if (b) b.hidden = !ALLOW[k] || OFF.has(TABS[k]) || (TABS[k] === 'rqs' && !!ALLOW.req); if (KPI[k]) $(KPI[k]).closest('.kpi').hidden = !ALLOW[k]; }   // upd184: staff requests are in «Төлбөрийн хүсэлт» (📨 Ажилтны хүсэлт) for whoever has it
-  { const cur = document.querySelector('nav.tabs button[aria-selected="true"]'); if (!cur || cur.hidden){ const first = [...document.querySelectorAll('nav.tabs button')].find(b => !b.hidden); if (first) showTab(first.dataset.tab); } }
+  { const q = t => document.querySelector(`nav.tabs button[data-tab="${t}"]`), c = q('cash'), fb = q('flow'); if (c) c.hidden = true; { const k = $('#k-cash'); if (k && k.closest('.kpi')) k.closest('.kpi').hidden = true; }
+    window.FLOW_IN_PL = !!(ALLOW.pl && ALLOW.flow); if (fb && window.FLOW_IN_PL) fb.hidden = true; }
+  { const cur = document.querySelector('nav.tabs button[aria-selected="true"]'); if (!cur || (cur.hidden && !(window.FLOW_IN_PL && cur.dataset.tab === 'flow'))){ const first = [...document.querySelectorAll('nav.tabs button')].find(b => !b.hidden); if (first) showTab(first.dataset.tab); } }
+  plSwSync(); renderNav();
   if (!Object.values(ALLOW).some(Boolean)) gate('Танд харах хэсэг сонгогдоогүй байна. Эзэмшигчид хандана уу.', true);
   else if (![...document.querySelectorAll('nav.tabs button')].some(b => !b.hidden)) gate('Агуулахын ажил <b>VIVI POS самбар</b> руу шилжсэн: <a href="https://munkhdorjvivi-beep.github.io/vivi-pos/panel.html">POS самбар нээх</a>', true);
   // ----- start: only what the first screen needs (requests, bank KPI, cash KPI, balances, chat); every other part loads when its tab is first opened -----
