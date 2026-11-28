@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd206</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd208</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -587,6 +587,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <div id="up-rev" style="margin-top:10px"></div>
       <div class="row" style="margin-top:10px"><button class="btn primary" id="cash-save" disabled>Үр дүнг хадгалж нягтланд харуулах</button><span class="note" id="cash-msg"></span></div>
     </div>
+    <div class="card" id="arch-card"><h2 style="margin:0 0 6px">📚 Хуулгын архив</h2><div id="arch-box"></div></div>
     <div class="card" id="rev-arch-card">
       <h2 style="margin:0 0 6px">Хяналт харах — дурын хугацаа</h2>
       <div class="row" style="align-items:flex-end;gap:8px;flex-wrap:wrap"><label class="f" style="width:auto">Эхлэх<input type="date" id="rev-v0" style="width:auto"></label><label class="f" style="width:auto">Дуусах<input type="date" id="rev-v1" style="width:auto"></label><button class="btn primary" id="rev-view">Харах</button><span class="note" id="rev-view-msg"></span></div>
@@ -4497,7 +4498,7 @@ function revRuns(){
 }
 function selectedRun(){ const L = revRuns(); return L.find(r => r.id === revSel) || L[0] || null; }
 function renderRuns(){
-  const L = revRuns(), el = $('#rev-run'); $('#rev-arch-card').hidden = !L.length; if (!L.length) return;
+  const L = revRuns(), el = $('#rev-run'); $('#rev-arch-card').hidden = !L.length && !ARCH.idx.length; if (!L.length) return;
   if (!$('#rev-v0').value && L[0]){ $('#rev-v0').value = L[0].d1.slice(0, 8) + '01'; $('#rev-v1').value = L[0].d1; }
   const cur = selectedRun(); const html = L.map(r => `<option value="${esc(r.id)}" ${cur && r.id === cur.id ? 'selected' : ''}>${esc(runLabel(r))}</option>`).join('');
   if (el.innerHTML !== html) el.innerHTML = html;
@@ -4510,7 +4511,7 @@ $('#rev-view').addEventListener('click', async () => {
   const btn = $('#rev-view'); btn.disabled = true; msg.textContent = 'Хуулга ачаалж байна…'; const pfA = PF.act('Орлого тулгалт: Харах ' + a + '…' + z);
   try{ const RR = await rangeRaw(a, z); const F = mergeFiles(RR.files); if (!F.some(f => f.type === 'bank')){ msg.textContent = 'Энэ хугацааны хадгалсан хуулга алга — дээр хуулгаа оруулна уу.'; return; }
     parsedFiles.length = 0; parsedFiles.push(...F.filter(f => f.type !== 'smart' || f.file !== 'Өдрийн тайлан')); revPerTouched = true; $('#rev-per-row').hidden = false; $('#rev-d0').value = a; $('#rev-d1').value = z;
-    $('#cash-filelist').innerHTML = `<div><span class="chip c-acc">↺</span> Хадгалсан хуулга: ${F.filter(f => f.type === 'bank').length} данс${F.some(f => f.type === 'merchant') ? ', ' + F.filter(f => f.type === 'merchant').length + ' мерчант файл' : ''} (${RR.runs} хяналтаас)</div>`;
+    $('#cash-filelist').innerHTML = `<div><span class="chip c-acc">↺</span> Хадгалсан хуулга: ${F.filter(f => f.type === 'bank').length} данс${F.some(f => f.type === 'merchant') ? ', ' + F.filter(f => f.type === 'merchant').length + ' мерчант файл' : ''} (${RR.runs} хяналт${RR.arch ? ' + архив' : ''}аас)</div>`;
     msg.textContent = 'Тооцоолж байна…'; await runRev(); if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах, «Үр дүнг хадгалах» боломжтой.`; }
     else msg.textContent = $('#cash-msg').textContent; }
   catch(err){ console.error(err); msg.textContent = '⚠️ ' + String(err && (err.message || err)).slice(0, 160); }
@@ -4829,6 +4830,7 @@ async function handleFiles0(fl){
   }
   $('#cash-filelist').innerHTML = parsedFiles.map(p => `<div>${p.type==='unknown'?'<span class="chip c-bad">?</span>':'<span class="chip c-ok">✓</span>'} ${esc(p.label)} · ${p.rows.length} мөр · ${esc(p.file)}${p.dupNote ? ' <span class="chip c-warn">' + esc(p.dupNote) + '</span>' : ''}</div>`).join('');
   $('#cash-msg').textContent = 'Тооцоолж байна…'; revDefaults(); await runRev();
+  if (ARCH.loaded) archSave(parsedFiles.filter(p => p.type === 'bank' || p.type === 'merchant')).then(n => { if (n){ const el = $('#cash-filelist'); if (el) el.insertAdjacentHTML('beforeend', `<div><span class="chip c-acc">📚</span> Архивт ${fmt0(n)} шинэ мөр хадгаллаа</div>`); render(); } }).catch(e => console.warn('arch', e));
 }
 // control period: by default the statements' first day … one day before their last day
 // (card, QPay and cash of the last day reach the bank the next day, so October needs statements up to 1 November)
@@ -4867,7 +4869,8 @@ const RAW_CACHE = {};
 async function rangeRaw(a, z){
   const L = (S.runs || []).filter(r => r.rawN && r.d0 <= addD(z, 1) && r.d1 >= addD(a, -1)), out = [];
   for (const r of L){ const k = r.id + '|' + r.rawN + '|' + (r.savedAt || ''); try{ RAW_CACHE[k] = RAW_CACHE[k] || await loadRaw(r.rawN, r.id); out.push(...RAW_CACHE[k]); }catch(e){ console.warn('raw', r.id, e); } }
-  return {files: out, runs: L.length};
+  let nA = 0; try{ if (ARCH.loaded){ const A = await archFiles(a, z); nA = A.length; out.push(...A); } }catch(e){ console.warn('arch', e); }
+  return {files: out, runs: L.length, arch: nA};
 }
 async function runRev(){
   if (!parsedFiles.length) return;
@@ -5038,7 +5041,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 7;
+const CALC_V = 8;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
@@ -10234,16 +10237,17 @@ function rvAccs(store, ch, d){ const V = VIVI, st = a => V.accSt ? V.accSt(a, d)
   if (ch === 'pos') return [...new Set(Object.values(V.TERM_NO || {}).filter(T => T.st === store || st(T.acc) === store).map(T => T.acc))];
   return Object.keys(V.ACC_STORE || {}).filter(a => st(a) === store); }
 function rvCells(run){
-  const F = ((run && run.forms) || []).filter(f => f.store !== '?' && CH_SHORT[f.ch]), chk = run && run.check, rid = typeof fixRunId === 'function' ? fixRunId() : '';
+  const F = rvForms(run).filter(f => f.store !== '?' && CH_SHORT[f.ch]), chk = run && run.check, rid = typeof fixRunId === 'function' ? fixRunId() : '';
   // how far each statement reaches. QPay / transfers come the same day; card settlements and cash deposits the next day.
   const Z = {}, CR = (chk && chk.rows) || []; let gmax = ''; for (const r of CR){ if (r.z && r.z > gmax) gmax = r.z; if (r.req || r.z) Z[r.acc] = r.z || ''; }
   const cover = f => { if (!CR.length) return {ok: true}; const need = f.ch === 'qpay' ? f.d : addD(f.d, 1), A = rvAccs(f.store, f.ch, f.d).filter(a => a in Z), short = A.filter(a => Z[a] < need);
     if (A.length ? !short.length : gmax >= need) return {ok: true}; return {ok: false, wait: need > gmax, need, accs: short.map(a => ({acc: a, z: Z[a]}))}; };
   const cell = {}, add = (k, f) => { const o = cell[k] = cell[k] || {k, d: f.d, store: f.store, ch: RV.mode === 'form' ? f.ch : '', smart: 0, bank: 0, left: 0, bad: 0, more: 0, fixed: 0, rows: [], shortA: 0, moreA: 0, waitA: 0, noA: 0, nWait: 0, nNo: 0, why: []};
-    o.smart += f.smart; o.bank += f.bank; o.rows.push(f); const d = f.bank - f.smart, c = diffCls(d, f.smart), on = c && typeof fixOf === 'function' ? fixOf(fixKeyF(f), d, rid).on : 0, left = d - on;
-    if (c === 'c-bad' && Math.abs(left) >= 1 && diffCls(left, f.smart)){ const cv = cover(f);
+    o.smart += f.smart; o.bank += f.bank; o.rows.push(f); const d = f.bank - f.smart, cls = v => f.rc ? (Math.abs(v) < 2000 ? '' : v < 0 ? 'c-bad' : 'c-grey') : diffCls(v, f.smart), c = cls(d), on = c && typeof fixOf === 'function' ? fixOf(fixKeyF(f), d, rid).on : 0; let left = d - on - (c && f.rc ? rcnRowOn(f) : 0); if (left && Math.sign(left) !== Math.sign(d)) left = 0;
+    if (f.sw && c){ o.fixed++; o.swap = true; }
+    else if (c === 'c-bad' && Math.abs(left) >= 1 && cls(left)){ const cv = f.rc && f.ch === 'pos' ? {ok: true} : cover(f);
       if (cv.ok){ o.bad++; o.shortA += left; } else if (cv.wait){ o.nWait++; o.waitA += left; o.why.push({ch: f.ch, wait: true, need: cv.need, amt: left}); } else { o.nNo++; o.noA += left; o.why.push({ch: f.ch, need: cv.need, accs: cv.accs, amt: left}); } }
-    else if (c === 'c-grey' && Math.abs(left) >= 1 && diffCls(left, f.smart)){ o.more++; o.moreA += left; }
+    else if (c === 'c-grey' && Math.abs(left) >= 1 && cls(left)){ o.more++; o.moreA += left; }
     else if (c) o.fixed++; };
   for (const f of F) add(f.d + '|' + f.store + (RV.mode === 'form' ? '|' + f.ch : ''), f);
   for (const o of Object.values(cell)){ o.st = o.bad ? 'bad' : o.nNo ? 'nostmt' : o.more ? 'more' : o.nWait ? 'wait' : 'ok'; o.wait = o.st === 'wait';
@@ -10281,7 +10285,7 @@ function renderRevGrid(run){
   const rows = [...new Set(L.map(o => o.d + (RV.mode === 'form' ? '|' + o.ch : '')))].sort((a, b) => a < b ? 1 : a > b ? -1 : 0);
   if (!RV.sel || !cell[RV.sel]){ const pr = {bad: 0, more: 1, nostmt: 2}, f = L.filter(o => o.st in pr).sort((a, b) => pr[a.st] - pr[b.st] || (a.d < b.d ? 1 : -1))[0]; RV.sel = f ? f.k : ''; }
   const wd = d => { const x = new Date(d + 'T12:00:00Z'); return ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'][x.getUTCDay()]; };
-  const btn = o => { if (!o) return '<span class="rv-c none">–</span>'; const t = o.st === 'bad' ? '⚠ ' + sgn(Math.round(o.shortA)) + (o.moreA ? `<span class="lg"> · +${fmt(Math.round(o.moreA))} илүү</span>` : '') : o.st === 'nostmt' ? '📄<span class="lg"> хуулга дутуу</span>' : o.st === 'wait' ? '⏳<span class="lg"> маргааш орно</span>' : o.st === 'more' ? '+ ' + fmt(Math.round(o.moreA)) + '<span class="lg"> илүү</span>' : '✓' + (o.fixed ? '<span class="lg"> хаасан</span>' : '');
+  const btn = o => { if (!o) return '<span class="rv-c none">–</span>'; const t = o.st === 'bad' ? '⚠ ' + sgn(Math.round(o.shortA)) + (o.moreA ? `<span class="lg"> · +${fmt(Math.round(o.moreA))} илүү</span>` : '') : o.st === 'nostmt' ? '📄<span class="lg"> хуулга дутуу</span>' : o.st === 'wait' ? '⏳<span class="lg"> маргааш орно</span>' : o.st === 'more' ? '+ ' + fmt(Math.round(o.moreA)) + '<span class="lg"> илүү</span>' : o.swap ? '↔<span class="lg"> карт/QPay андуурсан</span>' : '✓' + (o.fixed ? '<span class="lg"> хаасан</span>' : '');
     return `<button type="button" class="rv-c ${o.st}${o.k === RV.sel ? ' sel' : ''}" data-rv-cell="${esc(o.k)}" title="${esc(o.store + ' · ' + o.d)}">${t}<small>${fmt(Math.round(o.smart))} ₮</small>${o.cp ? `<span class="rv-cp${o.cpBad ? ' bad' : ''}" title="Картын таараагүй гүйлгээ: ${o.cp}">💳${o.cp}</span>` : ''}</button>`; };
   const html = `<table><thead><tr><th>Огноо</th>${stores.map(s => `<th>${esc(s)}</th>`).join('')}<th class="n">Нийт POS</th></tr></thead><tbody>${rows.map(r => { const [d, ch] = r.split('|'), tot = L.filter(o => o.d === d && (!ch || o.ch === ch)).reduce((a, o) => a + o.smart, 0);
       return `<tr><td style="white-space:nowrap"><b>${esc(d.slice(5).replace('-', '.'))}</b> ${wd(d)}${ch ? `<div class="note">${CH_SHORT[ch] || ch}</div>` : ''}</td>${stores.map(s => `<td>${btn(cell[d + '|' + s + (ch ? '|' + ch : '')])}</td>`).join('')}<td class="n" style="font-weight:700">${fmt(Math.round(tot))}</td></tr>`; }).join('')}</tbody></table>`
@@ -10724,7 +10728,7 @@ function revXlCompact(wb, XS){
 
 // ===================== upd198: the old tables of «Орлого тулгалт» in one fold (nothing removed) =====================
 (function(){ const P = document.querySelector('section[data-panel="rev"]'); if (!P) return;
-  const L = [...P.children].filter(c => c.tagName === 'DETAILS' && c.classList.contains('rv-more') && c.id !== 'rev-arch-card'); if (!L.length) return;
+  const L = [...P.children].filter(c => c.tagName === 'DETAILS' && c.classList.contains('rv-more') && c.id !== 'rev-arch-card' && c.id !== 'arch-card'); if (!L.length) return;
   const d = document.createElement('details'); d.className = 'card rv-more'; d.id = 'rv-old';
   d.innerHTML = '<summary><h2>📋 Дэлгэрэнгүй хүснэгтүүд <span class="note" style="font-weight:400">— хэлбэрээр, өдрөөр, кассчнаар, бэлэн мөнгө, карт (дээрх самбартай ижил тоо, өөр задаргаагаар)</span></h2></summary><div class="rv-in"></div>';
   L[0].before(d); const inn = d.querySelector('.rv-in'); for (const c of L) inn.appendChild(c); })();
@@ -10988,41 +10992,146 @@ function plSwSync(){ const on = !!window.FLOW_IN_PL, F = document.querySelector(
   document.querySelectorAll('.pl-sw').forEach(w => { if (w.parentNode.firstElementChild !== w) w.parentNode.prepend(w); w.hidden = !on; w.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.plsw === 'flow') === inFlow)); });
   if (on && inFlow){ const p = document.querySelector('nav.tabs button[data-tab="pl"]'); if (p) p.setAttribute('aria-selected', 'true'); } }
 document.addEventListener('click', e => { const b = e.target.closest('.pl-sw button[data-plsw]'); if (b) showTab(b.dataset.plsw); });
+// ===================== upd208: statement archive — every uploaded bank / merchant statement is kept once, by account and month =====================
+// stmtidx/{key}_{ym}: what is kept (rows, days covered, who uploaded) · stmtarch/{key}_{ym}_{i}: the rows in chunks. Nothing is overwritten with less: uploads only add rows.
+const ARCH = {idx: [], loaded: false, cache: new Map(), busy: false, note: '', html: ''};
+const archKeyOf = f => f.type === 'bank' ? (f.acc ? 'b_' + f.acc : '') : f.type === 'merchant' ? 'm_' + (f.bank || 'x') + '_' + (f.mid || 'k') + '_' + (f.failed ? 'f' : 's') : '';
+const archRowKey = (t, r) => t === 'bank' ? `${+new Date(r.dt)}|${r.cr}|${r.dr}|${r.desc}` : [r.term, r.d, r.t, r.amt, r.card, r.appr, r.ok, r.refund].join('|');
+const archYm = (t, r) => t === 'bank' ? isoU(+new Date(r.dt)).slice(0, 7) : String(r.d || '').slice(0, 7);
+const archSer = rows => rows.map(r => r.dt instanceof Date ? {...r, dt: +r.dt} : r), archDes = rows => rows.map(r => typeof r.dt === 'number' ? {...r, dt: new Date(r.dt)} : r);
+async function archLoad(x){ const ck = x.id + '|' + x.at; if (ARCH.cache.has(ck)) return ARCH.cache.get(ck);
+  const P = []; for (let i = 0; i < (x.chunks || 0); i++) P.push(db.doc('stmtarch/' + x.id + '_' + i).get()); let str = ''; for (const d of await Promise.all(P)){ if (!d.exists) throw new Error('архив дутуу: ' + x.id); str += d.data().part; }
+  const rows = archDes(JSON.parse(str || '[]')); ARCH.cache.set(ck, rows); while (ARCH.cache.size > 60) ARCH.cache.delete(ARCH.cache.keys().next().value); return rows; }
+// merge one month of one account: existing rows + the new file; identical rows inside one file are kept as many times as they occur
+function archMerge(type, oldRows, newRows){ const cnt = L => { const M = new Map(); for (const r of L){ const k = archRowKey(type, r); M.set(k, (M.get(k) || 0) + 1); } return M; }, co = cnt(oldRows), seen = new Map(), out = oldRows.slice(); let add = 0;
+  for (const r of newRows){ const k = archRowKey(type, r), n = (seen.get(k) || 0) + 1; seen.set(k, n); if (n > (co.get(k) || 0)){ out.push(r); add++; } }
+  if (add) out.sort((a, b) => type === 'bank' ? +new Date(a.dt) - +new Date(b.dt) : (String(a.d) + String(a.t)).localeCompare(String(b.d) + String(b.t))); return {rows: out, add}; }
+async function archSave(files, src){ if (!db || !canWrite || !((window.ALLOWX || {}).rev || isOwner)) return 0; let total = 0; const now = new Date().toISOString();
+  for (const f of files || []){ const key = archKeyOf(f); if (!key || !(f.rows || []).length) continue; const G = {}; for (const r of f.rows){ const ym = archYm(f.type, r); if (/^\d{4}-\d\d$/.test(ym)) (G[ym] = G[ym] || []).push(r); }
+    for (const ym of Object.keys(G).sort()){ const id = key + '_' + ym, x = ARCH.idx.find(v => v.id === id); let old = []; if (x){ try{ old = await archLoad(x); }catch(e){ console.warn('arch', e); continue; } }   // never write over a month that could not be read
+      const m0 = ym + '-01', m1 = addD(ym === '9999-12' ? m0 : (ym.slice(5) === '12' ? (+ym.slice(0, 4) + 1) + '-01-01' : ym.slice(0, 5) + String(+ym.slice(5) + 1).padStart(2, '0') + '-01'), -1);
+      const pa = f.per && f.per[0] ? (f.per[0] < m0 ? m0 : f.per[0]) : '', pz = f.per && f.per[1] ? (f.per[1] > m1 ? m1 : f.per[1]) : '', per = pa && pz && pa <= pz;
+      const M = archMerge(f.type, old, G[ym]), wider = per && x && (!x.pa || pa < x.pa || pz > x.pz); if (!M.add && x && !wider) continue;
+      const days = M.rows.map(r => f.type === 'bank' ? isoU(+new Date(r.dt)) : r.d).sort(), doc = {kind: f.type, key, ym, bank: f.bank || '', acc: f.acc || '', mid: f.mid || '', failed: !!f.failed, label: f.label || '', n: M.rows.length, a: days[0], z: days[days.length - 1],
+        pa: per ? (x && x.pa && x.pa < pa ? x.pa : pa) : (x && x.pa) || '', pz: per ? (x && x.pz && x.pz > pz ? x.pz : pz) : (x && x.pz) || '', terms: [...new Set(((x && x.terms) || []).concat(f.terms || []))].slice(0, 60),
+        by: me, at: now, hist: ((x && x.hist) || []).concat([{at: now, by: me, file: String(f.file || src || '').slice(0, 80), add: M.add}]).slice(-20)};
+      if (M.add || !x){ const str = JSON.stringify(archSer(M.rows)), n = Math.ceil(str.length / RAW_CHUNK) || 1; for (let i = 0; i < n; i++) await db.doc('stmtarch/' + id + '_' + i).set({part: str.slice(i * RAW_CHUNK, (i + 1) * RAW_CHUNK), i, key, ym, by: me, at: now}); doc.chunks = n; } else doc.chunks = x.chunks;
+      await db.doc('stmtidx/' + id).set(doc); ARCH.cache.set(id + '|' + now, M.rows); const k = ARCH.idx.findIndex(v => v.id === id); if (k >= 0) ARCH.idx[k] = {id, ...doc}; else ARCH.idx.push({id, ...doc}); total += M.add; } }
+  return total; }
+// the archive as files for the control of [a, z] (one day more on each side: card and cash come the next day)
+async function archFiles(a, z){ const y0 = addD(a, -1).slice(0, 7), y1 = addD(z, 3).slice(0, 7), L = ARCH.idx.filter(x => x.ym >= y0 && x.ym <= y1), by = {};
+  for (const x of L){ let rows; try{ rows = await archLoad(x); }catch(e){ console.warn('arch', e); continue; } const o = by[x.key] = by[x.key] || {type: x.kind, bank: x.bank || null, acc: x.acc || null, mid: x.mid || null, failed: x.failed || null, label: x.label || x.key, file: 'Архив', rows: [], terms: [], per: null};
+    o.rows.push(...rows); o.terms = [...new Set(o.terms.concat(x.terms || []))]; const pa = x.pa || x.a, pz = x.pz || x.z; o.per = o.per ? [[o.per[0], pa].sort()[0], [o.per[1], pz].sort()[1]] : [pa, pz]; }
+  return Object.values(by); }
+// one click for the history: copy the statements of every saved control into the archive
+async function archBackfill(){ if (!isOwner || ARCH.busy) return; ARCH.busy = true; const R = (S.runs || []).filter(r => r.rawN).sort((a, b) => String(a.d0).localeCompare(String(b.d0))); let add = 0, k = 0;
+  try{ for (const r of R){ k++; ARCH.note = `Хуулж байна… ${k}/${R.length} (${r.d0} – ${r.d1})`; renderStArch(); try{ add += await archSave(await loadRaw(r.rawN, r.id), 'хяналт ' + r.d0 + '–' + r.d1); }catch(e){ console.warn('backfill', r.id, e); } }
+    ARCH.note = `✓ ${R.length} хяналтаас ${fmt0(add)} шинэ мөр архивт орлоо.`; }
+  finally{ ARCH.busy = false; renderStArch(); } }
+function renderStArch(){ const box = document.getElementById('arch-box'); if (!box) return; const card = document.getElementById('arch-card'); if (card) card.hidden = !(ARCH.loaded && (ARCH.idx.length || isOwner));
+  const months = [...new Set(ARCH.idx.map(x => x.ym))].sort().reverse().slice(0, 18), keys = [...new Set(ARCH.idx.map(x => x.key))].sort(), nm = k => { const x = ARCH.idx.find(v => v.key === k); return x.kind === 'bank' ? ((VIVI.ACC_NAME || {})[x.acc] ? VIVI.ACC_NAME[x.acc] + ' · ' : '') + x.acc : '💳 Мерчант ' + (x.bank === 'Khan' ? 'Хаан' : x.bank === 'Golomt' ? 'Голомт' : x.bank) + (x.mid ? ' ' + x.mid.replace(/^0+/, '') : '') + (x.failed ? ' (амжилтгүй)' : ''); };
+  const last = ym => addD(ym.slice(5) === '12' ? (+ym.slice(0, 4) + 1) + '-01-01' : ym.slice(0, 5) + String(+ym.slice(5) + 1).padStart(2, '0') + '-01', -1);
+  const cell = (k, ym) => { const x = ARCH.idx.find(v => v.key === k && v.ym === ym); if (!x) return '<td class="n" style="color:var(--muted)">–</td>'; const a = x.pa || x.a, z = x.pz || x.z, full = a <= ym + '-01' && z >= (ym === today().slice(0, 7) ? addD(today(), -1) : last(ym));
+    return `<td class="n" title="${esc(a + ' – ' + z + ' · ' + x.n + ' мөр · ' + nameOf(x.by) + ' · ' + fmtDT(x.at))}"><span class="chip ${full ? 'c-ok' : 'c-warn'}">${full ? '✓' : esc(a.slice(8) + '–' + z.slice(8))}</span> <span class="note">${fmt0(x.n)}</span>${isOwner ? ` <a href="#" data-arch-del="${esc(x.id)}" title="Устгах (зөвхөн эзэмшигч)" style="text-decoration:none">🗑</a>` : ''}</td>`; };
+  const h = `<p class="note" style="margin:0 0 8px">Оруулсан банкны хуулга, мерчант хуулга бүр данс, сараар нэг удаа хадгалагдана — дараа нь аль ч хугацааны хяналтыг «Хяналт харах — дурын хугацаа»-аар файл дахин оруулалгүй харна. ✓ = сар бүтэн, тоо = хамарсан өдрүүд. Хуулга дахин оруулахад зөвхөн шинэ мөр нэмэгдэнэ.</p>
+    ${ARCH.note ? `<p class="note" style="margin:0 0 8px"><b>${esc(ARCH.note)}</b></p>` : ''}
+    ${keys.length ? `<div class="tbl"><table><thead><tr><th>Данс / мерчант</th>${months.map(m => `<th class="n"><a href="#" data-arch-view="${m}" title="Энэ сарын хяналтыг харах">${m}</a></th>`).join('')}</tr></thead><tbody id="arch-body">${keys.map(k => `<tr><td>${esc(nm(k))}</td>${months.map(m => cell(k, m)).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="empty">Архив хоосон байна. Хуулга оруулахад автоматаар хадгалагдана.</p>'}
+    ${isOwner && (S.runs || []).some(r => r.rawN) ? `<div class="row" style="margin-top:8px;gap:8px"><button class="btn" type="button" id="arch-fill" ${ARCH.busy ? 'disabled' : ''}>📥 Хадгалсан хяналтуудын хуулгыг архивт хуулах</button><span class="note">өмнөх саруудын хуулгыг нэг удаа</span></div>` : ''}`;
+  if (ARCH.html !== h){ ARCH.html = h; box.innerHTML = h; } }
+document.addEventListener('click', async e => { const v = e.target.closest('[data-arch-view]'); if (v){ e.preventDefault(); const ym = v.dataset.archView, z = addD(ym.slice(5) === '12' ? (+ym.slice(0, 4) + 1) + '-01-01' : ym.slice(0, 5) + String(+ym.slice(5) + 1).padStart(2, '0') + '-01', -1); $('#rev-v0').value = ym + '-01'; $('#rev-v1').value = z > addD(today(), -1) ? addD(today(), -1) : z; $('#rev-view').click(); $('#rev-arch-card').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  if (e.target.closest('#arch-fill')){ archBackfill(); return; }
+  const d = e.target.closest('[data-arch-del]'); if (d){ e.preventDefault(); if (!isOwner) return; const x = ARCH.idx.find(v => v.id === d.dataset.archDel); if (!x || !confirm(`Архиваас устгах уу?\n${x.acc || x.label} · ${x.ym} · ${x.n} мөр\n(хадгалсан хяналтууд өөрийн хуулгаа хэвээр хадгална)`)) return;
+    try{ for (let i = 0; i < (x.chunks || 0); i++) await db.doc('stmtarch/' + x.id + '_' + i).delete(); await db.doc('stmtidx/' + x.id).delete(); try{ db.collection('audit').add({by: me, at: new Date().toISOString(), what: 'stmtarch delete', id: x.id, n: x.n}); }catch(_){} }catch(err){ alertMsg(err); } } });
+{ const _ri7 = renderInner; renderInner = function(){ _ri7.apply(this, arguments); try{ if (pVis('rev')) renderStArch(); }catch(e){ console.warn('arch', e); } }; }
+
+// ===================== upd207: decide every payment (manual confirmation, cashier receivable with an act) + the grid uses the payment-by-payment result =====================
+Object.assign(FIX_ACT, {slip: ['🧾', 'Слип / баримт олдсон — мөнгө орсон'], cashin: ['💵', 'Бэлнээр авсан']});
+const RCF = {form: null, sig: '', open: true};
+const rcnKey = r => 'R|' + [r.st, r.d, r.t || '', r.amt != null ? r.amt : '', r.g || '', r.no || '', r.bank || '', r.bt || '', r.bamt != null ? r.bamt : ''].join('|');
+const rcnCh = g => g === 'card' ? 'pos' : g === 'qt' ? 'qpay' : g || '';
+const rcnFixes = key => FIX.list.filter(x => x.run === 'row' && x.key === key && x.status !== 'rejected');
+const rcnDone = r => rcnFixes(rcnKey(r)).some(fixOn);
+// how much of a form's day difference the decided payments explain (signed like the difference)
+function rcnRowOn(f){ let s = 0; for (const x of FIX.list){ if (x.run !== 'row' || !fixOn(x) || x.store !== f.store || x.d !== f.d) continue; const v = (Math.sign(+x.diff) || -1) * (+x.mv || +x.amt || 0); if (x.ch === f.ch) s += v; else if (x.ch2 === f.ch) s -= v; } return s; }
+// the grid: card and QPay/transfer cells take POS and bank totals from the payment-by-payment result (same day, 2 000 ₮ tolerance)
+function rvForms(run){ const F0 = (run && run.forms) || [], R = run && run.recon; if (!R || !(R.v >= 2)) return F0; const D = {}; for (const d of R.days || []) if (d.s !== 'nopos' && d.pc != null) D[d.st + '|' + d.d] = d; const cov = rvCardCov(run);
+  return F0.map(f => { const x = D[f.store + '|' + f.d]; if (!x) return f; const c = cov.has(f.store + '|' + f.d);
+    if (f.ch === 'pos' && c) return {...f, smart: x.pc, bank: x.bc, rc: 1, sw: x.s === 'swap'}; if (f.ch === 'qpay') return {...f, smart: x.pq, bank: x.bq, rc: 1, sw: x.s === 'swap' && c}; return f; }); }
+function rcDecCell(r){ if (r.cat === 'Т') return '<span class="note">хуулга оруулна</span>'; const key = rcnKey(r), L = rcnFixes(key);
+  const chips = L.map(x => `<span class="chip ${FIX_ST[x.status][1]}" title="${esc((FIX_ACT[x.act] || ['', ''])[1] + (x.kas ? ' · ' + x.kas : '') + (x.note ? ' · ' + x.note : '') + ' — ' + nameOf(x.by) + ' · ' + fmtDT(x.at))}">${(FIX_ACT[x.act] || [''])[0]} ${fmt0(x.mv || x.amt)}${x.status === 'pending' ? ' ⏳' : ''}</span>${x.act === 'kas' && fixOn(x) ? ` <a href="#" data-fix-print="${esc(x.id)}" title="Акт хэвлэх">🖨</a>` : ''}`).join(' ');
+  const can = canWrite && !L.length && (typeof ALLOW === 'undefined' || (window.ALLOWX || {}).rev || (window.ALLOWX || {}).cash || isOwner);
+  return `<div style="min-width:120px">${chips}${can ? `<button class="btn" type="button" data-rcf="${esc(key)}" style="padding:2px 9px;font-size:12.5px">Шийдвэрлэх</button>` : ''}</div>`; }
+function rcFormDraw(run){ const box = document.getElementById('rcn-form'); if (!box) return; const F = RCF.form, sig = F ? F.key : ''; if (sig === RCF.sig && box.innerHTML) return; RCF.sig = sig; if (!F){ box.innerHTML = ''; return; }
+  const r = ((run && run.recon && run.recon.rows) || []).find(x => rcnKey(x) === F.key); if (!r){ box.innerHTML = ''; RCF.form = null; return; }
+  const short = r.cat === 'А' || r.cat === 'Б' || (r.cat === 'Д' && r.diff < 0), def = short ? 'kas' : r.cat === 'Х' ? 'form' : 'other', amt = r.cat === 'Х' ? r.amt : r.cat === 'И' ? r.bamt : Math.abs(r.diff || 0);
+  box.innerHTML = `<div class="sb-box"><h3 style="margin:0 0 6px;font-size:15px">Шийдвэрлэх — ${esc((RC_CAT[r.cat] || [''])[0])} · ${esc(r.st)} · ${esc(r.d)} ${esc(r.t || r.bt || '')}${r.kas ? ' · ' + esc(r.kas) : ''} · ${fmt0(r.amt != null ? r.amt : r.bamt)} ₮</h3>
+    <p class="note" style="margin:0 0 8px">Шийдвэр хадгалагдаж, дахин тулгахад арилахгүй (хэн, хэзээ — түүхэнд). ${FIX.LIMIT.toLocaleString('ru-RU')} ₮-өөс бага бол шууд хаагдана; түүнээс дээш бол захирал батална. «Кассчнаас суутгах» сонговол авлага үүсэж, акт хэвлэгдэнэ.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:end"><label class="f" style="width:auto">Үйлдэл<select id="rcf-act" style="width:auto">${Object.entries(FIX_ACT).map(([k, [i, l]]) => `<option value="${k}"${k === def ? ' selected' : ''}>${i} ${l}</option>`).join('')}</select></label>
+      <label class="f" style="width:auto">Дүн ₮<input id="rcf-amt" inputmode="numeric" value="${numFmt(amt)}" style="width:130px"></label>
+      <label class="f" style="width:auto">Кассчин<input id="rcf-kas" value="${esc(r.kas || '')}" style="width:170px"></label>
+      <label class="f" style="flex:1 1 240px">Тайлбар * (данс, цаг, слипийн дугаар…)<input id="rcf-note"></label></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" type="button" id="rcf-ok">Хадгалах</button><button class="btn" type="button" id="rcf-no">Болих</button><span class="note" id="rcf-msg"></span></div></div>`;
+  setTimeout(() => { try{ box.scrollIntoView({behavior: 'smooth', block: 'center'}); }catch(e){} }, 30); }
+async function rcFormSave(run){ const F = RCF.form; if (!F || !db) return; const r = ((run && run.recon && run.recon.rows) || []).find(x => rcnKey(x) === F.key); if (!r) return; const msg = t => { const m = document.getElementById('rcf-msg'); if (m) m.textContent = t; };
+  const act = $('#rcf-act').value, amt = Math.round(parseAmt($('#rcf-amt').value)), kas = $('#rcf-kas').value.trim(), note = $('#rcf-note').value.trim(), now = new Date().toISOString();
+  if (!note){ msg('Тайлбар бичнэ үү.'); return; } if (!(amt >= 0)){ msg('Дүн буруу.'); return; } if (act === 'kas' && (!kas || !(amt > 0))){ msg('Кассчны нэр, дүнг оруулна уу.'); return; }
+  if (rcnFixes(F.key).length){ msg('Энэ мөр аль хэдийн шийдвэрлэгдсэн.'); return; }
+  const diff = r.cat === 'Х' ? -(r.amt || 0) : r.cat === 'И' ? (r.bamt || 0) : (r.diff || 0), status = amt < FIX.LIMIT || isOwner ? 'done' : 'pending';
+  const doc = {run: 'row', key: F.key, link: '', store: r.st, d: r.d, ch: rcnCh(r.g), diff: Math.round(diff), act, amt, kas: act === 'kas' ? kas : '', note, status, by: me, at: now, ownerNotified: status !== 'pending', lim: FIX.LIMIT,
+    row: {cat: r.cat, t: r.t || '', no: r.no || '', amt: r.amt != null ? r.amt : null, pbank: r.pbank || '', bank: r.bank || '', bt: r.bt || '', bamt: r.bamt != null ? r.bamt : null, kas: r.kas || ''}};
+  if (r.cat === 'Х'){ if (r.bkind) doc.ch2 = r.bkind === 'card' ? 'pos' : 'qpay'; if (act !== 'kas'){ doc.mv = amt; doc.amt = 0; doc.status = 'done'; doc.ownerNotified = true; } }   // wrong form: no money is missing → nothing to approve
+  try{ await db.collection('revfix').add(doc); RCF.form = null; render(); }catch(e){ msg(e && e.code === 'permission-denied' ? 'Эрх алга (эсвэл дүн босгоос их).' : 'Хадгалж чадсангүй.'); } }
+document.addEventListener('click', e => { const b = e.target.closest('[data-rcf]'); if (b){ RCF.form = {key: b.dataset.rcf}; RCF.sig = ''; render(); return; }
+  if (e.target.closest('#rcf-no')){ RCF.form = null; render(); return; }
+  const ok = e.target.closest('#rcf-ok'); if (ok){ const run = (typeof pendingRun !== 'undefined' && pendingRun) || selectedRun(); ok.disabled = true; rcFormSave(run).finally(() => { ok.disabled = false; }); } });
+// under the list: the form, what waits for the owner, and the cashiers' receivables of this period
+function rcExtra(run){ const a = run.d0 || '', z = run.d1 || '9999', L = FIX.list.filter(x => x.run === 'row'), P = L.filter(x => x.status === 'pending'), K = L.filter(x => x.act === 'kas' && x.status !== 'rejected' && x.d >= a && x.d <= z).sort((x, y) => String(x.d).localeCompare(String(y.d)));
+  return `<div id="rcn-form"></div>` + (P.length ? `<div class="banner" style="background:var(--warn-soft);margin:10px 0 6px"><b>⏳ Захирлын шийдвэр хүлээж буй (${P.length})</b> — ${FIX.LIMIT.toLocaleString('ru-RU')} ₮ ба түүнээс дээш</div>
+      <div class="tbl"><table><thead><tr><th>Өдөр</th><th>Дэлгүүр</th><th>Үйлдэл</th><th class="n">Дүн</th><th>Тайлбар</th><th>Хэн</th><th></th></tr></thead><tbody id="rcn-pend">${P.map(x => `<tr><td class="mono">${esc(x.d || '')} ${esc((x.row || {}).t || '')}</td><td>${esc(x.store)}</td><td>${(FIX_ACT[x.act] || ['', x.act]).join(' ')}${x.kas ? ' · <b>' + esc(x.kas) + '</b>' : ''}</td><td class="n"><b>${fmt0(x.amt)}</b></td><td class="note" style="white-space:normal">${esc(x.note || '')}</td><td>${esc(nameOf(x.by))} · ${esc(fmtDT(x.at))}</td>
+        <td style="white-space:nowrap">${isOwner ? `<button class="btn primary" type="button" data-fix-dec="${esc(x.id)}|approved" style="padding:2px 10px">✓ Батлах</button> <button class="btn bad" type="button" data-fix-dec="${esc(x.id)}|rejected" style="padding:2px 10px">✗</button>` : '<span class="note">захирал шийднэ</span>'}</td></tr>`).join('')}</tbody></table></div>` : '')
+    + (K.length ? `<h3 style="margin:14px 0 6px;font-size:15px">💸 Кассчны авлага — энэ хугацаанд</h3><div class="tbl"><table><thead><tr><th>Кассчин</th><th>Дэлгүүр</th><th>Өдөр</th><th class="n">Суутгах ₮</th><th>Тайлбар</th><th>Төлөв</th><th>Акт</th></tr></thead><tbody id="rcn-kasl">${K.map(x => `<tr><td><b>${esc(x.kas)}</b></td><td>${esc(x.store)}</td><td class="mono">${esc(x.d || '')} ${esc((x.row || {}).t || '')}</td><td class="n">${fmt0(x.amt)}</td><td class="note" style="white-space:normal">${esc(x.note || '')}</td><td>${x.status === 'pending' ? '<span class="chip c-warn">⏳ захирал</span>' : x.ded ? '<span class="chip c-ok">✓ цалингаас суутгасан ' + esc(String(x.ded).slice(0, 10)) + '</span>' : '<span class="chip c-bad">суутгаагүй</span>'}</td><td>${fixOn(x) ? `<button class="btn" type="button" data-fix-print="${esc(x.id)}" style="padding:2px 8px">🖨 Акт</button>` : ''}</td></tr>`).join('')}
+      <tr style="font-weight:700"><td>Нийт</td><td></td><td></td><td class="n">${fmt0(K.reduce((q, x) => q + (+x.amt || 0), 0))}</td><td></td><td></td><td></td></tr></tbody></table></div><p class="note" style="margin:6px 0 0">Суутгалыг «Цалин» хэсэгт «Цалингаас суутгасан» гэж тэмдэглэнэ.</p>` : ''); }
+
 // ===================== upd206: payment-by-payment reconciliation (RECON) — list of the payments behind every difference =====================
 const RCN = {cat: '', html: '', only: false};
 function rcnSel(){ if (!RCN.only || typeof RV === 'undefined' || !RV.sel) return null; const p = String(RV.sel).split('|'), d = p.find(x => /^\d{4}-\d\d-\d\d$/.test(x)), st = p.find(x => x !== d && x && !/^[a-z]*$/.test(x)); return d && st ? [st, d] : null; }
 const RC_CAT = {'Х': ['Х · Буруу хэлбэр', 'c-warn', 'Мөнгө орсон, POS-д хэлбэр буруу (эсвэл өөр дэлгүүрийн терминал). POS-д засна, авлага үүсэхгүй.'], 'Д': ['Д · Дүн зөрүүтэй', 'c-acc', 'Хосолсон, дүн зөрүүтэй. Дутуу бол кассчнаас тайлбар авна.'], 'А': ['А · Ороогүй', 'c-bad', 'Бүх алхмын дараа ч банк/терминалд олдоогүй. Слип авна; олдохгүй бол авлага.'], 'Б': ['Б · Бөөнөөр ороогүй', 'c-bad', 'Нэг өдөрт 10+ хосгүй мөр — эхлээд хуулга/өөр данс шалгана.'], 'И': ['И · POS-д бүртгэлгүй', 'c-ok', 'Дансанд/терминалд орсон, POS-д алга — хэний борлуулалт болохыг тодруулна.'], 'Т': ['Т · Хуулга дутуу', 'c-grey', 'Тэр өдрийн хуулга тасарсан — дахин оруулна.']};
 const RC_G = {card: 'Карт', qt: 'QPay/шилжүүлэг', cash: 'Бэлэн'}, RC_BK = {card: 'Карт (терминал)', qpay: 'QPay', transfer: 'Шилжүүлэг'};
 function trimRecon(r){ if (!r) return null; const keep = ['cat', 'pass', 'st', 'd', 'kas', 'till', 't', 'no', 'pbank', 'g', 'amt', 'bank', 'bt', 'bamt', 'bkind', 'appr', 'desc', 'diff', 'why'];
-  return {v: 1, rows: (r.rows || []).slice(0, 1500).map(x => { const o = {}; for (const k of keep) if (x[k] != null && x[k] !== '') o[k] = k === 'desc' ? String(x[k]).slice(0, 80) : x[k]; return o; }), nRows: (r.rows || []).length,
-    days: (r.days || []).map(d => ({st: d.st, d: d.d, dc: Math.round(d.dCard), dq: Math.round(d.dQt), s: d.status})), gaps: r.gaps || {}, warn: r.warn || [], stat: r.stat || {}, loose: (r.loose || []).slice(0, 100)}; }
+  return {v: 2, rows: (r.rows || []).slice(0, 1500).map(x => { const o = {}; for (const k of keep) if (x[k] != null && x[k] !== '') o[k] = k === 'desc' ? String(x[k]).slice(0, 80) : x[k]; return o; }), nRows: (r.rows || []).length,
+    days: (r.days || []).map(d => ({st: d.st, d: d.d, dc: Math.round(d.dCard), dq: Math.round(d.dQt), s: d.status, pc: Math.round(d.pos.card || 0), bc: Math.round(d.bank.card || 0), pq: Math.round(d.pos.qt || 0), bq: Math.round(d.bank.qt || 0)})), gaps: r.gaps || {}, warn: r.warn || [], stat: r.stat || {}, loose: (r.loose || []).slice(0, 100)}; }
 function reconRows(run){ const R = run && run.recon; if (!R) return []; let L = R.rows || []; const q = rcnSel(); if (q) L = L.filter(r => r.st === q[0] && r.d === q[1]);
+  if (RCF.open) L = L.filter(r => !rcnDone(r));
   return RCN.cat ? L.filter(r => r.cat === RCN.cat) : L; }
-function renderRecon(){ const res = document.getElementById('rv-res') || document.querySelector('[data-panel="rev"]'); if (!res) return; const run = (typeof pendingRun !== 'undefined' && pendingRun) || (typeof selectedRun === 'function' ? selectedRun() : null);
+function renderRcn(){ const res = document.getElementById('rv-res') || document.querySelector('[data-panel="rev"]'); if (!res) return; const run = (typeof pendingRun !== 'undefined' && pendingRun) || (typeof selectedRun === 'function' ? selectedRun() : null);
   let box = document.getElementById('rv-recon'); if (!box){ const body = document.querySelector('.rv-body'); if (!body) return; box = document.createElement('div'); box.id = 'rv-recon'; box.className = 'rv-recon'; const cb = document.getElementById('rv-cardbox'); (cb || body).after(box); }
   const R = run && run.recon; if (!R){ if (RCN.html !== ''){ RCN.html = ''; box.innerHTML = ''; } box.hidden = true; return; } box.hidden = false;
   const all = R.rows || [], sel = rcnSel(), L = reconRows(run);
-  const cnt = {}; for (const r of (sel && sel[0] && sel[1] ? all.filter(r => r.st === sel[0] && r.d === sel[1]) : all)){ const c = cnt[r.cat] = cnt[r.cat] || {n: 0, a: 0}; c.n++; c.a += r.diff || 0; }
+  const cnt = {}; for (const r of (sel && sel[0] && sel[1] ? all.filter(r => r.st === sel[0] && r.d === sel[1]) : all).filter(r => !RCF.open || !rcnDone(r))){ const c = cnt[r.cat] = cnt[r.cat] || {n: 0, a: 0}; c.n++; c.a += r.diff || 0; }
   const W = []; for (const a in R.gaps || {}) for (const d in R.gaps[a]) W.push(`📄 Хуулга дутуу байж болзошгүй: ${esc(a)} · ${esc(d)} — ${esc(R.gaps[a][d])}. Тэр өдрийн хосгүй мөрийг «ороогүй» гэж дүгнэхгүй.`);
   for (const w of R.warn || []) if (w.k === 'term') W.push(`⚠ Бүртгэлгүй терминал ${esc(w.term)} — ${w.n} гүйлгээ. Аль дэлгүүрийнх болохыг тохиргоонд нэмнэ.`);
   { const np = (R.days || []).filter(d => d.s === 'nopos'); if (np.length) W.push(`ℹ POS-ын өгөгдөлгүй өдөр (${np.length}): ${esc(np.slice(0, 8).map(d => d.st + ' ' + d.d.slice(5)).join(', '))}${np.length > 8 ? ' …' : ''} — дансанд мөнгө орсон, POS тайлан алга.`); }
   if ((R.loose || []).length) W.push(`ℹ Төвлөрүүлэх данс 5224167095-д гаднаас орсон, баримттай таараагүй ${R.loose.length} гүйлгээ · ${fmt0(R.loose.reduce((a, x) => a + x.amt, 0))} ₮.`);
   const ks = {}; for (const r of L){ if (!r.kas) continue; const k = r.st + '|' + r.kas, o = ks[k] = ks[k] || {st: r.st, kas: r.kas, X: 0, Xa: 0, D: 0, Da: 0, A: 0, Aa: 0, days: new Set()}; if (r.cat === 'Х'){ o.X++; o.Xa += r.amt || 0; } else if (r.cat === 'Д'){ o.D++; o.Da += r.diff || 0; } else if (r.cat === 'А' || r.cat === 'Б'){ o.A++; o.Aa += r.diff || 0; } o.days.add(r.d.slice(5)); }
-  const h = `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🧾 Төлбөр бүрээр — зөрүүтэй баримтууд</h2><label class="note" style="display:inline-flex;align-items:center;gap:6px;width:auto;cursor:pointer"><input type="checkbox" id="rcn-only" style="width:auto" ${RCN.only ? 'checked' : ''}> зөвхөн тор дээр сонгосон өдөр, дэлгүүр${sel ? ': <b>' + esc(sel[0]) + ' · ' + esc(sel[1]) + '</b>' : ''}</label></div>
+  const h = `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🧾 Төлбөр бүрээр — зөрүүтэй баримтууд</h2><label class="note" style="display:inline-flex;align-items:center;gap:6px;width:auto;cursor:pointer"><input type="checkbox" id="rcn-only" style="width:auto" ${RCN.only ? 'checked' : ''}> зөвхөн тор дээр сонгосон өдөр, дэлгүүр${sel ? ': <b>' + esc(sel[0]) + ' · ' + esc(sel[1]) + '</b>' : ''}</label><label class="note" style="display:inline-flex;align-items:center;gap:6px;width:auto;cursor:pointer"><input type="checkbox" id="rcn-all" style="width:auto" ${RCF.open ? '' : 'checked'}> шийдвэрлэснийг ч харах</label></div>
     <p class="note" style="margin:4px 0 8px">POS-ын төлбөр бүрийг терминалын гүйлгээ, дансны хуулгатай цаг, дүнгээр нь хослуулсан (кассын цаг 1 цаг хоцорсон, хуваан төлсөн, буруу хэлбэр, төвлөрүүлэх данс зэргийг тооцсон). Доор зөвхөн таараагүй эсвэл зөрүүтэй нь харагдана. Зөрүү = банк − POS.</p>
     ${W.map(w => `<div class="sb-warn" style="background:var(--warn-soft,#fbf0d5);color:inherit">${w}</div>`).join('')}
     <div class="filter chips" id="rcn-cats" style="margin:0 0 8px;flex-wrap:wrap"><button type="button" data-rcn="" aria-pressed="${!RCN.cat}">Бүгд (${Object.values(cnt).reduce((a, c) => a + c.n, 0)})</button>${Object.keys(RC_CAT).filter(k => cnt[k]).map(k => `<button type="button" data-rcn="${k}" aria-pressed="${RCN.cat === k}" title="${esc(RC_CAT[k][2])}">${RC_CAT[k][0]} · ${cnt[k].n} · ${fmt0(cnt[k].a)} ₮</button>`).join('')}</div>
-    <div class="tbl"><table><thead><tr><th>Ангилал</th><th>Огноо</th><th>Дэлгүүр</th><th>Кассчин</th><th>POS цаг</th><th>Баримт №</th><th>POS хэлбэр</th><th class="n">POS дүн</th><th>Банк / терминал</th><th>Банк цаг</th><th class="n">Банк дүн</th><th class="n">Зөрүү</th><th>Дүгнэлт</th></tr></thead><tbody id="rcn-body">${L.length ? L.map(r => { const c = RC_CAT[r.cat] || ['', 'c-grey', ''];
-      return `<tr><td><span class="chip ${c[1]}" title="${esc(c[2])}">${esc(c[0])}</span></td><td style="white-space:nowrap">${esc(r.d)}</td><td>${esc(r.st)}</td><td>${esc(r.kas || '')}${r.till ? ' · ' + esc(r.till) : ''}</td><td>${esc(r.t || '')}</td><td class="mono">${esc(r.no || '')}</td><td>${r.amt != null ? esc(RC_G[r.g] || '') + (r.pbank ? ' · ' + esc(r.pbank) : '') : ''}</td><td class="n">${r.amt != null ? fmt0(r.amt) : ''}</td><td>${r.bamt != null ? esc(RC_BK[r.bkind] || '') + ' · <span class="mono">' + esc(r.bank || '') + '</span>' + (r.appr ? ' · ' + esc(r.appr) : '') + (r.desc ? `<div class="note">${esc(r.desc)}</div>` : '') : '—'}</td><td>${esc(r.bt || '')}</td><td class="n">${r.bamt != null ? fmt0(r.bamt) : ''}</td><td class="n" style="color:${r.diff < 0 ? 'var(--bad)' : r.diff > 0 ? 'var(--ok)' : 'inherit'};font-weight:600">${r.diff ? (r.diff > 0 ? '+' : '−') + fmt0(Math.abs(r.diff)) : '0'}</td><td>${esc(r.why || '')}</td></tr>`; }).join('') : '<tr><td colspan="13" class="empty">Зөрүүтэй төлбөр алга ✓</td></tr>'}</tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Ангилал</th><th>Огноо</th><th>Дэлгүүр</th><th>Кассчин</th><th>POS цаг</th><th>Баримт №</th><th>POS хэлбэр</th><th class="n">POS дүн</th><th>Банк / терминал</th><th>Банк цаг</th><th class="n">Банк дүн</th><th class="n">Зөрүү</th><th>Дүгнэлт</th><th>Шийдвэр</th></tr></thead><tbody id="rcn-body">${L.length ? L.map(r => { const c = RC_CAT[r.cat] || ['', 'c-grey', ''];
+      return `<tr><td><span class="chip ${c[1]}" title="${esc(c[2])}">${esc(c[0])}</span></td><td style="white-space:nowrap">${esc(r.d)}</td><td>${esc(r.st)}</td><td>${esc(r.kas || '')}${r.till ? ' · ' + esc(r.till) : ''}</td><td>${esc(r.t || '')}</td><td class="mono">${esc(r.no || '')}</td><td>${r.amt != null ? esc(RC_G[r.g] || '') + (r.pbank ? ' · ' + esc(r.pbank) : '') : ''}</td><td class="n">${r.amt != null ? fmt0(r.amt) : ''}</td><td>${r.bamt != null ? esc(RC_BK[r.bkind] || '') + ' · <span class="mono">' + esc(r.bank || '') + '</span>' + (r.appr ? ' · ' + esc(r.appr) : '') + (r.desc ? `<div class="note">${esc(r.desc)}</div>` : '') : '—'}</td><td>${esc(r.bt || '')}</td><td class="n">${r.bamt != null ? fmt0(r.bamt) : ''}</td><td class="n" style="color:${r.diff < 0 ? 'var(--bad)' : r.diff > 0 ? 'var(--ok)' : 'inherit'};font-weight:600">${r.diff ? (r.diff > 0 ? '+' : '−') + fmt0(Math.abs(r.diff)) : '0'}</td><td>${esc(r.why || '')}</td><td>${rcDecCell(r)}</td></tr>`; }).join('') : `<tr><td colspan="14" class="empty">${RCF.open && all.length ? 'Бүх мөр шийдвэрлэгдсэн ✓ («Бүгдийг харах»-ыг чагтлаад харна)' : 'Зөрүүтэй төлбөр алга ✓'}</td></tr>`}</tbody></table></div>
     ${R.nRows > (R.rows || []).length ? `<p class="note">Эхний ${R.rows.length} мөр харагдаж байна (нийт ${R.nRows}).</p>` : ''}
     ${Object.keys(ks).length ? `<details style="margin-top:10px"><summary class="note" style="cursor:pointer;font-weight:600">Кассчнаар нэгтгэсэн</summary><div class="tbl"><table><thead><tr><th>Дэлгүүр</th><th>Кассчин</th><th class="n">Х тоо</th><th class="n">Х дүн</th><th class="n">Д тоо</th><th class="n">Д зөрүү</th><th class="n">А тоо</th><th class="n">А дүн</th><th>Өдрүүд</th></tr></thead><tbody id="rcn-kas">${Object.values(ks).sort((a, b) => a.Aa - b.Aa).map(o => `<tr><td>${esc(o.st)}</td><td>${esc(o.kas)}</td><td class="n">${o.X || ''}</td><td class="n">${o.X ? fmt0(o.Xa) : ''}</td><td class="n">${o.D || ''}</td><td class="n">${o.D ? fmt0(o.Da) : ''}</td><td class="n">${o.A || ''}</td><td class="n" style="${o.A ? 'color:var(--bad);font-weight:700' : ''}">${o.A ? fmt0(o.Aa) : ''}</td><td>${esc([...o.days].sort().join(', '))}</td></tr>`).join('')}</tbody></table></div></details>` : ''}</div>`;
-  if (RCN.html !== h){ RCN.html = h; box.innerHTML = h; }
+  const hx = rcExtra(run), sigx = hx.length + '|' + FIX.list.length + '|' + FIX.list.filter(x => x.status === 'pending').length + '|' + FIX.list.filter(x => x.ded).length;
+  if (RCN.html !== h || RCN.sigx !== sigx){ const keep = RCN.html === h && RCF.form && document.getElementById('rcf-note') ? {a: $('#rcf-act').value, m: $('#rcf-amt').value, k: $('#rcf-kas').value, n: $('#rcf-note').value} : null; RCN.html = h; RCN.sigx = sigx; box.innerHTML = h + `<div class="card" id="rcn-extra" style="margin-top:10px">${hx}</div>`; RCF.sig = '';
+    rcFormDraw(run); if (keep && document.getElementById('rcf-note')){ $('#rcf-act').value = keep.a; $('#rcf-amt').value = keep.m; $('#rcf-kas').value = keep.k; $('#rcf-note').value = keep.n; } }
+  else rcFormDraw(run);
+  { const ex = document.getElementById('rcn-extra'); if (ex) ex.hidden = !RCF.form && !ex.querySelector('table'); }
 }
 document.addEventListener('click', e => { const b = e.target.closest('#rcn-cats button[data-rcn]'); if (b){ RCN.cat = b.dataset.rcn; render(); } });
-document.addEventListener('change', e => { if (e.target && e.target.id === 'rcn-only'){ RCN.only = e.target.checked; render(); } });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'rcn-only'){ RCN.only = e.target.checked; render(); } if (e.target && e.target.id === 'rcn-all'){ RCF.open = !e.target.checked; render(); } });
 function reconXl(wb, XS){ const run = (typeof pendingRun !== 'undefined' && pendingRun) || selectedRun(), R = run && run.recon; if (!R || !(R.rows || []).length) return;
-  const A = [['Кассчин – цагаар: зөрүүг үүсгэсэн төлбөр бүр', (run.d0 || '') + ' – ' + (run.d1 || '')], ['Ангилал', 'Огноо', 'Дэлгүүр', 'Кассчин', 'Касс', 'POS цаг', 'Баримт №', 'POS хэлбэр', 'POS банк', 'POS дүн', 'Банк/терминал: хэлбэр', 'Данс / терминал', 'Банк цаг', 'Банк дүн', 'Зөрүү (банк − POS)', 'Дүгнэлт', 'Approval', 'Гүйлгээний утга', 'Шалгасан ✓/✗', 'Тэмдэглэл']];
-  for (const r of R.rows) A.push([r.cat, r.d, r.st, r.kas || '', r.till || '', r.t || '', r.no || '', r.amt != null ? RC_G[r.g] || '' : '', r.pbank || '', r.amt != null ? r.amt : '', RC_BK[r.bkind] || '', r.bank || '', r.bt || '', r.bamt != null ? r.bamt : '', r.diff || 0, r.why || '', r.appr || '', r.desc || '', '', '']);
+  const A = [['Кассчин – цагаар: зөрүүг үүсгэсэн төлбөр бүр', (run.d0 || '') + ' – ' + (run.d1 || '')], ['Ангилал', 'Огноо', 'Дэлгүүр', 'Кассчин', 'Касс', 'POS цаг', 'Баримт №', 'POS хэлбэр', 'POS банк', 'POS дүн', 'Банк/терминал: хэлбэр', 'Данс / терминал', 'Банк цаг', 'Банк дүн', 'Зөрүү (банк − POS)', 'Дүгнэлт', 'Approval', 'Гүйлгээний утга', 'Шийдвэр', 'Тэмдэглэл']];
+  for (const r of R.rows) A.push([r.cat, r.d, r.st, r.kas || '', r.till || '', r.t || '', r.no || '', r.amt != null ? RC_G[r.g] || '' : '', r.pbank || '', r.amt != null ? r.amt : '', RC_BK[r.bkind] || '', r.bank || '', r.bt || '', r.bamt != null ? r.bamt : '', r.diff || 0, r.why || '', r.appr || '', r.desc || '', rcnFixes(rcnKey(r)).map(x => (FIX_ACT[x.act] || ['', x.act])[1] + ' ' + x.amt + (x.status === 'pending' ? ' (захирал хүлээж буй)' : '') + (x.kas ? ' · ' + x.kas : '')).join('; '), rcnFixes(rcnKey(r)).map(x => x.note || '').join('; ')]);
   const ws = XS.utils.aoa_to_sheet(A); ws['!cols'] = [9, 11, 12, 16, 10, 8, 14, 16, 18, 12, 16, 22, 10, 12, 14, 40, 10, 44, 10, 26].map(w => ({wch: w})); ws['!autofilter'] = {ref: 'A2:T' + A.length};
   for (let i = 2; i < A.length; i++) for (const c of [9, 13, 14]){ const cell = ws[XS.utils.encode_cell({r: i, c})]; if (cell && typeof cell.v === 'number') cell.z = '#,##0'; }
   XS.utils.book_append_sheet(wb, ws, 'Кассчин – цагаар');
@@ -11030,7 +11139,7 @@ function reconXl(wb, XS){ const run = (typeof pendingRun !== 'undefined' && pend
   const B = [['Кассчин – нэгтгэл'], ['Дэлгүүр', 'Кассчин', 'Буруу хэлбэр (тоо)', 'Буруу хэлбэр (дүн)', 'Дүн зөрүүтэй (тоо)', 'Дүн зөрүү (₮)', 'Ороогүй (тоо)', 'Ороогүй (₮)', 'Алдаатай өдрүүд']].concat(Object.values(ks).map(o => o.slice(0, 8).concat([[...o[8]].sort().join(', ')])));
   const ws2 = XS.utils.aoa_to_sheet(B); ws2['!cols'] = [14, 18, 12, 14, 12, 14, 12, 14, 40].map(w => ({wch: w})); XS.utils.book_append_sheet(wb, ws2, 'Кассчин – нэгтгэл'); window.RC_XL = {A, B}; }
 { const _rxc = revXlCompact; revXlCompact = function(wb, XS){ const r = _rxc.apply(this, arguments); try{ reconXl(wb, XS); }catch(e){ console.warn('reconXl', e); } return r; }; }
-{ const _ri6 = renderInner; renderInner = function(){ _ri6.apply(this, arguments); try{ if (pVis('rev')) renderRecon(); }catch(e){ console.warn('recon', e); } }; }
+{ const _ri6 = renderInner; renderInner = function(){ _ri6.apply(this, arguments); try{ if (pVis('rev')) renderRcn(); }catch(e){ console.warn('recon', e); } }; }
 
 { const _show = showTab; showTab = function(t){ if (t === 'cash') t = 'rev'; try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); plSwSync(); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
@@ -11212,7 +11321,8 @@ else VIVIFB.start(async () => {
   };
   $('#sync-row').hidden = false; $('#sync-btn').hidden = true; syncMsg('Имэйл автоматаар шалгагдана.');
   if (ALLOW.bank) db.doc('meta/sync').onSnapshot(d => { if (!d.exists) return; const m = d.data(); if (m.lastRun) syncMsg(`Имэйл автоматаар шалгасан ${hhmm(m.lastRun)}${m.lastAdded ? ' · сүүлийн шинэ гүйлгээ ' + hhmm(m.lastAdded) : ''}`); }, onErr);
-  LZ.runs = () => { if (ALLOW.cash || ALLOW.rev) db.collection('cashruns').onSnapshot(s => { S.runs = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, onErr); };
+  LZ.runs = () => { if (ALLOW.cash || ALLOW.rev) db.collection('stmtidx').onSnapshot(s => { ARCH.idx = s.docs.map(d => ({id: d.id, ...d.data()})); ARCH.loaded = true; render(); }, e => { ARCH.loaded = false; console.warn('stmtidx', e); });
+    if (ALLOW.cash || ALLOW.rev) db.collection('cashruns').onSnapshot(s => { S.runs = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, onErr); };
   if (ALLOW.cash || ALLOW.rev) db.doc('cash/latest').onSnapshot(d => { S.cash = d.exists ? d.data() : null; render(); }, onErr);
   if (ALLOW.cash) db.collection('cashnotes').onSnapshot(s => { S.notes = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); resolveNames(Object.values(S.notes).map(n => n.by)); render(); }, onErr);
   if (ALLOW.bal) db.collection('balances').onSnapshot(s => { const all = s.docs.map(d => ({id:d.id, ...d.data()})); S.plan = all.find(b => b.id === 'plan') || null; S.balances = all.filter(b => b.id !== 'plan' && b.date); resolveNames(S.balances.map(b => b.by)); render(); }, onErr);
