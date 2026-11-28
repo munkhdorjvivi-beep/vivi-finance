@@ -351,6 +351,12 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 .rv-kpis .warn .v{color:#8a6100}
 #rv-old > summary h2{margin:0}
 #rv-old .rv-more{box-shadow:none;margin:10px 0 0}
+
+/* ===== upd199: the detail of the clicked cell opens under the grid at full width (no narrow side box) ===== */
+.rv-body{display:block}
+.rv-body > #rv-grid{width:100%}
+.rv-cell{margin-top:14px;scroll-margin-top:70px}
+.rv-cell td > .card{max-width:none}
 </style>
 </head>
 <body>
@@ -397,7 +403,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd198</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd199</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -9992,7 +9998,7 @@ document.addEventListener('click', e => {
     const [a, z] = {y: [y, y], w: [mon, wd ? y : t], pw: [shiftDay(mon, -7), shiftDay(mon, -1)], m: [t.slice(0, 8) + '01', t.slice(8) === '01' ? t : y]}[p.dataset.rvPre];
     $('#rev-v0').value = a; $('#rev-v1').value = z; $('#rev-view').click(); return; }
   const m = e.target.closest('#rv-mode button[data-m]'); if (m){ RV.mode = m.dataset.m; $$('#rv-mode button').forEach(b => b.setAttribute('aria-pressed', b === m)); render(); return; }
-  const c = e.target.closest('[data-rv-cell]'); if (c){ RV.sel = c.dataset.rvCell; render(); const box = $('#rv-cell'); if (box && innerWidth < 900) setTimeout(() => box.scrollIntoView({behavior: 'smooth', block: 'start'}), 50); }
+  const c = e.target.closest('[data-rv-cell]'); if (c){ RV.sel = c.dataset.rvCell; render(); const box = $('#rv-cell'); if (box) setTimeout(() => { const r = box.getBoundingClientRect(); if (r.top > innerHeight * 0.6 || r.top < 0) box.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 60); }
 });
 // one cell = one day × shop (or × form): POS, bank, what is left after the closed decisions, whether the money could be in yet
 // upd198: which accounts the money of a shop × form lands on (cash deposit account, terminal settlement accounts, QPay / transfer accounts)
