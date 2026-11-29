@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd219</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd220</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -5247,7 +5247,7 @@ function stmtCheck(files, d0, d1){
     else if (U.z < END){ r.st = 'part'; r.note = `${END}-ний өдөр дутуу (${d1}-ний карт, QPay, бэлэн мөнгө маргааш орно)`; }
     else if (U.a > addD(d0, 1)){ r.st = 'part'; r.note = `${d0} – ${addD(U.a, -1)} гүйлгээ алга — хуулга ${U.a}-ээс эхэлсэн эсэхийг шалгана уу`; }
     else { r.st = 'ok'; r.note = ''; }
-    if (!req && U) r.note = (r.note ? r.note + ' · ' : '') + 'жагсаалтад байхгүй данс';
+    if (!req && U) r.note = (r.note ? r.note + ' · ' : '') + 'нэмэлт данс (заавал биш)';
     rows.push(r); }
   const ord = {miss: 0, part: 1, ok: 2, extra: 3}; rows.sort((x, y) => ord[x.st] - ord[y.st] || (x.name || x.acc).localeCompare(y.name || y.acc));
   const req = rows.filter(r => r.req);
@@ -10031,7 +10031,8 @@ async function stmtFromRuns(a, z){
 const dsAlias = a => (VIVI.accAlias ? VIVI.accAlias(a) : a), dsIds = acc => [acc, ...Object.entries(VIVI.ACC_ALIAS || {}).filter(([, v]) => v === acc).map(([k]) => k)];
 const covHas = (acc, d) => dsIds(dsAlias(acc)).some(id => ((DS.cov[id] || {}).r || []).some(x => { const [a, z] = x.split('_'); return d >= a && d <= z; }));
 // required accounts: chosen by the owner; by default every own account a statement was ever uploaded for (private ones never)
-const dsAccs = () => { const D = DS.duty || {}, L = Array.isArray(D.accs) ? D.accs : Object.keys(DS.cov); return [...new Set(L.map(dsAlias))].filter(a => !DS_PRIVATE.has(a)).sort(); };
+const dsRcAccs = () => { try{ return Object.keys(RECON.CFG.acc).map(dsAlias); }catch(e){ return []; } };
+const dsAccs = () => { const D = DS.duty || {}, L = Array.isArray(D.accs) ? D.accs : Object.keys(DS.cov); return [...new Set(L.map(dsAlias).concat(dsRcAccs()))].filter(a => !DS_PRIVATE.has(a)).sort(); };
 // the state of one day: per data kind 'ok' | 'part' | 'miss' (+ why)
 function dsDay(d){
   const D = DR.days[d], out = {};
@@ -10105,7 +10106,7 @@ function renderData(){
   const D = DS.duty || {}, emails = [...new Set([...(typeof ACCESS !== 'undefined' ? ACCESS.emails : []), D.smart, D.stmt, D.aging].filter(Boolean))];
   const sel = k => `<select data-ds="${k}" ${isOwner ? '' : 'disabled'}><option value="">—</option>${emails.map(e => `<option ${e === D[k] ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select>`;
   $('#ds-cfg').innerHTML = `<label class="f">Smart тайлан (бараагаар ба төлбөрийн)${sel('smart')}</label><label class="f">Банкны хуулга${sel('stmt')}</label><label class="f">Насжилтын тайлан (Даваа)${sel('aging')}</label><label class="f">Хугацаа (Да–Ба)<input data-ds="deadline" value="${esc(D.deadline || '11:30')}" ${isOwner ? '' : 'disabled'} style="width:90px"></label>`
-    + `<div class="f full"><span class="note">Заавал хуулга оруулах данс (хувийн данс тооцогдохгүй):</span><div class="row" style="flex-wrap:wrap;gap:4px 14px;margin-top:4px">${[...new Set([...Object.keys(DS.cov), ...dsAccs()])].filter(x => !DS_PRIVATE.has(x)).sort().map(x => `<label class="row note" style="gap:4px;width:auto"><input type="checkbox" data-ds-acc="${esc(x)}" ${dsAccs().includes(x) ? 'checked' : ''} ${isOwner ? '' : 'disabled'}>${esc(dsAccLabel(x))}</label>`).join('') || '<span class="note">Хуулга оруулахад автоматаар нэмэгдэнэ.</span>'}</div></div>`;
+    + `<div class="f full"><span class="note">Заавал хуулга оруулах данс (хувийн данс тооцогдохгүй). «Орлого тулгалтын тохиргоо»-ны дансууд (🔒) автоматаар заавал — тэнд нэмж, хасна; энд зөвхөн нэмэлт дансаа сонгоно:</span><div class="row" style="flex-wrap:wrap;gap:4px 14px;margin-top:4px">${[...new Set([...Object.keys(DS.cov), ...dsAccs()])].filter(x => !DS_PRIVATE.has(x)).sort().map(x => `<label class="row note" style="gap:4px;width:auto"><input type="checkbox" data-ds-acc="${esc(x)}" ${dsAccs().includes(x) ? 'checked' : ''} ${isOwner && !dsRcAccs().includes(x) ? '' : 'disabled'}>${dsRcAccs().includes(x) ? '🔒 ' : ''}${esc(dsAccLabel(x))}</label>`).join('') || '<span class="note">Хуулга оруулахад автоматаар нэмэгдэнэ.</span>'}</div></div>`;
   // upload history
   const L = DS.log.slice().sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 150);
   $('#ds-log').innerHTML = L.map(x => `<tr class="${x.undone ? 'dim' : ''}"><td class="mono" style="white-space:nowrap">${esc(fmtDT(x.at))}</td><td>${esc(nameOf(x.by) || x.email || '')}</td><td>${DS_KIND[x.kind] || esc(x.kind)}${x.acc ? '<div class="note">' + esc(dsAccLabel(x.acc)) + '</div>' : ''}</td><td class="note">${esc(x.file || '')}</td><td class="mono" style="white-space:nowrap">${esc(x.a === x.z ? x.a || '' : (x.a || '') + ' – ' + (x.z || ''))}</td><td class="n">${x.n ? fmt(x.n) : ''}</td><td class="note" style="white-space:normal">${esc(x.note || '')}</td><td>${x.undone ? '<span class="chip c-grey">буцаасан</span>' : x.prev ? `<button class="btn" data-undo="${esc(x.id)}">↩ Буцаах</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Одоохондоо бүртгэл алга — шинэ оруулалтаас эхэлж бүртгэгдэнэ.</td></tr>';
@@ -10113,7 +10114,7 @@ function renderData(){
 async function dsCfgSave(e){
   if (!isOwner) return; const D = Object.assign({}, DS.duty || {}), s = e.target.closest('[data-ds]'), c = e.target.closest('[data-ds-acc]');
   if (s) D[s.dataset.ds] = s.value.trim();
-  if (c){ const cur = new Set(dsAccs()); c.checked ? cur.add(c.dataset.dsAcc) : cur.delete(c.dataset.dsAcc); D.accs = [...cur].sort(); }
+  if (c){ const rc = new Set(dsRcAccs()), cur = new Set(dsAccs().filter(a => !rc.has(a))); c.checked ? cur.add(c.dataset.dsAcc) : cur.delete(c.dataset.dsAcc); D.accs = [...cur].sort(); }
   try{ await db.doc('config/duty').set(D); DS.duty = D; }catch(err){ alert('Хадгалж чадсангүй: ' + (err.code || err.message)); } renderData();
 }
 async function dsUndo(e){
