@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd213</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd214</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1627,7 +1627,7 @@ window.VIVIFB = (() => {
 // ===== RECON: revenue reconciliation, payment by payment (rules «VIVI — Орлого тулгалтын дүрэм», 2026-11-28). Pure: no DOM, no Firestore. =====
 const RECON = (() => {
   const CFG = {
-    tol: 2000, bulk: 10, rowTol: 50, qpayFee: 0.01, cashFee: 1000,          // rowTol: a paired payment differing by less than this is «paired» (rounding at the till)
+    tol: 2000, bulk: 10, rowTol: 100, qpayFee: 0.01, cashFee: 1000, cashDays: 4,          // rowTol: a paired payment differing by less than this is «paired» (rounding at the till)
                                       // material difference of a day/form · «in bulk» = ≥ 10 unpaired POS rows in a shop-day
     acc: {                                                // account → shop and what comes in ('qt' = QPay + transfers, 'card' = terminal settlements)
       '5403962396': {st: 'Food city', k: ['qt', 'cash', 'card']}, '5311365725': {st: 'Food city', k: ['card']}, '1735156519': {st: 'Food city', k: ['card']},
@@ -1727,7 +1727,7 @@ const RECON = (() => {
     const k5 = (p, b) => { const x = dts(p, b); if (x == null || eq(p.amt, b.amt)) return null; const q = pct(p, b); return q <= 0.05 && (Math.abs(x) <= WIN.k1 || shift(x + 30)) ? q * 1e6 + Math.abs(x) / 1e3 : null; };
     const k6 = (p, b) => eq(p.amt, b.amt) ? near(p, b, WIN.far) : null;
     const dAmt = (p, b) => ({diff: b.amt - p.amt});
-    const diffKind = (p, b) => Math.abs(b.amt - p.amt) < cfg.rowTol ? {small: b.amt - p.amt, diff: 0} : {diff: b.amt - p.amt};
+    const diffKind = (p, b) => Math.abs(b.amt - p.amt) <= cfg.rowTol ? {small: b.amt - p.amt, diff: 0} : {diff: b.amt - p.amt};
     for (const g of ['card', 'qt']) for (const st of shops) for (const d of days){
       const PP = PM.get(st + '|' + d + '|' + g) || [], BB = (BM.get(st + '|' + d + '|' + g) || []).concat(g === 'qt' ? (BM.get('*|' + d + '|qt') || []) : []); if (!PP.length || !BB.length) continue;
       pass(PP, BB, k1, 'K1'); pass(PP, BB, k2, 'K2', {shift: true});
@@ -1763,6 +1763,9 @@ const RECON = (() => {
         if (!hit.length) outer: for (let a = 0; a < C.length; a++) for (let b = a + 1; b < C.length; b++){ if (eq(C[a].amt + C[b].amt, p.amt)){ hit = [C[a], C[b]]; break outer; } for (let c = b + 1; c < C.length; c++) if (eq(C[a].amt + C[b].amt + C[c].amt, p.amt)){ hit = [C[a], C[b], C[c]]; break outer; } }
         if (hit.length){ hit.forEach(r => { r.used = true; }); p.m = {k: 'SW', rf: hit.map(r => r.d + ' ' + r.no + ' ' + r.amt).join(' + ')}; } }
       for (const p of FP){ if (p.m) continue; const n = cand(p).filter(r => Math.abs(r.amt - p.amt) / p.amt <= 0.01).sort((a, b) => Math.abs(a.amt - p.amt) - Math.abs(b.amt - p.amt))[0]; if (n) p.hint = 'солилт байж магадгүй: буцаалт ' + n.d + ' ' + n.no + ' · ' + n.amt + ' ₮ — баталгаажуулна уу'; } }
+    for (const p of P){ const m = p.m; if (!m || !(m.diff < 0) || m.x || !m.b || m.b.length !== 1) continue; const b0 = B[m.b[0]]; if (!b0 || b0.src !== 'acc' || b0.s == null) continue;
+      const b2 = B.find(b => !b.m && b.src === 'acc' && b.acc === b0.acc && b.d === b0.d && b.s != null && Math.abs(b.s - b0.s) <= 900 && Math.abs(b.amt + m.diff) <= cfg.rowTol);
+      if (b2){ m.b.push(b2.i); b2.m = {k: m.k, p: p.i}; m.diff = 0; m.split = 1; } }
     // VIVI POS receipts: a refund is its own receipt (money goes out — nothing to find among the credits); a card sale cancelled on the terminal and its refund cancel out;
     // a wholesale payment may reach any of the accounts
     for (const p of P){ if (!p.u || p.m) continue;
@@ -1808,7 +1811,14 @@ const RECON = (() => {
         let days = !atm && pd ? (pd(head, d) || []).filter(x => x <= d) : [], how = 'утгын огноогоор'; if (!days.length){ days = [prev(d)]; how = atm ? 'ATM — өмнөх өдөр' : 'огноогүй — өмнөх өдөр'; }
         let parts = null; if (days.length > 1){ const am = (head.match(/\d{1,3}(?:,\d{3})+/g) || []).map(x => +x.replace(/,/g, '')), md = [...head.matchAll(/(\d{1,2})\/(\d{1,2})/g)].map(m => { const x = days.find(v => +v.slice(5, 7) === +m[1] && +v.slice(8) === +m[2]); return x || ''; });
           if (am.length === days.length && md.length === days.length && md.every(Boolean) && Math.abs(am.reduce((a, b) => a + b, 0) - t.cr) <= cfg.cashFee) parts = md.map((x, i) => ({d: x, a: am[i]})); }   // «11/01 БЭЛЭН 740,320 … 10/30 БЭЛЭН 21,400»
-        deps.push({st: A.st, acc: t.acc, d, t: tm, cr: R(t.cr), fee: !atm && /клиринг|түр данс/i.test(String(t.desc || '')) ? cfg.cashFee : 0, days, parts, how, desc: head.trim().slice(0, 70)}); }
+        deps.push({st: A.st, acc: t.acc, d, t: tm, cr: R(t.cr), fee: !atm && /клиринг|түр данс/i.test(String(t.desc || '')) ? cfg.cashFee : 0, days, parts, how, atm, dated: how === 'утгын огноогоор', desc: head.trim().slice(0, 70)}); }
+      { const cov = new Set(), K = (x, v) => x.st + '|' + v; for (const x of deps) if (x.dated) x.days.forEach(v => cov.add(K(x, v)));
+        for (const x of deps.slice().sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t))){ if (x.dated) continue; const back = []; let v = x.d; for (let i = 0; i < 5; i++){ v = prev(v); back.push(v); }
+          const fr = back.filter(v => (posC[K(x, v)] || 0) > 0 && !cov.has(K(x, v))), tot = x.cr + x.fee; let pick = null; const one = fr.find(v => Math.abs(posC[K(x, v)] - tot) < cfg.tol);
+          if (one) pick = [one]; else { let sm = 0; const run = []; for (const v of fr){ sm += posC[K(x, v)]; run.push(v); if (run.length > 1 && Math.abs(sm - tot) < cfg.tol){ pick = run.slice().sort(); break; } } }
+          if (pick && !(pick.length === 1 && pick[0] === back[0])){ x.days = pick; x.how = (x.atm ? 'ATM' : 'огноогүй') + ' — дүнгээр нь ' + pick.map(v => v.slice(5).replace('-', '.')).join(', ') + '-ны бэлэн'; }
+          x.days.forEach(v => cov.add(K(x, v))); } }
+      const dayN = (a, b) => a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 864e5) : 0;
       const par = {}, find = x => par[x] === x || par[x] == null ? (par[x] = x) : (par[x] = find(par[x])), uni = (a, b) => { par[find(a)] = find(b); };
       const node = (st, d) => st + '|' + d; for (const k in posC) find(k);
       const items = [];                                     // what lands on which node
@@ -1818,9 +1828,10 @@ const RECON = (() => {
       for (const it of items){ const g = G[find(it.n)]; g.dep += it.a; g.fee += it.fee; g.deps.push({d: it.x.d, t: it.x.t, cr: it.a, whole: it.x.cr, how: it.x.how, desc: it.x.desc, acc: it.x.acc}); }
       const out = []; for (const g of Object.values(G)){ g.days.sort(); const inP = g.days.filter(inR); if (!inP.length) continue;                       // a deposit for days before the period only: not this control
         g.pos = g.days.reduce((a, d) => a + (posC[node(g.st, d)] || 0), 0); g.bank = g.dep + g.fee; g.diff = g.bank - g.pos; const outD = g.days.filter(d => !inR(d));
-        g.status = outD.length ? 'prev' : !g.deps.length ? ((last[g.st] || '') > g.days[g.days.length - 1] ? 'none' : 'wait') : Math.abs(g.diff) < cfg.tol ? 'ok' : g.diff < 0 ? 'short' : 'more';
+        const lastD = g.days[g.days.length - 1], nNo = dayN(lastD, last[g.st] || ''); g.late = g.deps.length ? Math.max(0, Math.max(...g.deps.map(x => dayN(lastD, x.d))) - 1) : Math.max(0, nNo);
+        g.status = outD.length ? 'prev' : !g.deps.length ? (nNo < 1 ? 'wait' : nNo <= (cfg.cashDays || 4) ? 'late' : 'none') : Math.abs(g.diff) < cfg.tol ? 'ok' : g.diff < 0 ? 'short' : 'more';
         if (!(g.pos > 0) && !g.deps.length) continue; if (!cashSt.has(g.st)) continue;   // a shop without a cash account (online) is not checked here
-        out.push({st: g.st, days: g.days, out: outD, pos: R(g.pos), dep: R(g.dep), fee: g.fee, bank: R(g.bank), diff: R(g.diff), status: g.status, deps: g.deps.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t))}); }
+        out.push({st: g.st, days: g.days, out: outD, pos: R(g.pos), dep: R(g.dep), fee: g.fee, bank: R(g.bank), diff: R(g.diff), status: g.status, late: g.late || 0, deps: g.deps.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t))}); }
       out.sort((a, b) => a.st.localeCompare(b.st) || a.days[0].localeCompare(b.days[0]));
       const byDay = {}; for (const g of out){ if (g.status === 'prev'){ g.days.filter(inR).forEach(d => { const p = posC[node(g.st, d)] || 0; byDay[node(g.st, d)] = [R(p), R(p), 'prev']; }); continue; } const tot = g.days.reduce((a, d) => a + Math.max(0, posC[node(g.st, d)] || 0), 0); g.days.forEach(d => { const p = posC[node(g.st, d)] || 0; byDay[node(g.st, d)] = [R(p), R(tot > 0 ? g.bank * Math.max(0, p) / tot : g.bank / g.days.length), g.status]; }); }
       return {groups: out, byDay, fee: out.reduce((a, g) => a + g.fee, 0)}; })();
@@ -1840,13 +1851,14 @@ const RECON = (() => {
       return {st: c.st, d: c.d, pos: c.pos, bank: c.bank, dCard: dc, dQt: dq, status: stt}; }).sort((a, b) => a.st.localeCompare(b.st) || a.d.localeCompare(b.d));
     const stat = {}; for (const p of P){ const k = p.m ? p.m.k : (p.g === 'card' || p.g === 'qt') && p.amt > 0 ? 'free' : 'n/a'; stat[k] = (stat[k] || 0) + 1; }
     for (const k in noPos) daysOut.push({st: noPos[k].st, d: noPos[k].d, pos: {card: 0, qt: 0, cash: 0}, bank: {card: noPos[k].card, qt: noPos[k].qt}, dCard: noPos[k].card, dQt: noPos[k].qt, status: 'nopos'});
+    for (const a of Object.keys(gaps)){ for (const d of Object.keys(gaps[a])) if (!inR(d)) delete gaps[a][d]; if (!Object.keys(gaps[a]).length) delete gaps[a]; }   // only the days being checked
     return {rows, days: daysOut, loose, gaps, warn, stat, P, B, cash, dups};
   }
   const CFG0 = JSON.parse(JSON.stringify(CFG));            // the built-in settings; the owner's settings (config/recon) replace them
   function setCfg(o){ const d = JSON.parse(JSON.stringify(CFG0)); for (const k of Object.keys(CFG)) delete CFG[k]; Object.assign(CFG, d); if (!o || o.reset) return CFG;
     if (o.acc && Object.keys(o.acc).length){ CFG.acc = {}; for (const a in o.acc){ const v = o.acc[a]; if (v && v.st) CFG.acc[String(a)] = {st: String(v.st), k: Array.isArray(v.k) ? v.k.slice() : []}; } }
     if (o.term && Object.keys(o.term).length){ CFG.term = {}; for (const t in o.term){ const L = (Array.isArray(o.term[t]) ? o.term[t] : [o.term[t]]).filter(v => v && v.st).map(v => ({st: String(v.st), ...(v.from ? {from: v.from} : {}), ...(v.to ? {to: v.to} : {})})); if (L.length) CFG.term[String(t)] = L; } }
-    for (const k of ['tol', 'rowTol', 'cashFee', 'qpayFee']) if (isFinite(+o[k]) && +o[k] >= 0 && o[k] !== '' && o[k] != null) CFG[k] = +o[k]; if (!(CFG.qpayFee < 0.2)) CFG.qpayFee = CFG0.qpayFee; return CFG; }
+    for (const k of ['tol', 'rowTol', 'cashFee', 'qpayFee', 'cashDays']) if (isFinite(+o[k]) && +o[k] >= 0 && o[k] !== '' && o[k] != null) CFG[k] = +o[k]; if (!(CFG.qpayFee < 0.2)) CFG.qpayFee = CFG0.qpayFee; return CFG; }
   // ---------- posrcpt (VIVI POS → one row per receipt): payment rows for the matching + the control lists ----------
   // days: {'YYYY-MM-DD': [{u, id, t:'s'|'r'|'w', tm, st, reg, c, tot, ref, ru, rd, rt, ex:{id, role}, p:[[form, bank, amt, partner]], l:[[code, qty, sum]], rq, ap, rsn, pf:{at, by, before}, x, xa, xb, xr}]}
   function rcpt(days, unit){
@@ -5155,7 +5167,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 12;
+const CALC_V = 13;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
@@ -10353,7 +10365,7 @@ function rvAccs(store, ch, d){ const V = VIVI, st = a => V.accSt ? V.accSt(a, d)
   if (ch === 'cash') return Object.keys(V.CASH_ACC || {}).filter(a => st(a) === store);
   if (ch === 'pos') return [...new Set(Object.values(V.TERM_NO || {}).filter(T => T.st === store || st(T.acc) === store).map(T => T.acc))];
   return Object.keys(V.ACC_STORE || {}).filter(a => st(a) === store); }
-function rvCells(run){
+function rvCellsOld(run){
   const F = rvForms(run).filter(f => f.store !== '?' && CH_SHORT[f.ch]), chk = run && run.check, rid = typeof fixRunId === 'function' ? fixRunId() : '';
   // how far each statement reaches. QPay / transfers come the same day; card settlements and cash deposits the next day.
   const Z = {}, CR = (chk && chk.rows) || []; let gmax = ''; for (const r of CR){ if (r.z && r.z > gmax) gmax = r.z; if (r.req || r.z) Z[r.acc] = r.z || ''; }
@@ -10390,11 +10402,11 @@ function renderRevGrid(run){
   const box = $('#rv-grid'), side = $('#rv-cell'), K = $('#rv-kpis'); if (!box) return;
   $('#rv-per').textContent = run ? '· ' + run.d0 + ' – ' + run.d1 + (pendingRun ? ' (хадгалаагүй)' : '') : '';
   if (!run || !run.forms || !run.forms.length){ const h = '<p class="empty">Хяналт хийгдээгүй байна — дээр хугацаагаа сонгоод «Харах» дарна уу.</p>'; if (RV.html !== h){ box.innerHTML = h; RV.html = h; } side.hidden = true; K.innerHTML = ''; return; }
-  const {cell, lastZ} = rvCells(run), L = Object.values(cell), W = run.waterfall || {};
-  let ts = 0, tb = 0; for (const k of Object.keys(CH_LABEL)) if (W[k]){ ts += W[k].smart; tb += W[k].bank; }
+  const {cell, lastZ, rc: isRc} = rvCells(run), L = Object.values(cell), W = run.waterfall || {};
+  let ts = 0, tb = 0; if (isRc){ ts = L.reduce((a, o) => a + o.smart, 0); tb = L.reduce((a, o) => a + o.bank, 0); } else for (const k of Object.keys(CH_LABEL)) if (W[k]){ ts += W[k].smart; tb += W[k].bank; }
   const sum = k => L.reduce((a, o) => a + (o[k] || 0), 0), nb = L.filter(o => o.bad).length, nm = L.filter(o => o.more).length, nw = L.filter(o => o.nWait).length, nn = L.filter(o => o.nNo).length;
   // upd198: missing money / extra money / not checkable yet — three separate numbers
-  K.innerHTML = `<div><div class="l">POS борлуулалт</div><div class="v">${fmt(Math.round(ts))} ₮</div><div class="s">дансанд орсон ${fmt(Math.round(tb))} ₮</div></div>`
+  K.innerHTML = `<div><div class="l">POS борлуулалт</div><div class="v">${fmt(Math.round(ts))} ₮</div><div class="s">${isRc ? 'карт, QPay, шилжүүлэг, бэлэн — банкинд' : 'дансанд орсон'} ${fmt(Math.round(tb))} ₮</div></div>`
     + `<div class="${nb ? 'bad' : 'ok'}"><div class="l">⚠ Дутуу орсон — шалгах</div><div class="v">${nb ? sgn(Math.round(sum('shortA'))) + ' ₮' : '✓ 0 ₮'}</div><div class="s">${nb ? nb + ' нүд — улаан нүдэн дээр дарна' : 'дутуу орсон мөнгө алга'}</div></div>`
     + `<div class="${nm ? 'warn' : ''}"><div class="l">+ Илүү орсон — тайлбарлах</div><div class="v">${nm ? '+' + fmt(Math.round(sum('moreA'))) + ' ₮' : '0 ₮'}</div><div class="s">${nm ? nm + ' нүд — POS-д байхгүй орлого' : 'илүү орсон мөнгө алга'}</div></div>`
     + `<div><div class="l">Шалгах боломжгүй (одоохондоо)</div><div class="v">${fmt(Math.round(-(sum('waitA') + sum('noA'))))} ₮</div><div class="s">${nn ? '📄 ' + nn + ' нүд — хуулга дутуу' : ''}${nn && nw ? ' · ' : ''}${nw ? '⏳ ' + nw + ' нүд — маргааш орно' : ''}${!nn && !nw ? 'бүгдийг шалгасан' : ''}</div></div>`;
@@ -10406,14 +10418,14 @@ function renderRevGrid(run){
     return `<button type="button" class="rv-c ${o.st}${o.k === RV.sel ? ' sel' : ''}" data-rv-cell="${esc(o.k)}" title="${esc(o.store + ' · ' + o.d)}">${t}<small>${fmt(Math.round(o.smart))} ₮</small>${o.cp ? `<span class="rv-cp${o.cpBad ? ' bad' : ''}" title="Картын таараагүй гүйлгээ: ${o.cp}">💳${o.cp}</span>` : ''}</button>`; };
   const html = `<table><thead><tr><th>Огноо</th>${stores.map(s => `<th>${esc(s)}</th>`).join('')}<th class="n">Нийт POS</th></tr></thead><tbody>${rows.map(r => { const [d, ch] = r.split('|'), tot = L.filter(o => o.d === d && (!ch || o.ch === ch)).reduce((a, o) => a + o.smart, 0);
       return `<tr><td style="white-space:nowrap"><b>${esc(d.slice(5).replace('-', '.'))}</b> ${wd(d)}${ch ? `<div class="note">${CH_SHORT[ch] || ch}</div>` : ''}</td>${stores.map(s => `<td>${btn(cell[d + '|' + s + (ch ? '|' + ch : '')])}</td>`).join('')}<td class="n" style="font-weight:700">${fmt(Math.round(tot))}</td></tr>`; }).join('')}</tbody></table>`
-    + rvCardNote(run, L)
+    + (isRc ? '' : rvCardNote(run, L))
     + rvCovNote(run);
   if (RV.html !== html){ box.innerHTML = html; RV.html = html; }
   // the clicked cell: every form of that day × shop, the receipts behind a difference (🔍: cashier, till, receipt №, time), the decision
   const o = cell[RV.sel]; side.hidden = !o; if (!o){ const cb0 = $('#rv-cardbox'); if (cb0) cb0.hidden = true; return; }
   const rid = typeof fixRunId === 'function' ? fixRunId() : '', canDet = !!(run.rawN || run === pendingRun);
   const all = (run.forms || []).filter(f => f.d === o.d && f.store === o.store && CH_SHORT[f.ch]);
-  const ch = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:16px">${esc(o.d.slice(5).replace('-', '.'))} · ${esc(o.store)}</b><span class="chip ${RV_ST[o.st][1]}">${RV_ST[o.st][0]}${o.st === 'ok' ? '' : ' ' + sgn0(o.left) + ' ₮'}</span></div>
+  const ch = o.f ? rvCell2(run, o) : `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:16px">${esc(o.d.slice(5).replace('-', '.'))} · ${esc(o.store)}</b><span class="chip ${RV_ST[o.st][1]}">${RV_ST[o.st][0]}${o.st === 'ok' ? '' : ' ' + sgn0(o.left) + ' ₮'}</span></div>
     <div class="tbl"><table><thead><tr><th>Хэлбэр</th><th class="n">POS</th><th class="n">Банк</th><th class="n">Зөрүү</th></tr></thead><tbody>${all.map(f => { const d = f.bank - f.smart, c = diffCls(d, f.smart);
       const fc = typeof fixCell === 'function' && (c || fixOf(fixKeyF(f), d, rid).L.length) ? fixCell('F', f) : '';
       return `<tr class="${c === 'c-bad' ? 'sev-bad' : ''}"><td>${canDet && c ? `<a href="#" data-det="${esc(f.store + '|' + f.d + '|' + f.ch)}" data-ch="${esc(f.ch)}" title="Баримт, гүйлгээгээр харах">🔍</a> ` : ''}${CH_SHORT[f.ch] || f.ch}</td><td class="n">${fmt(f.smart)}</td><td class="n">${fmt(f.bank)}</td><td class="n">${c ? `<span class="chip ${c}">${sgn(d)}</span>` : sgn(d)}</td></tr>${fc ? `<tr class="rv-fx"><td colspan="4">${fc}</td></tr>` : ''}`; }).join('')}</tbody></table></div>
@@ -10423,7 +10435,7 @@ function renderRevGrid(run){
   const key = RV.sel + '|' + ch; if (RV.cellHtml !== key){ side.innerHTML = ch; RV.cellHtml = key; }
   // upd196: the card comparison of this day × shop — full width under the grid
   { let cb = $('#rv-cardbox'); if (!cb){ cb = document.createElement('div'); cb.id = 'rv-cardbox'; const body = box.closest('.rv-body'); (body || box).after(cb); }
-    const h = rvCardCell(run, o); cb.hidden = !h; if (cb.dataset.k !== RV.sel + '|' + h.length){ cb.innerHTML = h; cb.dataset.k = RV.sel + '|' + h.length; } }
+    const h = o.f ? '' : rvCardCell(run, o); cb.hidden = !h; if (cb.dataset.k !== RV.sel + '|' + h.length){ cb.innerHTML = h; cb.dataset.k = RV.sel + '|' + h.length; } }
 }
 // settings: the threshold
 function renderRevLim(){ const c = $('#rl-card'); if (!c) return; c.hidden = !isOwner; if (!isOwner) return; const i = $('#rl-lim'); if (document.activeElement !== i) i.value = fmt(FIX.LIMIT); }
@@ -11112,16 +11124,16 @@ document.addEventListener('click', e => { const b = e.target.closest('.pl-sw but
 // ===================== upd211: settings of the revenue control, duplicate receipts, overpayment, statement transfers, the full Excel =====================
 // ---- 1) settings (owner): accounts, terminals with validity, thresholds — config/recon ----
 const RCS = {cfg: null, html: '', draft: null};
-function rcsDraft(){ const C = RECON.CFG; return {tol: C.tol, rowTol: C.rowTol, cashFee: C.cashFee, qpayFee: Math.round(C.qpayFee * 1000) / 10,
+function rcsDraft(){ const C = RECON.CFG; return {tol: C.tol, rowTol: C.rowTol, cashDays: C.cashDays, cashFee: C.cashFee, qpayFee: Math.round(C.qpayFee * 1000) / 10,
   acc: Object.entries(C.acc).map(([a, v]) => ({a, st: v.st, qt: v.k.includes('qt'), cash: v.k.includes('cash'), card: v.k.includes('card')})),
   term: [].concat(...Object.entries(C.term).map(([t, L]) => L.map(v => ({t, st: v.st, from: v.from || '', to: v.to || ''}))))}; }
 function renderRcSet(){ const anchor = document.getElementById('rl-card'); if (!anchor) return; let c = document.getElementById('rcs-card'); if (!c){ c = document.createElement('div'); c.className = 'card'; c.id = 'rcs-card'; anchor.after(c); } c.hidden = !isOwner; if (!isOwner || c.offsetParent === null && RCS.html) return;
   if (c.contains(document.activeElement) && RCS.html) return; const D = RCS.draft = RCS.draft || rcsDraft(), stores = [...new Set(D.acc.map(x => x.st).concat(D.term.map(x => x.st)))].filter(Boolean);
   const h = `<h2 style="margin:0 0 6px">Орлого тулгалтын тохиргоо</h2><p class="note" style="margin:0 0 10px">Данс → дэлгүүр, терминал → дэлгүүр (хугацаатай), босгууд. Шинэ терминал, данс нэмэхэд программ шинэчлэх шаардлагагүй. Дэлгүүр «*» = төвлөрүүлэх данс. Хадгалсны дараа хяналтыг дахин тооцоолно («Хяналт харах»).${RCS.cfg && RCS.cfg.at ? ' Сүүлд: ' + esc(fmtDT(RCS.cfg.at)) + ' · ' + esc(nameOf(RCS.cfg.by)) : ' Одоо анхны утгаар ажиллаж байна.'}</p>
     <datalist id="rcs-st">${stores.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px"><label class="f" style="width:auto">Өдөр/хэлбэрийн босго ₮<input data-rcs="tol" inputmode="numeric" value="${D.tol}" style="width:110px"></label><label class="f" style="width:auto">Мөрийн бага зөрүү ₮<input data-rcs="rowTol" inputmode="numeric" value="${D.rowTol}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаалтын шимтгэл ₮<input data-rcs="cashFee" inputmode="numeric" value="${D.cashFee}" style="width:110px"></label><label class="f" style="width:auto">QPay шимтгэл %<input data-rcs="qpayFee" inputmode="decimal" value="${D.qpayFee}" style="width:80px"></label></div>
+    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px"><label class="f" style="width:auto">Өдөр/хэлбэрийн босго ₮<input data-rcs="tol" inputmode="numeric" value="${D.tol}" style="width:110px"></label><label class="f" style="width:auto">Мөрийн бага зөрүү ₮<input data-rcs="rowTol" inputmode="numeric" value="${D.rowTol}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаалтын шимтгэл ₮<input data-rcs="cashFee" inputmode="numeric" value="${D.cashFee}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаах хугацаа (хоног)<input data-rcs="cashDays" inputmode="numeric" value="${D.cashDays}" style="width:80px"></label><label class="f" style="width:auto">QPay шимтгэл %<input data-rcs="qpayFee" inputmode="decimal" value="${D.qpayFee}" style="width:80px"></label></div>
     <h3 style="margin:8px 0 4px;font-size:14.5px">Данс</h3><div class="tbl"><table><thead><tr><th>Данс</th><th>Дэлгүүр</th><th>QPay / шилжүүлэг</th><th>Бэлэн тушаалт</th><th>Картын хаалт</th><th></th></tr></thead><tbody>${D.acc.map((x, i) => `<tr><td><input data-rcs-a="${i}|a" value="${esc(x.a)}" style="width:150px"></td><td><input data-rcs-a="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td>${['qt', 'cash', 'card'].map(k => `<td><input type="checkbox" data-rcs-a="${i}|${k}" ${x[k] ? 'checked' : ''} style="width:auto"></td>`).join('')}<td><button class="btn" type="button" data-rcs-del="a|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="a" style="margin-top:6px">+ Данс</button>
-    <h3 style="margin:12px 0 4px;font-size:14.5px">Терминал</h3><div class="tbl"><table><thead><tr><th>Терминал №</th><th>Дэлгүүр</th><th>Эхлэх</th><th>Дуусах</th><th></th></tr></thead><tbody>${D.term.map((x, i) => `<tr><td><input data-rcs-t="${i}|t" value="${esc(x.t)}" style="width:130px"></td><td><input data-rcs-t="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td><td><input type="date" data-rcs-t="${i}|from" value="${esc(x.from)}" style="width:auto"></td><td><input type="date" data-rcs-t="${i}|to" value="${esc(x.to)}" style="width:auto"></td><td><button class="btn" type="button" data-rcs-del="t|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="t" style="margin-top:6px">+ Терминал</button>
+    <h3 style="margin:12px 0 4px;font-size:14.5px">Терминал</h3><p class="note" style="margin:0 0 4px">Терминалыг одоо «Орлого тулгалт» цэсний «⚙ Терминал → дэлгүүр» хэсэгт нягтлан өөрөө хөтөлнө (түүхтэй). Тэнд хадгалсан бол доорх жагсаалтаас давуу.</p><div class="tbl"><table><thead><tr><th>Терминал №</th><th>Дэлгүүр</th><th>Эхлэх</th><th>Дуусах</th><th></th></tr></thead><tbody>${D.term.map((x, i) => `<tr><td><input data-rcs-t="${i}|t" value="${esc(x.t)}" style="width:130px"></td><td><input data-rcs-t="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td><td><input type="date" data-rcs-t="${i}|from" value="${esc(x.from)}" style="width:auto"></td><td><input type="date" data-rcs-t="${i}|to" value="${esc(x.to)}" style="width:auto"></td><td><button class="btn" type="button" data-rcs-del="t|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="t" style="margin-top:6px">+ Терминал</button>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" type="button" id="rcs-save">Хадгалах</button><button class="btn" type="button" id="rcs-reset">Анхны утга руу буцаах</button><span class="note" id="rcs-msg"></span></div>`;
   if (RCS.html !== h){ RCS.html = h; c.innerHTML = h; } }
 function rcsRead(){ const D = RCS.draft; if (!D) return; const c = document.getElementById('rcs-card'); c.querySelectorAll('[data-rcs]').forEach(i => { D[i.dataset.rcs] = +String(i.value).replace(',', '.').replace(/[^\d.]/g, '') || 0; });
@@ -11136,7 +11148,7 @@ document.addEventListener('click', async e => { const c = e.target.closest('#rcs
     for (const x of D.acc){ const a = String(x.a).replace(/\D/g, ''); if (!a && !x.st) continue; if (!a || !x.st){ msg('Данс бүрт дугаар, дэлгүүр хэрэгтэй.'); return; } acc[a] = {st: x.st, k: ['qt', 'cash', 'card'].filter(k => x[k])}; }
     for (const x of D.term){ const t = String(x.t).replace(/\s/g, ''); if (!t && !x.st) continue; if (!t || !x.st){ msg('Терминал бүрт дугаар, дэлгүүр хэрэгтэй.'); return; } if (x.from && x.to && x.to < x.from){ msg('Терминал ' + t + ': дуусах огноо эхлэхээс өмнө байна.'); return; } const v = {st: x.st}; if (x.from) v.from = x.from; if (x.to) v.to = x.to; (term[t] = term[t] || []).push(v); }
     if (!Object.keys(acc).length){ msg('Дор хаяж нэг данс хэрэгтэй.'); return; }
-    try{ await db.doc('config/recon').set({acc, term, tol: D.tol, rowTol: D.rowTol, cashFee: D.cashFee, qpayFee: D.qpayFee / 100, by: me, at: new Date().toISOString()}); try{ db.collection('audit').add({by: me, at: new Date().toISOString(), what: 'config/recon', n: Object.keys(acc).length + '/' + Object.keys(term).length}); }catch(_){}
+    try{ await db.doc('config/recon').set({acc, term, tol: D.tol, rowTol: D.rowTol, cashDays: D.cashDays, cashFee: D.cashFee, qpayFee: D.qpayFee / 100, by: me, at: new Date().toISOString()}); try{ db.collection('audit').add({by: me, at: new Date().toISOString(), what: 'config/recon', n: Object.keys(acc).length + '/' + Object.keys(term).length}); }catch(_){}
       document.activeElement.blur(); RCS.draft = null; RCS.html = ''; msg('✓ Хадгаллаа. Хяналтыг дахин тооцоолоход шинэ тохиргоо үйлчилнэ.'); }catch(err){ msg(err && err.code === 'permission-denied' ? 'Эрх алга.' : 'Хадгалж чадсангүй.'); } } });
 
 // ---- 4) transfers that only the uploaded statements show (no bank e-mail): into «Банкны гүйлгээ» and the supplier settlements ----
@@ -11294,7 +11306,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rcf]
   if (e.target.closest('#rcf-no')){ RCF.form = null; render(); return; }
   const ok = e.target.closest('#rcf-ok'); if (ok){ const run = (typeof pendingRun !== 'undefined' && pendingRun) || selectedRun(); ok.disabled = true; rcFormSave(run).finally(() => { ok.disabled = false; }); } });
 // under the list: the form, what waits for the owner, and the cashiers' receivables of this period
-const RC_CST = {ok: ['✓ таарсан', 'c-ok'], short: ['⚠ дутуу тушаасан', 'c-bad'], more: ['+ илүү тушаасан', 'c-warn'], none: ['⚠ тушаагаагүй', 'c-bad'], wait: ['⏳ хуулга хүрээгүй', 'c-grey'], prev: ['↩ өмнөх хугацаатай хамт', 'c-grey']};
+const RC_CST = {ok: ['✓ таарсан', 'c-ok'], short: ['⚠ дутуу тушаасан', 'c-bad'], more: ['+ илүү тушаасан', 'c-warn'], none: ['⚠ тушаагаагүй', 'c-bad'], wait: ['⏳ хуулга хүрээгүй', 'c-grey'], late: ['⏳ тушаагаагүй — хүлээж байна', 'c-warn'], prev: ['↩ өмнөх хугацаатай хамт', 'c-grey']};
 // ---------- posrcpt: every POS receipt of the day (written by the POS server), read only for the period being checked ----------
 const RC_UNIT = st => { const u = (typeof POS_UNIT !== 'undefined' && POS_UNIT[st]) || st; return (typeof UNIT_CORE !== 'undefined' && UNIT_CORE[u]) || u; };
 async function loadRcpt(a, z){
@@ -11316,10 +11328,75 @@ const RC_COLS = {
 const RC_TTL = {rets: '↩ Буцаалт', exch: '🔁 Солилт', fixes: '✎ Төлбөр засвар (баримт хаасны дараа)', dels: '🗑 Устгасан баримт', wpay: '📦 Бөөний төлбөр'};
 function rcRcHtml(run){ const C = run.recon && run.recon.rc; if (!C) return ''; const h = Object.keys(RC_COLS).map(k => rcList(C[k] || [], RC_COLS[k], 'rcn-' + k, RC_TTL[k], k !== 'rets' || true)).join('');
   return h ? `<h3 style="margin:14px 0 2px;font-size:15px">🧾 POS баримтын хяналт <span class="note" style="font-weight:400">— VIVI POS-ын баримт бүрээс (${C.days || 0} өдөр, ${C.n || 0} баримт)</span></h3>` + h : ''; }
+// ===================== upd214: one calculation — the grid, the tiles and the cell come from the payment-by-payment matching =====================
+function rvCells(run){ const R = run && run.recon; if (!R || !(R.days || []).length) return rvCellsOld(run);
+  const cell = {}, get = (st, d) => cell[d + '|' + st] || (cell[d + '|' + st] = {k: d + '|' + st, d, store: st, ch: '', smart: 0, bank: 0, left: 0, bad: 0, more: 0, fixed: 0, rows: [], shortA: 0, moreA: 0, waitA: 0, noA: 0, nWait: 0, nNo: 0, why: [], f: {}, cat: {}});
+  for (const f of (run.forms || [])) if (f.store !== '?' && CH_SHORT[f.ch]) get(f.store, f.d).smart += f.smart;
+  for (const x of R.days){ const o = get(x.st, x.d); o.f.card = [x.pc || 0, x.bc || 0]; o.f.qt = [x.pq || 0, x.bq || 0]; o.bank += (x.bc || 0) + (x.bq || 0); o.rs = x.s; if (x.s === 'gap') o.nNo++; }
+  const CB = (R.cash && R.cash.byDay) || {};
+  for (const k in CB){ const i = k.lastIndexOf('|'), v = CB[k], o = get(k.slice(0, i), k.slice(i + 1)), df = v[1] - v[0]; o.f.cash = v;
+    if (v[2] === 'short'){ o.bad++; o.shortA += df; o.bank += v[1]; } else if (v[2] === 'none'){ o.bad++; o.shortA -= v[0]; } else if (v[2] === 'more'){ o.more++; o.moreA += df; o.bank += v[1]; }
+    else if (v[2] === 'wait' || v[2] === 'late'){ o.nWait++; o.waitA -= v[0]; } else o.bank += v[1]; }
+  for (const r of R.rows || []){ if (!r.cat) continue; const o = get(r.st, r.d); if (rcnDone(r)){ o.fixed++; continue; } o.cat[r.cat] = (o.cat[r.cat] || 0) + 1; if (!r.diff || r.cat === 'Х') continue;
+    if (r.cat === 'Т'){ o.nNo++; o.noA += r.diff; } else if (r.diff < 0){ o.bad++; o.shortA += r.diff; } else { o.more++; o.moreA += r.diff; } }
+  for (const o of Object.values(cell)){ o.st = o.bad ? 'bad' : o.nNo ? 'nostmt' : o.more ? 'more' : o.nWait ? 'wait' : 'ok'; o.wait = o.st === 'wait';
+    o.left = o.st === 'bad' ? o.shortA : o.st === 'nostmt' ? o.noA : o.st === 'more' ? o.moreA : o.waitA; }
+  let gmax = ''; for (const r of ((run.check && run.check.rows) || [])) if (r.z && r.z > gmax) gmax = r.z;
+  return {cell, lastZ: gmax, rc: true}; }
+const RV_CATN = {'А': 'ороогүй', 'Б': 'бөөнөөр ороогүй', 'Д': 'дүн зөрүүтэй', 'И': 'POS-д бүртгэлгүй', 'Х': 'буруу хэлбэр', 'Т': 'хуулга дутуу'};
+function rvCell2(run, o){ const cs = o.f.cash, cst = cs && cs[2], hide = cst === 'wait' || cst === 'late' || cst === 'prev';
+  const tr = (lab, v, note) => { if (!v || (!v[0] && !v[1])) return ''; const d = v[1] - v[0], big = Math.abs(d) >= 2000; return `<tr class="${!note && big && d < 0 ? 'sev-bad' : ''}"><td>${lab}</td><td class="n">${fmt(v[0])}</td><td class="n">${note ? '—' : fmt(v[1])}</td><td class="n">${note ? `<span class="chip c-grey">${note}</span>` : big ? `<span class="chip ${d < 0 ? 'c-bad' : 'c-warn'}">${sgn(d)}</span>` : sgn(d)}</td></tr>`; };
+  const cats = Object.keys(o.cat).map(c => `<span class="chip ${c === 'А' || c === 'Б' ? 'c-bad' : c === 'И' || c === 'Д' ? 'c-warn' : 'c-grey'}">${c} · ${RV_CATN[c] || c}: ${o.cat[c]}</span>`).join(' ');
+  return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:16px">${esc(o.d.slice(5).replace('-', '.'))} · ${esc(o.store)}</b><span class="chip ${RV_ST[o.st][1]}">${RV_ST[o.st][0]}${o.st === 'ok' ? '' : ' ' + sgn0(o.left) + ' ₮'}</span></div>
+    <div class="tbl"><table><thead><tr><th>Хэлбэр</th><th class="n">POS</th><th class="n">Банк</th><th class="n">Зөрүү</th></tr></thead><tbody id="rv2-forms">${tr('Карт (терминал)', o.f.card)}${tr('QPay / шилжүүлэг', o.f.qt)}${tr('Бэлэн (тушаалт)', cs, hide ? (RC_CST[cst] || [''])[0] : '')}</tbody></table></div>
+    <p style="margin:8px 0 0">${cats || '<span class="chip c-ok">✓ зөрүүтэй баримт алга</span>'}${o.fixed ? ` <span class="chip c-grey">шийдвэрлэсэн: ${o.fixed}</span>` : ''}</p>
+    <p class="note" style="margin:8px 0 0">⬇ Энэ өдөр, дэлгүүрийн зөрүүтэй <b>баримт бүр</b> (кассчин, баримт №, цаг, юу шалгах) доорх «Төлбөр бүрээр» жагсаалтад, бэлэн мөнгө «💵 Бэлэн мөнгө» хүснэгтэд байна. Карт: терминалын гүйлгээтэй тухайн өдөр, цагаар нь тулгана; дансанд маргааш орох нь тусдаа шалгагдана. Босго: ${fmt(FIX.LIMIT)} ₮-өөс бага бол нягтлан хаана, түүнээс дээш эзэмшигч батална.</p>`; }
+// the trial panels of the day-sum calculation are no longer shown
+(function(){ const st = document.createElement('style'); st.textContent = '.rv-old{display:none!important}'; document.head.appendChild(st);
+  const hide = el => { if (el) el.classList.add('rv-old'); }, card = q => { const e = document.querySelector(q); return e && e.closest('.card'); };
+  hide(card('#rev-title')); hide(card('#rev-store-sel')); hide(document.getElementById('rev-exp-card')); hide(document.getElementById('rev-kas-card')); hide(document.getElementById('rv-mode')); hide(document.getElementById('rv-xl'));
+  document.querySelectorAll('section[data-panel="rev"] .card > h2').forEach(h => { if (/^Дэлгүүрээр \(банк/.test(h.textContent)) hide(h.closest('.card')); });
+  const lg = document.getElementById('rv-legend'); if (lg) lg.textContent = '✓ бүгд орсон · ⚠ дутуу орсон (дарж шалгана) · + илүү орсон (тайлбарлах) · 📄 хуулга дутуу · ⏳ мөнгө хараахан ороогүй (хуулга хүрээгүй / тушаалт хүлээж байна). Нүдэн дээр дарвал тухайн өдөр, дэлгүүрийн баримтууд доор гарна.'; })();
+// ---- terminals → shop, with dates (config/terms): the accountant keeps it; a terminal that moves gets a new line ----
+const RCT = {cfg: null, draft: null, html: '', msg: ''};
+function rcApplyCfg(){ try{ const T = RCT.cfg && RCT.cfg.term && Object.keys(RCT.cfg.term).length ? RCT.cfg.term : null; RECON.setCfg(T ? Object.assign({}, RCS.cfg || {}, {term: T, reset: false}) : RCS.cfg); }catch(e){ console.warn('recon cfg', e); } }
+function rctDraft(){ return [].concat(...Object.entries(RECON.CFG.term).map(([t, L]) => L.map(v => ({t, st: v.st, from: v.from || '', to: v.to || ''})))).sort((a, b) => a.st.localeCompare(b.st) || a.t.localeCompare(b.t) || a.from.localeCompare(b.from)); }
+function rctCan(){ return isOwner || (typeof ALLOW !== 'undefined' && !!ALLOW.rev); }
+function renderRct(){ const res = document.getElementById('rv-res'); if (!res) return; let c = document.getElementById('rct-card'); if (!c){ c = document.createElement('details'); c.id = 'rct-card'; c.className = 'card'; c.style.marginTop = '12px'; res.after(c); }
+  c.hidden = !rctCan(); if (c.hidden) return; if (c.contains(document.activeElement) && RCT.html) return;
+  const D = RCT.draft = RCT.draft || rctDraft(), run = typeof selectedRun === 'function' ? (pendingRun || selectedRun()) : null, unk = ((run && run.recon && run.recon.warn) || []).filter(w => w.k === 'term' && !D.some(x => x.t === String(w.term)));
+  const stores = [...new Set(Object.values(RECON.CFG.acc).map(v => v.st).concat(D.map(x => x.st)))].filter(s => s && s !== '*').sort(), log = (RCT.cfg && RCT.cfg.log) || [];
+  const h = `<summary style="cursor:pointer;font-weight:700;font-size:16px">⚙ Терминал → дэлгүүр <span class="note" style="font-weight:400">(${D.length})</span>${unk.length ? ` <span class="chip c-bad">⚠ бүртгэлгүй терминал: ${unk.length}</span>` : ''}</summary>
+    <p class="note" style="margin:8px 0">Картын терминал аль дэлгүүрт байгааг энд заана — тухайн терминалаар орсон мөнгө тэр дэлгүүрийн тулгалтад тооцогдоно. Терминал өөр дэлгүүрт шилжвэл «↪ Шилжүүлэх» дарж шинэ дэлгүүр, шилжсэн огноог заана: өмнөх хугацаа хуучин дэлгүүртээ үлдэнэ. Хадгалсны дараа хяналтыг дахин тооцоолно.${RCT.cfg && RCT.cfg.at ? ' Сүүлд: ' + esc(fmtDT(RCT.cfg.at)) + ' · ' + esc(nameOf(RCT.cfg.by)) : ''}</p>
+    ${unk.length ? `<div class="banner" style="margin:0 0 8px">⚠ Хуулгад байгаа ч дэлгүүр нь тодорхойгүй: ${unk.map(w => `<b>${esc(w.term)}</b> (${w.n} гүйлгээ) <button class="btn" type="button" data-rct-new="${esc(w.term)}" style="padding:2px 8px">+ нэмэх</button>`).join(' · ')}</div>` : ''}
+    <datalist id="rct-st">${stores.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="tbl"><table><thead><tr><th>Терминал №</th><th>Дэлгүүр</th><th>Эхлэх</th><th>Дуусах</th><th></th></tr></thead><tbody id="rct-body">${D.map((x, i) => `<tr><td><input data-rct="${i}|t" value="${esc(x.t)}" style="width:130px"></td><td><input data-rct="${i}|st" list="rct-st" value="${esc(x.st)}" style="width:170px"></td><td><input type="date" data-rct="${i}|from" value="${esc(x.from)}" style="width:auto"></td><td><input type="date" data-rct="${i}|to" value="${esc(x.to)}" style="width:auto"></td><td style="white-space:nowrap"><button class="btn" type="button" data-rct-mv="${i}" style="padding:2px 8px" title="Өөр дэлгүүрт шилжүүлэх">↪ Шилжүүлэх</button> <button class="btn" type="button" data-rct-del="${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" type="button" id="rct-add">+ Терминал</button><button class="btn primary" type="button" id="rct-save">Хадгалах</button><span class="note" id="rct-msg">${esc(RCT.msg)}</span></div>
+    ${log.length ? `<details style="margin-top:10px"><summary style="cursor:pointer">Өөрчлөлтийн түүх (${log.length}) <button class="btn" type="button" id="rct-xl" style="padding:2px 8px;margin-left:8px">📥 Excel</button></summary><div class="tbl" style="max-height:260px;overflow:auto"><table><thead><tr><th>Хэзээ</th><th>Хэн</th><th>Юу</th></tr></thead><tbody id="rct-log">${log.map(l => `<tr><td class="mono">${esc(fmtDT(l.at))}</td><td>${esc(nameOf(l.by))}</td><td style="white-space:normal">${esc(l.what)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
+  if (RCT.html !== h){ const op = c.open; RCT.html = h; c.innerHTML = h; c.open = op || !!unk.length; } }
+function rctRead(){ const c = document.getElementById('rct-card'); if (!c || !RCT.draft) return; c.querySelectorAll('[data-rct]').forEach(i => { const [k, f] = i.dataset.rct.split('|'); if (RCT.draft[k]) RCT.draft[k][f] = i.value.trim(); }); }
+const rctTxt = x => x.t + ' → ' + x.st + (x.from || x.to ? ' (' + (x.from || '…') + ' – ' + (x.to || '…') + ')' : '');
+document.addEventListener('click', async e => { const c = e.target.closest('#rct-card'); if (!c || !rctCan()) return; const re = m => { RCT.msg = m || ''; RCT.html = ''; if (document.activeElement && c.contains(document.activeElement)) document.activeElement.blur(); renderRct(); };
+  const nw = e.target.closest('[data-rct-new]'), mv = e.target.closest('[data-rct-mv]'), dl = e.target.closest('[data-rct-del]');
+  if (nw){ rctRead(); RCT.draft.push({t: nw.dataset.rctNew, st: '', from: '', to: ''}); re('Дэлгүүрийг нь сонгоод «Хадгалах» дарна уу.'); return; }
+  if (e.target.closest('#rct-add')){ rctRead(); RCT.draft.push({t: '', st: '', from: '', to: ''}); re(); return; }
+  if (dl){ rctRead(); RCT.draft.splice(+dl.dataset.rctDel, 1); re('Устгасан мөр «Хадгалах» дарсны дараа хүчинтэй.'); return; }
+  if (mv){ rctRead(); const x = RCT.draft[+mv.dataset.rctMv]; if (!x) return; const d = today(); if (!x.to || x.to >= d) x.to = shiftDay(d, -1); RCT.draft.push({t: x.t, st: '', from: d, to: ''}); re('Шинэ мөрөнд дэлгүүр, шилжсэн огноог (Эхлэх) заагаад «Хадгалах» дарна уу. Хуучин мөрийн «Дуусах» = өмнөх өдөр.'); return; }
+  if (e.target.closest('#rct-xl')){ e.preventDefault(); try{ await VIVI_XLSX.load(); const X = window.XLSX, wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet([['Хэзээ', 'Хэн', 'Юу']].concat(((RCT.cfg && RCT.cfg.log) || []).map(l => [fmtDT(l.at), nameOf(l.by), l.what]))); ws['!cols'] = [{wch: 18}, {wch: 22}, {wch: 80}]; X.utils.book_append_sheet(wb, ws, 'Терминал түүх'); X.writeFile(wb, 'VIVI_terminal_tuuh.xlsx'); }catch(err){ console.warn(err); } return; }
+  if (e.target.closest('#rct-save')){ rctRead(); const term = {}, L = [];
+    for (const x of RCT.draft){ const t = String(x.t).replace(/\s/g, ''); if (!t && !x.st) continue; if (!t || !x.st){ re('Терминал бүрт дугаар, дэлгүүр хэрэгтэй.'); return; } if (x.from && x.to && x.to < x.from){ re('Терминал ' + t + ': дуусах огноо эхлэхээс өмнө байна.'); return; }
+      for (const y of L) if (y.t === t && (y.from || '0') <= (x.to || '9') && (x.from || '0') <= (y.to || '9')){ re('Терминал ' + t + ': хугацаа давхцаж байна (' + y.st + ' / ' + x.st + ') — огноог засна уу.'); return; }
+      const v = {t, st: x.st, from: x.from || '', to: x.to || ''}; L.push(v); const o = {st: x.st}; if (x.from) o.from = x.from; if (x.to) o.to = x.to; (term[t] = term[t] || []).push(o); }
+    if (!L.length){ re('Дор хаяж нэг терминал хэрэгтэй.'); return; }
+    const old = new Set(rctDraftSaved().map(rctTxt)), now = new Set(L.map(rctTxt)), at = new Date().toISOString(), ch = [...now].filter(k => !old.has(k)).map(k => '+ ' + k).concat([...old].filter(k => !now.has(k)).map(k => '− ' + k));
+    if (!ch.length){ re('Өөрчлөлт алга.'); return; }
+    try{ await db.doc('config/terms').set({term, by: me, at, log: ch.map(what => ({at, by: me, what})).concat((RCT.cfg && RCT.cfg.log) || []).slice(0, 150)}); RCT.draft = null; re('✓ Хадгаллаа. «Хяналт харах» дарж дахин тооцоолно уу.'); }
+    catch(err){ re(err && err.code === 'permission-denied' ? 'Эрх алга.' : 'Хадгалж чадсангүй.'); } } });
+function rctDraftSaved(){ return rctDraft(); }
 function rcCashHtml(run){ const C = run.recon && run.recon.cash; if (!C || !(C.groups || []).length) return ''; const cum = {}, dd = d => d.slice(5).replace('-', '.');
-  return `<h3 style="margin:14px 0 6px;font-size:15px">💵 Бэлэн мөнгө — тушаалтаар</h3><p class="note" style="margin:0 0 6px">Тушаалт бүрийг утганд бичсэн борлуулалтын өдөрт (ATM, огноогүй бол өмнөх өдөрт) хамааруулна; олон өдрийг хамт тушаасан бол бүлгээр тулгана. Банк тушаалт бүрээс авдаг ${fmt0(1000)} ₮ шимтгэлийг «Банкны шимтгэл» гэж нэмж тооцсон — кассчны дутагдал биш. Энэ хугацааны шимтгэл: <b>${fmt0(C.fee)} ₮</b>.</p>
+  return `<h3 style="margin:14px 0 6px;font-size:15px">💵 Бэлэн мөнгө — тушаалтаар</h3><p class="note" style="margin:0 0 6px">Тушаалт бүрийг утганд бичсэн борлуулалтын өдөрт хамааруулна (хэдэн өдөр хоцорсон ч); ATM, огноогүй тушаалтыг дүн нь таарах өдөрт (сүүлийн 5 өдөр), таарахгүй бол өмнөх өдөрт. Тушаагаагүй өдөр ${RECON.CFG.cashDays || 4} хоног «хүлээж байна», дараа нь улаан болно; олон өдрийг хамт тушаасан бол бүлгээр тулгана. Банк тушаалт бүрээс авдаг ${fmt0(1000)} ₮ шимтгэлийг «Банкны шимтгэл» гэж нэмж тооцсон — кассчны дутагдал биш. Энэ хугацааны шимтгэл: <b>${fmt0(C.fee)} ₮</b>.</p>
     <div class="tbl"><table><thead><tr><th>Дэлгүүр</th><th>Борлуулалтын өдөр</th><th class="n">POS бэлэн</th><th class="n">Дансанд орсон</th><th class="n">Шимтгэл</th><th class="n">Зөрүү</th><th class="n">Хуримтлагдсан</th><th>Төлөв</th><th>Тушаалт</th></tr></thead><tbody id="rcn-cash">${C.groups.map(g => { const st = RC_CST[g.status] || RC_CST.ok, cnt = g.status === 'ok' || g.status === 'short' || g.status === 'more' || g.status === 'none'; if (cnt) cum[g.st] = (cum[g.st] || 0) + (g.status === 'none' ? -g.pos : g.diff);
-      return `<tr><td>${esc(g.st)}</td><td>${esc(g.days.map(dd).join(', '))}</td><td class="n">${fmt0(g.pos)}</td><td class="n">${fmt0(g.dep)}</td><td class="n">${g.fee ? fmt0(g.fee) : ''}</td><td class="n" style="font-weight:600;color:${cnt && Math.abs(g.status === 'none' ? g.pos : g.diff) >= 2000 ? (g.diff < 0 || g.status === 'none' ? 'var(--bad)' : 'var(--ok)') : 'inherit'}">${g.status === 'wait' || g.status === 'prev' ? '' : sgn0(g.status === 'none' ? -g.pos : g.diff)}</td><td class="n">${cnt ? sgn0(cum[g.st]) : ''}</td><td><span class="chip ${st[1]}">${st[0]}</span></td><td class="note" style="white-space:normal">${g.deps.map(x => esc(dd(x.d) + ' ' + x.t.slice(0, 5) + ' · ' + fmt0(x.cr) + (x.whole !== x.cr ? ' (' + fmt0(x.whole) + '-аас)' : '') + ' · ' + x.how + (x.desc && !/^TRF=/.test(x.desc) ? ' · ' + x.desc : ''))).join('<br>') || '—'}</td></tr>`; }).join('')}</tbody></table></div>`; }
+      return `<tr><td>${esc(g.st)}</td><td>${esc(g.days.map(dd).join(', '))}</td><td class="n">${fmt0(g.pos)}</td><td class="n">${fmt0(g.dep)}</td><td class="n">${g.fee ? fmt0(g.fee) : ''}</td><td class="n" style="font-weight:600;color:${cnt && Math.abs(g.status === 'none' ? g.pos : g.diff) >= 2000 ? (g.diff < 0 || g.status === 'none' ? 'var(--bad)' : 'var(--ok)') : 'inherit'}">${g.status === 'wait' || g.status === 'prev' || g.status === 'late' ? '' : sgn0(g.status === 'none' ? -g.pos : g.diff)}</td><td class="n">${cnt ? sgn0(cum[g.st]) : ''}</td><td><span class="chip ${st[1]}">${st[0]}${g.late ? (g.deps.length ? ' · ' + g.late + ' өдөр хоцорч тушаасан' : ' · ' + g.late + ' өдөр') : ''}</span></td><td class="note" style="white-space:normal">${g.deps.map(x => esc(dd(x.d) + ' ' + x.t.slice(0, 5) + ' · ' + fmt0(x.cr) + (x.whole !== x.cr ? ' (' + fmt0(x.whole) + '-аас)' : '') + ' · ' + x.how + (x.desc && !/^TRF=/.test(x.desc) ? ' · ' + x.desc : ''))).join('<br>') || '—'}</td></tr>`; }).join('')}</tbody></table></div>`; }
 function rcExtra(run){ const a = run.d0 || '', z = run.d1 || '9999', L = FIX.list.filter(x => x.run === 'row'), P = L.filter(x => x.status === 'pending'), K = L.filter(x => x.act === 'kas' && x.status !== 'rejected' && x.d >= a && x.d <= z).sort((x, y) => String(x.d).localeCompare(String(y.d)));
   const DU = (run.recon && run.recon.dups) || [], duH = DU.length ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">🧾🧾 Баримт давхар байж болзошгүй (${DU.length})</summary><div class="tbl"><table><thead><tr><th>Дэлгүүр</th><th>Огноо</th><th class="n">Нэг баримтын дүн</th><th class="n">Удаа</th><th>Баримтын №</th><th>Кассчин / цаг</th><th>Дүгнэлт</th></tr></thead><tbody id="rcn-dup">${DU.map(x => `<tr><td>${esc(x.st)}</td><td>${esc(x.d)}</td><td class="n">${fmt0(x.amt)}</td><td class="n">${x.cnt}</td><td class="mono">${esc(x.nos)}</td><td class="note" style="white-space:normal">${esc(x.pos || '')}</td><td>${esc(x.why)}</td></tr>`).join('')}</tbody></table></div></details>` : '';
   return `<div id="rcn-form"></div>` + rcCashHtml(run) + duH + rcRcHtml(run) + (P.length ? `<div class="banner" style="background:var(--warn-soft);margin:10px 0 6px"><b>⏳ Захирлын шийдвэр хүлээж буй (${P.length})</b> — ${FIX.LIMIT.toLocaleString('ru-RU')} ₮ ба түүнээс дээш</div>
@@ -11329,7 +11406,7 @@ function rcExtra(run){ const a = run.d0 || '', z = run.d1 || '9999', L = FIX.lis
       <tr style="font-weight:700"><td>Нийт</td><td></td><td></td><td class="n">${fmt0(K.reduce((q, x) => q + (+x.amt || 0), 0))}</td><td></td><td></td><td></td></tr></tbody></table></div><p class="note" style="margin:6px 0 0">Суутгалыг «Цалин» хэсэгт «Цалингаас суутгасан» гэж тэмдэглэнэ.</p>` : ''); }
 
 // ===================== upd206: payment-by-payment reconciliation (RECON) — list of the payments behind every difference =====================
-const RCN = {cat: '', html: '', only: false};
+const RCN = {cat: '', html: '', only: true};
 function rcnSel(){ if (!RCN.only || typeof RV === 'undefined' || !RV.sel) return null; const p = String(RV.sel).split('|'), d = p.find(x => /^\d{4}-\d\d-\d\d$/.test(x)), st = p.find(x => x !== d && x && !/^[a-z]*$/.test(x)); return d && st ? [st, d] : null; }
 const RC_CAT = {'Х': ['Х · Буруу хэлбэр', 'c-warn', 'Мөнгө орсон, POS-д хэлбэр буруу (эсвэл өөр дэлгүүрийн терминал). POS-д засна, авлага үүсэхгүй.'], 'Д': ['Д · Дүн зөрүүтэй', 'c-acc', 'Хосолсон, дүн зөрүүтэй. Дутуу бол кассчнаас тайлбар авна.'], 'А': ['А · Ороогүй', 'c-bad', 'Бүх алхмын дараа ч банк/терминалд олдоогүй. Слип авна; олдохгүй бол авлага.'], 'Б': ['Б · Бөөнөөр ороогүй', 'c-bad', 'Нэг өдөрт 10+ хосгүй мөр — эхлээд хуулга/өөр данс шалгана.'], 'И': ['И · POS-д бүртгэлгүй', 'c-ok', 'Дансанд/терминалд орсон, POS-д алга — хэний борлуулалт болохыг тодруулна.'], 'Т': ['Т · Хуулга дутуу', 'c-grey', 'Тэр өдрийн хуулга тасарсан — дахин оруулна.']};
 const RC_G = {card: 'Карт', qt: 'QPay/шилжүүлэг', cash: 'Бэлэн'}, RC_BK = {card: 'Карт (терминал)', qpay: 'QPay', transfer: 'Шилжүүлэг'};
@@ -11340,7 +11417,7 @@ function trimRecon(r, prev){ if (!r) return null; const keep = ['ov', 'sw', 'cat
 function reconRows(run){ const R = run && run.recon; if (!R) return []; let L = R.rows || []; const q = rcnSel(); if (q) L = L.filter(r => r.st === q[0] && r.d === q[1]);
   if (RCF.open) L = L.filter(r => !rcnDone(r));
   return RCN.cat ? L.filter(r => r.cat === RCN.cat) : L; }
-function renderRcn(){ const res = document.getElementById('rv-res') || document.querySelector('[data-panel="rev"]'); if (!res) return; const run = (typeof pendingRun !== 'undefined' && pendingRun) || (typeof selectedRun === 'function' ? selectedRun() : null);
+function renderRcn(){ try{ renderRct(); }catch(e){ console.warn('rct', e); } const res = document.getElementById('rv-res') || document.querySelector('[data-panel="rev"]'); if (!res) return; const run = (typeof pendingRun !== 'undefined' && pendingRun) || (typeof selectedRun === 'function' ? selectedRun() : null);
   let box = document.getElementById('rv-recon'); if (!box){ const body = document.querySelector('.rv-body'); if (!body) return; box = document.createElement('div'); box.id = 'rv-recon'; box.className = 'rv-recon'; const cb = document.getElementById('rv-cardbox'); (cb || body).after(box); }
   const R = run && run.recon; if (!R){ if (RCN.html !== ''){ RCN.html = ''; box.innerHTML = ''; } box.hidden = true; return; } box.hidden = false;
   const all = R.rows || [], sel = rcnSel(), L = reconRows(run);
@@ -11524,7 +11601,8 @@ else VIVIFB.start(async () => {
   if (isOwner || ALLOW.daily) db.doc('config/findaily').onSnapshot(s => { FD = s.exists ? s.data() : {}; render(); }, onErr);   // upd180: server daily report status
   (isOwner ? db.collection('chats') : db.collection('chats').where('members', 'array-contains', me)).onSnapshot(s => { CH.chats = s.docs.map(d => ({id: d.id, ...d.data()})); CH.loaded = true; render(); }, onErr);
   if (ALLOW.contr || ALLOW.req) db.collection('contracts').onSnapshot(s => { CT.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
-  db.doc('config/recon').onSnapshot(s => { RCS.cfg = s.exists ? s.data() : null; try{ RECON.setCfg(RCS.cfg); }catch(e){ console.warn('recon cfg', e); } if (!document.getElementById('rcs-card') || !document.getElementById('rcs-card').contains(document.activeElement)){ RCS.draft = null; RCS.html = ''; } render(); }, e => console.warn('config/recon', e));
+  db.doc('config/terms').onSnapshot(s => { RCT.cfg = s.exists ? s.data() : null; rcApplyCfg(); if (!document.getElementById('rct-card') || !document.getElementById('rct-card').contains(document.activeElement)){ RCT.draft = null; RCT.html = ''; } RCS.draft = null; RCS.html = ''; render(); }, e => console.warn('config/terms', e));
+  db.doc('config/recon').onSnapshot(s => { RCS.cfg = s.exists ? s.data() : null; rcApplyCfg(); RCT.draft = null; RCT.html = ''; if (!document.getElementById('rcs-card') || !document.getElementById('rcs-card').contains(document.activeElement)){ RCS.draft = null; RCS.html = ''; } render(); }, e => console.warn('config/recon', e));
   LZ.fix = () => { if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.doc('config/revfix').onSnapshot(s => { const v = s.exists ? +s.data().limit : NaN; if (isFinite(v) && v >= 0) FIX.LIMIT = v; render(); }, onErr);
     if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.collection('revfix').onSnapshot(s => { FIX.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(FIX.list.map(x => x.by)); render(); }, onErr); };
   LZ.hr = () => { if (ALLOW.hr){ db.collection('hremp').onSnapshot(s => { HR.emp = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr); db.collection('hrleave').onSnapshot(s => { HR.lv = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr); db.collection('hrrec').onSnapshot(s => { HR.rec = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
