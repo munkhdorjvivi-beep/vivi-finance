@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd215</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd216</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -6368,7 +6368,7 @@ function plCashflow(){
       <div style="flex:1;min-width:280px"><b>🧾 Авлага</b><div class="note" style="margin-top:4px">StorePay-ээр зарсан (дараа сард орно): <b>${fmt0(spSold)}</b><br>Ажилтан, гэр бүл зээлээр авсан бараа: <b>${fmt0(stSold)}</b></div></div>
     </div>
     <h3 style="margin:14px 0 6px">7 хоногоор</h3>
-    <div class="tbl"><table><thead><tr><th>7 хоног</th><th class="n">Орсон</th><th class="n">Үйл ажиллагаа</th><th class="n">Бараа</th><th class="n">Зээл</th><th class="n">Эзэмшигч</th><th class="n">Цэвэр</th></tr></thead><tbody>${Object.entries(W).sort().map(([k, o]) => { const n = o.in - o.op - o.stock - o.debt - o.owner; return `<tr><td class="mono">${esc(k > a ? k : a)} – ${esc(shiftDay(k, 6) < z ? shiftDay(k, 6) : z)}</td><td class="n">${fmt0(o.in)}</td><td class="n">−${fmt0(o.op)}</td><td class="n">−${fmt0(o.stock)}</td><td class="n">−${fmt0(o.debt)}</td><td class="n">−${fmt0(o.owner)}</td><td class="n"><b>${sgnC(n)}</b></td></tr>`; }).join('')}</tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>7 хоног</th><th class="n">Орсон</th><th class="n">Үйл ажиллагаа</th><th class="n">Бараа</th><th class="n">Зээл</th><th class="n">Эзэмшигч</th><th class="n">Цэвэр</th></tr></thead><tbody id="pl-wk">${Object.entries(W).sort().map(([k, o]) => { const n = o.in - o.op - o.stock - o.debt - o.owner; return `<tr data-wk="${[o.in, o.op, o.stock, o.debt, o.owner].join('|')}"><td class="mono">${esc(k > a ? k : a)} – ${esc(shiftDay(k, 6) < z ? shiftDay(k, 6) : z)}</td><td class="n">${fmt0(o.in)}</td><td class="n">−${fmt0(o.op)}</td><td class="n">−${fmt0(o.stock)}</td><td class="n">−${fmt0(o.debt)}</td><td class="n">−${fmt0(o.owner)}</td><td class="n"><b>${sgnC(n)}</b></td></tr>`; }).join('')}</tbody><tfoot id="pl-wk-tot">${plWkRow(Object.values(W).map(o => [o.in, o.op, o.stock, o.debt, o.owner]), Object.keys(W).length)}</tfoot></table></div>
     <div class="row" style="margin-top:8px"><button class="btn" type="button" id="pl-cf-x">📥 Гүйлгээний жагсаалт (Excel)</button></div>
     <p class="note">Мөр дээр дарвал задарна: ангилал → хүлээн авагч → гүйлгээ бүр. Гарсан мөнгө: банкны хуулга (хяналтад оруулсан) + хуулгагүй өдрүүдэд имэйл мэдэгдэл. Данс хоорондын шилжүүлэг тооцохгүй. 👤 тэмдэглэсэн гүйлгээ «Эзэмшигч» мөрөнд.</p>`;
 }
@@ -11123,6 +11123,11 @@ async function sbXl(){ try{ if (window.VIVI_XLSX) await VIVI_XLSX.load(); }catch
 function supBadge(){ const e = document.getElementById('t-sup'); if (!e) return; const n = SB.loaded ? supOpen().n : 0, tx = n ? String(n) : ''; if (e.textContent !== tx || e.hidden !== !n){ e.textContent = tx; e.hidden = !n; if (typeof renderNav === 'function') try{ renderNav(); }catch(err){} } }
 { const _ri5 = renderInner; renderInner = function(){ _ri5.apply(this, arguments); try{ supBadge(); if (SB.loaded && supState().ops.length) supSyncSoon(); if (pVis('sup')) renderSup(); }catch(e){ console.warn('sup', e); } }; }
 
+function plWkRow(L, all){ const t = [0, 0, 0, 0, 0]; for (const r of L) r.forEach((v, i) => { t[i] += +v || 0; }); const n = t[0] - t[1] - t[2] - t[3] - t[4];
+  return `<tr style="border-top:2px solid var(--line,#ddd);font-weight:700"><td>Нийт${L.length !== all ? ' (шүүсэн ' + L.length + '/' + all + ')' : ' — хугацааны цэвэр өөрчлөлт'}</td><td class="n">${fmt0(t[0])}</td><td class="n">−${fmt0(t[1])}</td><td class="n">−${fmt0(t[2])}</td><td class="n">−${fmt0(t[3])}</td><td class="n">−${fmt0(t[4])}</td><td class="n"><b>${sgnC(n)}</b></td></tr>`; }
+function plWkTot(){ const b = document.getElementById('pl-wk'), f = document.getElementById('pl-wk-tot'); if (!b || !f) return; const R = [...b.querySelectorAll('tr[data-wk]')], V = R.filter(r => !r.hidden && r.style.display !== 'none');
+  const h = plWkRow(V.map(r => r.dataset.wk.split('|')), R.length); if (f.innerHTML !== h) f.innerHTML = h; }
+['click', 'input', 'change'].forEach(ev => document.addEventListener(ev, () => { if (document.getElementById('pl-wk')) setTimeout(plWkTot, 80); }));
 function plSwSync(){ const on = !!window.FLOW_IN_PL, F = document.querySelector('section[data-panel="flow"]'), inFlow = !!(F && !F.hidden);
   document.querySelectorAll('.pl-sw').forEach(w => { if (w.parentNode.firstElementChild !== w) w.parentNode.prepend(w); w.hidden = !on; w.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.plsw === 'flow') === inFlow)); });
   if (on && inFlow){ const p = document.querySelector('nav.tabs button[data-tab="pl"]'); if (p) p.setAttribute('aria-selected', 'true'); } }
