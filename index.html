@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd222</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd223</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -4566,6 +4566,7 @@ function renderInner(){
   if (pVis('anal')) try{ renderAnal(); }catch(e){ console.warn('anal', e); }
   if (pVis('rot')) try{ renderRot(); }catch(e){ console.warn('rot', e); }
   if (pVis('data')) try{ renderData(); }catch(e){ console.warn('data', e); }
+  else if (pVis('rev')) try{ renderUpBox('#up-rev', ['stmt'], true); }catch(e){ console.warn('up-rev', e); }
   if (pVis('pl')) try{ renderPL(); }catch(e){ console.warn('pl', e); }
   if (pVis('wh') || pVis('rcv') || thr('wh')) try{ renderWh(); }catch(e){ console.warn('wh', e); }
   if (pVis('set')) try{ renderWhSettings(); }catch(e){ console.warn('whs', e); }
@@ -10029,6 +10030,7 @@ async function stmtFromRuns(a, z){
   } finally { STMT_RUNS.busy = false; } render();
 }
 const dsAlias = a => (VIVI.accAlias ? VIVI.accAlias(a) : a), dsIds = acc => [acc, ...Object.entries(VIVI.ACC_ALIAS || {}).filter(([, v]) => v === acc).map(([k]) => k)];
+const covArch = (acc, d) => { try{ const A = dsAlias(acc); return (ARCH.idx || []).some(x => x.kind === 'bank' && x.acc && dsAlias(String(x.acc)) === A && d >= (x.pa && x.pa < x.a ? x.pa : x.a) && d <= (x.pz && x.pz > x.z ? x.pz : x.z)); }catch(e){ return false; } };
 const covHas = (acc, d) => dsIds(dsAlias(acc)).some(id => ((DS.cov[id] || {}).r || []).some(x => { const [a, z] = x.split('_'); return d >= a && d <= z; }));
 // required accounts: chosen by the owner; by default every own account a statement was ever uploaded for (private ones never)
 const dsRcAccs = () => { try{ return Object.keys(RECON.CFG.acc).map(dsAlias); }catch(e){ return []; } };
@@ -10162,9 +10164,10 @@ function renderUpBox(sel, kinds, withAccs){
   const L = DS.log.filter(x => kinds.includes(x.kind)).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 8);
   let strip = '';
   if (withAccs && dsAccs().length){ const days = []; for (let k = 14; k >= 1; k--) days.push(shiftDay(t, -k));
-    strip = `<div class="note" style="margin-bottom:4px"><b>Хуулга — сүүлийн 14 хоног</b> · <span class="ds-key ds-ok"></span> орсон · <span class="ds-key ds-miss"></span> ороогүй · <a href="#" data-goto-data>бүтэн хуанли</a></div>
-      <div class="tbl" style="overflow:auto"><table class="ds-cal"><thead><tr><th></th>${days.map(d => `<th class="ds-h${[0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay()) ? ' we' : ''}">${+d.slice(8)}<br><span>${WDS[new Date(d + 'T00:00:00Z').getUTCDay()]}</span></th>`).join('')}</tr></thead><tbody>${dsAccs().map(a => `<tr><th class="ds-l">${esc(dsAccLabel(a))}</th>${days.map(d => `<td class="ds-c ${covHas(a, d) ? 'ds-ok' : 'ds-miss'}" title="${esc(d)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
-  el.innerHTML = strip + `<div class="note" style="margin:10px 0 4px"><b>Сүүлд оруулсан файлууд</b></div>` + (L.length ? `<div class="tbl"><table><tbody>${L.map(x => `<tr class="${x.undone ? 'dim' : ''}"><td class="mono" style="white-space:nowrap">${esc(fmtDT(x.at))}</td><td>${esc(nameOf(x.by) || x.email || '')}</td><td>${DS_KIND[x.kind] || ''}${x.acc ? '<div class="note">' + esc(dsAccLabel(x.acc)) + '</div>' : ''}</td><td class="note">${esc(x.file || '')}</td><td class="mono" style="white-space:nowrap">${esc(x.a === x.z ? x.a || '' : (x.a || '') + ' – ' + (x.z || ''))}</td><td class="note">${esc(x.note || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="note">Энэ шинэчлэлээс хойш оруулсан файл энд бичигдэнэ.</div>');
+    strip = `<div class="note" style="margin-bottom:4px"><b>Хуулга — сүүлийн 14 хоног</b>${DS.covOk ? '' : ' <span class="chip c-grey" id="cov-load">⏳ ачаалж байна…</span>'} · <span class="ds-key ds-ok"></span> орсон · <span class="ds-key ds-miss"></span> ороогүй · <a href="#" data-goto-data>бүтэн хуанли</a></div>
+      <div class="tbl" style="overflow:auto"><table class="ds-cal"><thead><tr><th></th>${days.map(d => `<th class="ds-h${[0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay()) ? ' we' : ''}">${+d.slice(8)}<br><span>${WDS[new Date(d + 'T00:00:00Z').getUTCDay()]}</span></th>`).join('')}</tr></thead><tbody>${dsAccs().map(a => `<tr><th class="ds-l">${esc(dsAccLabel(a))}</th>${days.map(d => `<td class="ds-c ${covHas(a, d) || covArch(a, d) ? 'ds-ok' : DS.covOk ? 'ds-miss' : ''}" ${DS.covOk || covHas(a, d) || covArch(a, d) ? '' : 'style="background:#d9dce3"'} title="${esc(d)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+  const AL = !L.length && withAccs ? (ARCH.idx || []).filter(x => x.at).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 8) : [];
+  const H_ = strip + `<div class="note" style="margin:10px 0 4px"><b>Сүүлд оруулсан файлууд</b></div>` + (L.length ? `<div class="tbl"><table><tbody>${L.map(x => `<tr class="${x.undone ? 'dim' : ''}"><td class="mono" style="white-space:nowrap">${esc(fmtDT(x.at))}</td><td>${esc(nameOf(x.by) || x.email || '')}</td><td>${DS_KIND[x.kind] || ''}${x.acc ? '<div class="note">' + esc(dsAccLabel(x.acc)) + '</div>' : ''}</td><td class="note">${esc(x.file || '')}</td><td class="mono" style="white-space:nowrap">${esc(x.a === x.z ? x.a || '' : (x.a || '') + ' – ' + (x.z || ''))}</td><td class="note">${esc(x.note || '')}</td></tr>`).join('')}</tbody></table></div>` : AL.length ? `<div class="tbl"><table><tbody id="up-arch">${AL.map(x => `<tr><td class="mono" style="white-space:nowrap">${esc(fmtDT(x.at))}</td><td>${esc(nameOf(x.by) || '')}</td><td>${x.kind === 'bank' ? '🏦 ' + esc(dsAccLabel(String(x.acc))) : '💳 ' + esc(x.label || x.bank || '')}</td><td class="mono" style="white-space:nowrap">${esc((x.a || '') + ' – ' + (x.z || ''))}</td><td class="note">${fmt0(x.n || 0)} гүйлгээ · архив</td></tr>`).join('')}</tbody></table></div>` : '<div class="note">Энэ шинэчлэлээс хойш оруулсан файл энд бичигдэнэ.</div>'); if (el._h !== H_){ el._h = H_; el.innerHTML = H_; }
 }
 // ===================== chat: one-to-one, groups, a thread under each payment request =====================
 // chats/{cid}: type dm|group|req, name, members [uid], last {t, at, by}, n, read {uid: iso}, reqId
@@ -11721,7 +11724,8 @@ else VIVIFB.start(async () => {
   };
   $('#sync-row').hidden = false; $('#sync-btn').hidden = true; syncMsg('Имэйл автоматаар шалгагдана.');
   if (ALLOW.bank) db.doc('meta/sync').onSnapshot(d => { if (!d.exists) return; const m = d.data(); if (m.lastRun) syncMsg(`Имэйл автоматаар шалгасан ${hhmm(m.lastRun)}${m.lastAdded ? ' · сүүлийн шинэ гүйлгээ ' + hhmm(m.lastAdded) : ''}`); }, onErr);
-  LZ.runs = () => { if (ALLOW.cash || ALLOW.rev) db.collection('stmtidx').onSnapshot(s => { ARCH.idx = s.docs.map(d => ({id: d.id, ...d.data()})); ARCH.loaded = true; render(); }, e => { ARCH.loaded = false; console.warn('stmtidx', e); });
+  let covOn = false; const covListen = () => { if (covOn) return; covOn = true; db.collection('stmtcov').onSnapshot(s => { DS.cov = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); DS.covOk = true; render(); }, e => { covOn = false; console.warn('stmtcov', e); }); };   // small: loaded with the revenue tab, not after the big upload log
+  LZ.runs = () => { covListen(); if (ALLOW.cash || ALLOW.rev) db.collection('stmtidx').onSnapshot(s => { ARCH.idx = s.docs.map(d => ({id: d.id, ...d.data()})); ARCH.loaded = true; render(); }, e => { ARCH.loaded = false; console.warn('stmtidx', e); });
     if (ALLOW.cash || ALLOW.rev) db.collection('cashruns').onSnapshot(s => { S.runs = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, onErr); };
   if (ALLOW.cash || ALLOW.rev) db.doc('cash/latest').onSnapshot(d => { S.cash = d.exists ? d.data() : null; render(); }, onErr);
   if (ALLOW.cash) db.collection('cashnotes').onSnapshot(s => { S.notes = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); resolveNames(Object.values(S.notes).map(n => n.by)); render(); }, onErr);
@@ -11738,7 +11742,7 @@ else VIVIFB.start(async () => {
   // only the recent days live; older ones (history, last year) are fetched when a period needs them — drEnsure()
   LZ.data = () => { db.collection('uplog').where('at', '>=', new Date(Date.now() - 120 * 864e5).toISOString()).onSnapshot(s => { DS.log = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
   if (ALLOW.data || ALLOW.pay || ALLOW.pl || ALLOW.rev || isOwner){
-    db.collection('stmtcov').onSnapshot(s => { DS.cov = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); render(); }, onErr);
+    covListen();
     db.doc('config/duty').onSnapshot(s => { DS.duty = s.exists ? s.data() : {}; render(); }, onErr);
     db.collection('monthclose').onSnapshot(s => { DS.closed = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); render(); }, onErr); } };
   LZ.audit = () => { if (isOwner){ $('#aud-card').hidden = false; db.collection('audit').where('at', '>=', new Date(Date.now() - 60 * 864e5).toISOString()).onSnapshot(s => { AUD.list = s.docs.map(d => ({id: d.id, ...d.data()})); renderAudit(); }, onErr); } };
