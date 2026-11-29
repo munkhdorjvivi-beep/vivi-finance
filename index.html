@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd217</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd218</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -10441,9 +10441,10 @@ function renderRevGrid(run){
   if (!run || !run.forms || !run.forms.length){ const h = '<p class="empty">Хяналт хийгдээгүй байна — дээр хугацаагаа сонгоод «Харах» дарна уу.</p>'; if (RV.html !== h){ box.innerHTML = h; RV.html = h; } side.hidden = true; K.innerHTML = ''; return; }
   const {cell, lastZ, rc: isRc} = rvCells(run), L = Object.values(cell), W = run.waterfall || {};
   let ts = 0, tb = 0; if (isRc){ ts = L.reduce((a, o) => a + o.smart, 0); tb = L.reduce((a, o) => a + o.bank, 0); } else for (const k of Object.keys(CH_LABEL)) if (W[k]){ ts += W[k].smart; tb += W[k].bank; }
+  const crX = (() => { const C = (isRc && W.credit) || {}, P = [['StorePay', C.sSp], ['Pocket', C.sPk], ['бусад зээл', C.sUnk], ['хувь хүн, байгууллагын зээл', C.staffSum]].filter(x => x[1] > 0); return {sum: P.reduce((a, x) => a + x[1], 0), txt: P.map(x => x[0] + ' ' + fmt(Math.round(x[1])) + ' ₮').join(' · ')}; })();
   const sum = k => L.reduce((a, o) => a + (o[k] || 0), 0), nb = L.filter(o => o.bad).length, nm = L.filter(o => o.more).length, nw = L.filter(o => o.nWait).length, nn = L.filter(o => o.nNo).length;
   // upd198: missing money / extra money / not checkable yet — three separate numbers
-  K.innerHTML = `<div><div class="l">POS борлуулалт</div><div class="v">${fmt(Math.round(ts))} ₮</div><div class="s">${isRc ? 'карт, QPay, шилжүүлэг, бэлэн — банкинд' : 'дансанд орсон'} ${fmt(Math.round(tb))} ₮</div></div>`
+  K.innerHTML = `<div><div class="l">POS борлуулалт</div><div class="v" id="rv-kpi-pos">${fmt(Math.round(ts + crX.sum))} ₮</div><div class="s">${isRc ? 'Банкаар шалгах (бэлэн, карт, QPay, шилжүүлэг) ' + fmt(Math.round(ts)) + ' ₮ — банкинд' : 'дансанд орсон'} ${fmt(Math.round(tb))} ₮${crX.sum ? '<br>Дараа орох: ' + crX.txt + ' — доор тусад нь' : ''}</div></div>`
     + `<div class="${nb ? 'bad' : 'ok'}"><div class="l">⚠ Дутуу орсон — шалгах</div><div class="v">${nb ? sgn(Math.round(sum('shortA'))) + ' ₮' : '✓ 0 ₮'}</div><div class="s">${nb ? nb + ' нүд — улаан нүдэн дээр дарна' : 'дутуу орсон мөнгө алга'}</div></div>`
     + `<div class="${nm ? 'warn' : ''}"><div class="l">+ Илүү орсон — тайлбарлах</div><div class="v">${nm ? '+' + fmt(Math.round(sum('moreA'))) + ' ₮' : '0 ₮'}</div><div class="s">${nm ? nm + ' нүд — POS-д байхгүй орлого' : 'илүү орсон мөнгө алга'}</div></div>`
     + `<div><div class="l">Шалгах боломжгүй (одоохондоо)</div><div class="v">${fmt(Math.round(-(sum('waitA') + sum('noA'))))} ₮</div><div class="s">${nn ? '📄 ' + nn + ' нүд — хуулга дутуу' : ''}${nn && nw ? ' · ' : ''}${nw ? '⏳ ' + nw + ' нүд — маргааш орно' : ''}${!nn && !nw ? 'бүгдийг шалгасан' : ''}</div></div>`;
@@ -11397,6 +11398,7 @@ function rvCell2(run, o){ const cs = o.f.cash, cst = cs && cs[2], hide = cst ===
 // the trial panels of the day-sum calculation are no longer shown
 (function(){ const st = document.createElement('style'); st.textContent = '.rv-old{display:none!important}'; document.head.appendChild(st);
   const hide = el => { if (el) el.classList.add('rv-old'); }, card = q => { const e = document.querySelector(q); return e && e.closest('.card'); };
+  { const res = document.getElementById('rv-res'); for (const id of ['rev-sp', 'rev-staff']){ const e = document.getElementById(id); if (res && e) res.appendChild(e); } }
   hide(card('#rev-title')); hide(card('#rev-store-sel')); hide(document.getElementById('rev-exp-card')); hide(document.getElementById('rev-kas-card')); hide(document.getElementById('rv-mode')); hide(document.getElementById('rv-xl'));
   document.querySelectorAll('section[data-panel="rev"] .card > h2').forEach(h => { if (/^Дэлгүүрээр \(банк/.test(h.textContent)) hide(h.closest('.card')); });
   const lg = document.getElementById('rv-legend'); if (lg) lg.textContent = '✓ бүгд орсон · ⚠ дутуу орсон (дарж шалгана) · + илүү орсон (тайлбарлах) · 📄 хуулга дутуу · ⏳ мөнгө хараахан ороогүй (хуулга хүрээгүй / тушаалт хүлээж байна). Нүдэн дээр дарвал тухайн өдөр, дэлгүүрийн баримтууд доор гарна.'; })();
