@@ -417,7 +417,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd218</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd219</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1844,10 +1844,10 @@ const RECON = (() => {
         for (const D of PC.deps){ if (D.s !== 'banked'){ D.bs = D.s; continue; } const ok = D.r.filter(r => r.bt).length; D.bs = ok === D.r.length && ok ? 'ok' : (last[D.st] || '') > (D.bd || D.d) ? (ok ? 'part' : 'no') : 'wait'; }
         for (const z of SH){ z.age = z.dep || d1 === '9999' ? 0 : Math.max(0, dayN(z.cd, d1)); }
         for (const g of out){ const Z = SH.filter(z => z.st === g.st && g.days.includes(z.sd)), DD = PC.deps.filter(D => D.st === g.st && D.s !== 'cancelled' && D.s !== 'deleted' && D.days.some(v => g.days.includes(v))); if (!Z.length && !DD.length) continue;
-          const till = Z.reduce((a, z) => a + z.df, 0), ops = Z.reduce((a, z) => a + z.opx, 0), mgr = DD.reduce((a, D) => a + D.df, 0), rest = DD.reduce((a, D) => a + (D.rto ? 0 : D.rest), 0), N = [];
-          if (till) N.push('кассын зөрүү ' + (till > 0 ? '+' : '') + till); if (ops) N.push((ops < 0 ? 'кассаас гаргасан ' : 'касст нэмсэн ') + (ops > 0 ? '+' : '') + ops); if (mgr) N.push('менежерийн тооллого ' + (mgr > 0 ? '+' : '') + mgr); if (rest) N.push('банк аваагүй үлдэгдэл −' + rest);
-          g.ex = {till, ops, mgr, rest};
-          if (g.status === 'short' || g.status === 'more'){ const left = g.diff - till - ops - mgr + rest; if (N.length && Math.abs(left) < cfg.tol){ g.status = Math.abs(till) >= cfg.tol ? 'till' : rest >= cfg.tol ? 'rest' : 'ok'; g.note = 'POS-оор тайлбарлагдсан: ' + N.join(' · '); } else if (N.length) g.note = 'POS: ' + N.join(' · ') + ' · тайлбаргүй үлдсэн ' + (left > 0 ? '+' : '') + R(left); }
+          const till = Z.reduce((a, z) => a + z.df, 0), ops = Z.reduce((a, z) => a + z.opx, 0), mgr = DD.reduce((a, D) => a + D.df, 0), rest = DD.reduce((a, D) => a + D.rest, 0), restW = DD.reduce((a, D) => a + (D.rto ? 0 : D.rest), 0), rin = DD.reduce((a, D) => a + (D.rin || 0), 0), N = [];
+          if (till) N.push('кассын зөрүү ' + (till > 0 ? '+' : '') + till); if (ops) N.push((ops < 0 ? 'кассаас гаргасан ' : 'касст нэмсэн ') + (ops > 0 ? '+' : '') + ops); if (mgr) N.push('менежерийн тооллого ' + (mgr > 0 ? '+' : '') + mgr); if (rest) N.push('банк аваагүй үлдэгдэл −' + rest + (restW ? '' : ' (дараагийн тушаалтад орсон)')); if (rin) N.push('өмнөх тушаалтын үлдэгдэл +' + rin);
+          g.ex = {till, ops, mgr, rest, rin};
+          if (g.status === 'short' || g.status === 'more'){ const left = g.diff - till - ops - mgr + rest - rin; if (N.length && Math.abs(left) < cfg.tol){ g.status = Math.abs(till) >= cfg.tol ? 'till' : restW >= cfg.tol ? 'rest' : 'ok'; g.note = 'POS-оор тайлбарлагдсан: ' + N.join(' · '); } else if (N.length) g.note = 'POS: ' + N.join(' · ') + ' · тайлбаргүй үлдсэн ' + (left > 0 ? '+' : '') + R(left); }
           else if (!g.deps.length && (g.status === 'late' || g.status === 'none' || g.status === 'wait')){ const B = DD.filter(D => D.s === 'banked'), Cn = DD.filter(D => D.s === 'counted');
             if (B.some(D => D.bs === 'no')){ g.status = 'none'; g.note = 'POS-д ' + B.map(D => D.bd + ' ' + D.amt + ' ₮ (' + D.by + ')').join(', ') + ' тушаасан гэж бүртгэсэн ч хуулгад олдсонгүй'; }
             else if (B.length) g.note = 'POS-д ' + B.map(D => D.bd).join(', ') + '-нд тушаасан гэж бүртгэсэн — хуулга хүрээгүй';
@@ -1925,15 +1925,15 @@ const RECON = (() => {
     const wp = {}; for (const p of res.P || []) if (p.typ === 'w') wp[p.u + '|' + p.amt] = p.m && p.m.k === 'WS' ? '✓ ' + (p.m.acc || 'дансанд орсон') : p.g === 'qt' ? '⚠ дансанд олдоогүй' : '';
     return {rets: rc.rets, exch: rc.exch, fixes: rc.fixes, dels: rc.dels, wpay: rc.wpay.map(w => ({d: w.d, st: w.store, no: w.no, tm: w.t, kas: w.kas, amt: w.amt, form: w.form === 'Банкаар' ? w.bank : w.form, who: w.who || '', ref: w.ref || '', bank: wp[w.u + '|' + w.amt] || ''})), n: rc.n, days: rc.days}; }
   // ---------- poscash (VIVI POS → shift closings «z» and the manager's cash deposits «d») ----------
-  function pcash(days, unit){ unit = unit || (s => s); const S = {}, D = {};
+  function pcash(days, unit){ unit = unit || (s => s); const S = {}, D = {}, ubT = v => v && !isNaN(Date.parse(v)) ? new Date(Date.parse(v) + 8 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
     for (const d of Object.keys(days || {}).sort()) for (const r of days[d] || []){ if (!r || !r.id) continue;
       if (r.t === 'z'){ let opx = 0, opd = 0; const ops = (r.ops || []).map(o => { const a = R(o[1]); if (o[0] === 'deposit') opd += Math.abs(a); else opx += a; return {k: o[0], a, note: o[2] || '', by: o[3] || '', ap: o[4] || '', t: o[5] || '', acct: String(o[6] || '').replace(/\D/g, '')}; });
-        S[r.id] = {id: r.id, st: unit(r.st), reg: r.reg || '', c: r.c || '', sd: r.sd || d, cd: d, tm: r.tm || '', fl: R(r.fl), cs: R(r.cs), exp: R(r.exp), cn: R(r.cn), df: R(r.df), tk: r.tk != null ? R(r.tk) : R(r.cn) - R(r.fl), ops, opx, opd, dep: r.dep || '', x: r.x ? 1 : 0}; }
+        S[r.id] = {id: r.id, st: unit(r.st), reg: r.reg || '', c: r.c || '', sd: r.sd || d, cd: d, tm: r.tm || '', fl: R(r.fl), cs: R(r.cs), exp: R(r.exp), cn: R(r.cn), df: R(r.df), tk: r.tk != null ? R(r.tk) : R(r.cn) - R(r.fl), ops, opx, opd, dep: r.dep || '', x: r.x ? 1 : 0, xn: r.x ? [ubT(r.xa), r.xb || '', r.xr || ''].filter(Boolean).join(' · ') : ''}; }
       else if (r.t === 'd'){ const sh = (r.sh || []).map(v => ({id: String(v[0] || ''), reg: v[1] || '', c: v[2] || '', sd: v[3] || '', tk: R(v[4])})), ub = r.ba && !isNaN(Date.parse(r.ba)) ? new Date(Date.parse(r.ba) + 8 * 3600e3).toISOString() : '';
-        D[r.id] = {id: r.id, st: unit(r.st), d, tm: r.tm || '', by: r.by || '', sh, days: [...new Set(sh.filter(v => !/^REST:/.test(v.id) && v.sd).map(v => v.sd))].sort(), rests: sh.filter(v => /^REST:/.test(v.id)).map(v => v.id.slice(5)),
+        D[r.id] = {id: r.id, st: unit(r.st), d, tm: r.tm || '', by: r.by || '', sh, days: [...new Set(sh.filter(v => !/^REST:/.test(v.id) && v.sd).map(v => v.sd))].sort(), rests: sh.filter(v => /^REST:/.test(v.id)).map(v => v.id.slice(5)), rin: sh.filter(v => /^REST:/.test(v.id)).reduce((a, v) => a + v.tk, 0),
           exp: R(r.exp), cn: R(r.cn), df: R(r.df), rsn: r.rsn || '', s: r.x ? 'deleted' : r.s || 'counted', bd: r.bd || '', bat: ub ? ub.slice(0, 10) + ' ' + ub.slice(11, 19) : '', bb: r.bb || '', amt: R(r.amt), bn: r.bn || '',
           r: (r.r || []).map(v => ({amt: R(v[0]), m: v[1] || '', acct: String(v[2] || '').replace(/\D/g, ''), ref: v[3] || '', key: v[4] || '', n: +v[5] || 0})), rest: R(r.rest), rto: r.rto || '', url: r.url || '',
-          cx: r.s === 'cancelled' ? [r.ca || '', r.cb || '', r.cr || ''].join(' · ') : r.x ? [r.xa || '', r.xb || '', r.xr || ''].join(' · ') : ''}; } }
+          cx: r.s === 'cancelled' && !r.x ? ['цуцалсан ' + ubT(r.ca), r.cb || '', r.cr || ''].filter(Boolean).join(' · ') : r.x ? ['устгасан ' + ubT(r.xa), r.xb || '', r.xr || ''].filter(Boolean).join(' · ') : ''}; } }
     return {shifts: Object.values(S), deps: Object.values(D)}; }
   return {CFG, setCfg, group, credit, termSt, run, rcpt, rcJoin, pcash};
 })();
@@ -5204,7 +5204,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 15;
+const CALC_V = 16;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
@@ -11454,9 +11454,9 @@ const pcDm = d => d ? d.slice(5).replace('-', '.') : '';
 const PC_COLS = {
   pdeps: [{h: 'Тоолсон', v: x => x.d + ' ' + x.tm.slice(0, 5), mono: 1}, {h: 'Дэлгүүр', v: x => x.st}, {h: 'Менежер', v: x => x.by}, {h: 'Борлуулалтын өдөр', v: x => x.days.map(pcDm).join(', ') + (x.rests.length ? ' + үлдэгдэл' : '')}, {h: 'Ээлжүүд', v: x => x.exp, n: 1}, {h: 'Дахин тоолсон', v: x => x.cn, n: 1}, {h: 'Зөрүү', v: x => x.df || '', n: 1, bad: x => Math.abs(x.df) >= 2000}, {h: 'Тайлбар', v: x => x.rsn, wrap: 1},
     {h: 'Банк авсан', v: x => x.s === 'banked' ? x.amt : '', n: 1}, {h: 'Тушаасан', v: x => x.s === 'banked' ? x.bd + ' · ' + x.r.map(r => (r.m === 'atm' ? 'ATM' : 'касс') + ' ' + fmt0(r.amt) + (r.acct ? ' → ' + r.acct : '') + (r.bt ? ' ✓' + r.bt.slice(0, 5) : ' ✗')).join('; ') : '', wrap: 1}, {h: 'Үлдэгдэл (банк аваагүй)', v: x => x.rest || '', n: 1}, {h: 'Тэмдэглэл', v: x => [x.bn, x.cx].filter(Boolean).join(' · '), wrap: 1},
-    {h: 'Хуулгад', v: x => (PC_ST[x.bs] || [''])[0], bad: x => x.bs === 'no' || x.bs === 'part'}],
+    {h: 'Хуулгад', v: x => (PC_ST[x.bs] || [''])[0], bad: x => x.bs === 'no' || x.bs === 'part' || x.bs === 'deleted'}],
   pshifts: [{h: 'Борл. өдөр', v: x => x.sd, mono: 1}, {h: 'Дэлгүүр', v: x => x.st}, {h: 'Касс', v: x => x.reg}, {h: 'Кассчин', v: x => x.c}, {h: 'Хаасан', v: x => (x.cd !== x.sd ? pcDm(x.cd) + ' ' : '') + x.tm.slice(0, 5), mono: 1}, {h: 'POS бэлэн', v: x => x.cs, n: 1}, {h: 'Эхний мөнгө', v: x => x.fl || '', n: 1}, {h: 'Кассын гүйлгээ', v: x => x.ops.map(o => (PC_OP[o.k] || o.k) + ' ' + sgn0(o.a) + (o.note ? ' (' + o.note + ')' : '') + (o.ap ? ' · зөвш.: ' + o.ap : '')).join('; '), wrap: 1},
-    {h: 'Байх ёстой', v: x => x.exp, n: 1}, {h: 'Тоолсон', v: x => x.cn, n: 1}, {h: 'Кассын зөрүү', v: x => x.df || '', n: 1, bad: x => Math.abs(x.df) >= 2000}, {h: 'Тушаах дүн', v: x => x.tk, n: 1}, {h: 'Тушаалт', v: x => x.x ? 'устгасан ээлж' : x.dep ? '✓ ' + x.dep : '⚠ тушаалтад ороогүй' + (x.age > 0 ? ' · ' + x.age + ' өдөр' : ''), bad: x => !x.x && !x.dep && x.age > 1}]};
+    {h: 'Байх ёстой', v: x => x.exp, n: 1}, {h: 'Тоолсон', v: x => x.cn, n: 1}, {h: 'Кассын зөрүү', v: x => x.df || '', n: 1, bad: x => Math.abs(x.df) >= 2000}, {h: 'Тушаах дүн', v: x => x.tk, n: 1}, {h: 'Тушаалт', v: x => x.x ? 'устгасан ээлж' + (x.xn ? ' · ' + x.xn : '') : x.dep ? '✓ ' + x.dep : '⚠ тушаалтад ороогүй' + (x.age > 0 ? ' · ' + x.age + ' өдөр' : ''), bad: x => !!x.x || (!x.dep && x.age > 1), wrap: 1}]};
 function rcPcHtml(run){ const C = run.recon && run.recon.cash && run.recon.cash.pos; if (!C || !((C.deps || []).length + (C.shifts || []).length)) return '';
   const img = x => x.r.filter(r => r.key && r.n).map((r, i) => `<button class="btn" type="button" data-pcimg="${esc(r.key)}|${r.n}" style="padding:1px 7px" title="Банкны баримтын зураг">📷${x.r.length > 1 ? i + 1 : ''}</button>`).join(' ') + (x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener" title="POS панелд нээх">↗</a>` : '');
   const cols = PC_COLS.pdeps.concat([{h: 'Баримт', html: img}]);
