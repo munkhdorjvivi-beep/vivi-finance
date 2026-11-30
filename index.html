@@ -371,6 +371,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 .rv-body > #rv-grid{width:100%}
 .rv-cell{margin-top:14px;scroll-margin-top:70px}
 .rv-cell td > .card{max-width:none}
+#rev-per-row > label{display:none!important}
 </style>
 </head>
 <body>
@@ -417,7 +418,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd229</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd230</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -604,51 +605,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <div class="rv-body"><div class="rv-grid" id="rv-grid"><p class="empty">Хяналт хийгдээгүй байна.</p></div><aside class="rv-cell" id="rv-cell" hidden></aside></div>
       <p class="note" id="rv-legend" style="margin:8px 0 0">✓ бүгд орсон · ⚠ дутуу орсон (дарж шалгана) · + илүү орсон (тайлбарлах) · 📄 тухайн дансны хуулга дутуу · ⏳ мөнгө маргааш орно · Ваучер, солилт, хувь хүний зээл банкинд орохгүй (авлага) — тулгалтад ороогүй.</p>
     </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h2 id="rev-title" style="margin:0">Төлбөрийн хэлбэрээр: POS ба банк</h2>
-        <div class="row"><button class="btn primary" id="rev-xlsx" disabled>📥 Excel тайлан татах</button></div>
-      </div>
-      <p class="note" id="rev-xlsx-note" style="margin:0 0 8px">Бүтэн Excel тайлан (хураангуй, дэлгүүр өдрөөр, бэлэн мөнгө, зарлага ангиллаар, тодруулах, зээл, дансууд) — дээр POS тайлан болон хуулгаа оруулсны дараа татна.</p>
-      <div class="tbl"><table><thead><tr><th>Төлбөрийн хэлбэр</th><th class="n">POS</th><th class="n">Банкинд орсон</th><th class="n">Зөрүү</th><th class="n">%</th><th class="n">Тайлбарласан</th><th class="n">Үлдсэн</th><th>Дүгнэлт</th></tr></thead><tbody id="rev-sum"><tr><td colspan="8" class="empty">Хяналт хийгдээгүй байна.</td></tr></tbody></table></div>
-      <div id="rev-sp" style="margin-top:10px"></div>
-      <div id="rev-staff" style="margin-top:10px"></div>
-      <div id="rev-fix" style="margin-top:10px"></div>
-      <div id="rev-check" style="margin-top:10px"></div>
-      <div id="rev-card" style="margin-top:10px"></div>
-      <p class="note" id="rev-accs" style="margin:8px 0 0"></p>
-      <p class="note" style="margin:8px 0 0">Карт: банк 0.5% шимтгэл суутгасан гэж бүтэн дүн рүү шилжүүлсэн. QPay: шимтгэлийг нэмж тооцсон. QPay ба «Хаан шилжүүлэг» нэг дансанд ордог тул хамт тулгана. Зээл (StorePay, Pocket) банкинд шимтгэлтэйгээр цэвэр дүнгээр орно.</p>
-    </div>
-    <div class="card">
-      <h2>Дэлгүүрээр (банк − POS)</h2>
-      <div class="tbl"><table><thead><tr><th>Дэлгүүр / данс</th><th class="n">POS нийт</th><th class="n">Бэлэн</th><th class="n">Карт</th><th class="n">QPay / шилжүүлэг</th></tr></thead><tbody id="rev-store"><tr><td colspan="5" class="empty">–</td></tr></tbody></table></div>
-      <p class="note" style="margin:8px 0 0">Хасах (улаан) = банкинд POS-аас бага орсон. Зарим дэлгүүрийн QPay/шилжүүлэг өөр дэлгүүрийн дансанд ордог (жишээ нь Дархан → Фүүд сити, Эрдэнэт/Хан-Уул → ХХБ 405095875), тиймээс дэлгүүр тус бүрийн бэлэн бус зөрүүг нийт дүнтэй нь харьцуулж үнэлнэ.</p>
-    </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h2 style="margin:0">Өдөр тутмын зөрүү</h2>
-        <div class="row"><select id="rev-store-sel" style="width:auto"><option value="">Бүх дэлгүүр</option></select>
-        <div class="filter chips" id="rev-ch"><button data-f="all" aria-pressed="true">Бүгд</button><button data-f="cash" aria-pressed="false">Бэлэн</button><button data-f="pos" aria-pressed="false">Карт</button><button data-f="qpay" aria-pressed="false">QPay</button></div>
-        <div class="filter chips" id="rev-only"><button data-f="diff" aria-pressed="true">Зөрүүтэй</button><button data-f="all" aria-pressed="false">Бүх өдөр</button></div></div>
-      </div>
-      <div class="tbl"><table><thead><tr><th>Өдөр</th><th>Дэлгүүр</th><th>Хэлбэр</th><th class="n">POS</th><th class="n">Банк</th><th class="n">Зөрүү</th><th>Шийдвэр</th></tr></thead><tbody id="rev-days"><tr><td colspan="7" class="empty">–</td></tr></tbody></table></div>
-      <p class="note" style="margin:8px 0 0">Бэлэн мөнгийг <b>хуулгын утгад бичсэн борлуулалтын өдрөөр</b> («11/3 бэлэн орлого», «11/7,8 …» — хэд хоногийнх бол POS-ын бэлэн борлуулалтын харьцаагаар хуваана; утгад огноо байхгүй бол дүнгээр нь тааруулна), картыг хаалтын өдрөөр, QPay/шилжүүлгийг орсон өдрөөр харуулна. Дэлгэрэнгүйг «Бэлэн мөнгө» хэсгээс харна.</p>
-    </div>
-    <div class="card" id="rev-exp-card">
-      <h2>Зөрүү яагаад гарсан бэ</h2>
-      <p class="note" style="margin:0 0 8px">Өдөр × дэлгүүр × хэлбэр бүрийн зөрүүг систем өөрөө тайлбарлана: өөр дэлгүүрийн дансанд орсон (гүйлгээний утгаар нотолно), карт ↔ QPay андуурсан, хаалт өөр өдөр орсон, POS-д бэлэн гэж бүртгэсэн шилжүүлэг, хуулга дутуу. Үлдсэнийг нягтлан шалгана.</p>
-      <div class="tbl"><table><thead><tr><th>Хэлбэр</th><th class="n">Зөрүү</th><th>Юунаас</th></tr></thead><tbody id="rev-exp-sum"><tr><td colspan="3" class="empty">–</td></tr></tbody></table></div>
-      <div class="note" id="rev-exp-credit" style="margin:8px 0"></div>
-      <div class="tbl" style="max-height:420px;overflow:auto"><table><thead><tr><th>Өдөр</th><th>Шалтгаан</th><th class="n">Дүн</th><th>Тайлбар</th></tr></thead><tbody id="rev-exp-list"><tr><td colspan="4" class="empty">–</td></tr></tbody></table></div>
-    </div>
-    <div class="card" id="rev-kas-card">
-      <h2>Кассчин — буруу төлбөрийн хэлбэр</h2>
-      <p class="note" style="margin:0 0 8px">Тухайн өдөр карт (POS) банкинд X илүү, QPay X дутуу орсон (эсвэл эсрэгээр) бол нэг төлбөрийг буруу хэлбэрээр бүртгэсэн байна. POS-д ≈X дүнтэй төлбөр оруулсан кассчин: <b>тодорхой</b> = ганц тохирох төлбөр, <b>магадгүй</b> = хэд хэдэн хувилбар эсвэл 2 төлбөр. Дэлгэрэнгүйг Excel-ийн «Кассчин», «Буруу хэлбэр» хуудаснаас.</p>
-      <div class="tbl"><table><thead><tr><th>Дэлгүүр</th><th>Кассчин</th><th class="n">Төлбөр</th><th class="n">Өдөр</th><th class="n">Тодорхой</th><th class="n">Магадгүй</th><th class="n">Алдааны дүн</th><th class="n">1000 төлбөрт</th></tr></thead><tbody id="rev-kas"><tr><td colspan="8" class="empty">–</td></tr></tbody></table></div>
-      <div class="note" id="rev-kas-cov" style="margin:6px 0"></div>
-      <h3 style="margin:12px 0 6px;font-size:14px">Буруу бүртгэсэн төлбөрүүд</h3>
-      <div class="tbl" style="max-height:420px;overflow:auto"><table><thead><tr><th>Өдөр</th><th>Дэлгүүр</th><th>Кассчин</th><th>Цаг</th><th class="n">Дүн</th><th>POS-д</th><th>Бодитоор</th><th>Итгэл</th></tr></thead><tbody id="rev-kas-err"><tr><td colspan="8" class="empty">–</td></tr></tbody></table></div>
-    </div>
+    <div hidden><button class="btn primary" id="rev-xlsx" disabled>📥 Excel тайлан татах</button><div id="rev-sp" style="margin-top:10px"></div><div id="rev-staff" style="margin-top:10px"></div><div id="rev-fix" style="margin-top:10px"></div></div>
   </section>
 
   <!-- CASH -->
@@ -1780,6 +1737,17 @@ const RECON = (() => {
     for (const p of P){ if (!p.u || p.m) continue;
       if (p.amt < 0 && (p.g === 'card' || p.g === 'qt')){ const o = p.ru && p.g === 'card' ? P.find(q => q.u === p.ru && !q.m && q.g === 'card' && q.amt === -p.amt) : null; p.m = {k: 'RT'}; if (o) o.m = {k: 'RT', v: 1}; }
       else if ((p.typ === 'w' || p.till === 'WS') && p.amt > 0 && p.g === 'qt'){ const b = B.filter(b => !b.m && b.src === 'acc' && eq(b.amt, p.amt) && Math.abs(Date.parse(b.d) - Date.parse(p.d)) <= 864e5).sort((x, y) => Math.abs(Date.parse(x.d) - Date.parse(p.d)) - Math.abs(Date.parse(y.d) - Date.parse(p.d)))[0]; if (b){ link(p, [b], 'WS', {acc: b.acc}); } } }
+    // 5.8 a refund paid by card or by transfer: did the money really go back to the customer? card → the terminal's reversal; transfer / QPay → an outgoing transfer of a shop account
+    const rfBank = {}; { const TR = (term || []).filter(r => +r.refund && r.ok !== false).map(r => ({st: termSt(cfg, r.term, r.d) || '?', d: r.d, amt: Math.abs(R(r.refund)), term: String(r.term || ''), used: false}));
+      const DW = (bankRows || []).filter(t => t.dr > 0 && cfg.acc[t.acc]).map(t => ({d: iso(t.dt)[0], amt: R(t.dr), acc: t.acc, used: false})), termDays = {}; for (const r of term || []){ const st = termSt(cfg, r.term, r.d); if (st && (!termDays[st] || r.d > termDays[st])) termDays[st] = r.d; }
+      const lastDay = st => { let m = ''; for (const a in cover) if (cfg.acc[a].st === st || cfg.acc[a].st === '*') for (const d in cover[a]) if (d > m) m = d; return m; };
+      const add = (u, st2, tx, amt) => { const o = rfBank[u] = rfBank[u] || {s: 'ok', tx: [], open: 0}; if (st2 === 'none' || (st2 === 'wait' && o.s === 'ok')) o.s = st2; if (st2 !== 'ok') o.open += amt; o.tx.push(tx); };
+      for (const p of P){ if (!p.u || p.typ !== 'r' || !(p.amt < 0) || (p.g !== 'card' && p.g !== 'qt')) continue; const amt = -p.amt, nd = n => new Date(Date.parse(p.d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+        if (p.g === 'card'){ if (p.ru && P.some(q => q.u === p.ru && q.m && q.m.k === 'RT' && q.m.v && q.amt === amt)){ add(p.u, 'ok', 'карт: борлуулалт терминал дээр цуцлагдсан (мөнгө хөдлөөгүй)', amt); continue; }
+          const x = TR.find(r => !r.used && r.st === p.st && r.d >= p.d && r.d <= nd(3) && Math.abs(r.amt - amt) <= 1); if (x){ x.used = true; add(p.u, 'ok', 'карт: терминалын буцаалт ' + x.d + ' · ' + x.term, amt); }
+          else add(p.u, (termDays[p.st] || '') > p.d ? 'none' : 'wait', 'карт ' + amt + ' ₮: терминалын буцаалт ' + ((termDays[p.st] || '') > p.d ? 'олдсонгүй' : '— тайлан хүрээгүй'), amt); }
+        else { const x = DW.filter(t => !t.used && t.d >= p.d && t.d <= nd(7) && Math.abs(t.amt - amt) <= 1).sort((x, y) => ((cfg.acc[y.acc].st === p.st ? 1 : 0) - (cfg.acc[x.acc].st === p.st ? 1 : 0)) || x.d.localeCompare(y.d))[0];
+          if (x){ x.used = true; add(p.u, 'ok', 'шилжүүлэг: ' + x.d + ' · ' + x.acc, amt); } else add(p.u, lastDay(p.st) > p.d ? 'none' : 'wait', 'шилжүүлэг ' + amt + ' ₮: орлогын дансны хуулгад ' + (lastDay(p.st) > p.d ? 'гарсан гүйлгээ олдсонгүй' : '— хуулга хүрээгүй'), amt); } } }
     // ---- day × shop × group totals (bank − POS) ----
     const cells = {}; const cell = (st, d) => cells[st + '|' + d] || (cells[st + '|' + d] = {st, d, pos: {card: 0, qt: 0, cash: 0, credit: 0, swap: 0, ret: 0}, bank: {card: 0, qt: 0}, nP: 0, nB: 0});
     for (const p of P){ const c = cell(p.st, p.d); if (p.m && p.m.k === 'SW') c.pos.swap += p.amt; else if (p.m && p.m.k === 'RT') c.pos.ret += p.amt; else c.pos[p.g] += p.amt; }   // an exchange is not money to come in
@@ -1886,7 +1854,7 @@ const RECON = (() => {
     const stat = {}; for (const p of P){ const k = p.m ? p.m.k : (p.g === 'card' || p.g === 'qt') && p.amt > 0 ? 'free' : 'n/a'; stat[k] = (stat[k] || 0) + 1; }
     for (const k in noPos) daysOut.push({st: noPos[k].st, d: noPos[k].d, pos: {card: 0, qt: 0, cash: 0}, bank: {card: noPos[k].card, qt: noPos[k].qt}, dCard: noPos[k].card, dQt: noPos[k].qt, status: 'nopos'});
     for (const a of Object.keys(gaps)){ for (const d of Object.keys(gaps[a])) if (!inR(d)) delete gaps[a][d]; if (!Object.keys(gaps[a]).length) delete gaps[a]; }   // only the days being checked
-    return {rows, days: daysOut, loose, gaps, warn, stat, P, B, cash, dups};
+    return {rows, days: daysOut, loose, gaps, warn, stat, P, B, cash, dups, rfBank};
   }
   const CFG0 = JSON.parse(JSON.stringify(CFG));            // the built-in settings; the owner's settings (config/recon) replace them
   function setCfg(o){ const d = JSON.parse(JSON.stringify(CFG0)); for (const k of Object.keys(CFG)) delete CFG[k]; Object.assign(CFG, d); if (!o || o.reset) return CFG;
@@ -1931,6 +1899,7 @@ const RECON = (() => {
     const dups = rc.dupc.map(x => { const ss = x.us.map(stat), nc = ss.filter(Boolean).length, ok = ss.filter(s => s === 'ok').length;
       return {st: x.st, d: x.d, amt: x.amt, n: x.n, cnt: x.us.length, nos: x.nos, pos: x.pos, why: nc === x.us.length && ok === nc ? 'банк/терминалд ' + ok + ' тусдаа гүйлгээ орсон — давхар биш байх магадлалтай' : 'ижил бараа, ижил дүн, ' + x.min + ' минутын дотор — давхар бүртгэл байж болзошгүй' + (nc ? ' (банкинд ' + ok + '/' + nc + ' олдсон)' : ' (бэлнээр)')}; });
     res.dups = (res.dups || []).concat(dups);
+    for (const x of rc.rets){ const b = (res.rfBank || {})[x.u]; if (b){ x.bk = b.s; x.bkt = b.tx.join('; '); x.bko = b.open; } }
     const wp = {}; for (const p of res.P || []) if (p.typ === 'w') wp[p.u + '|' + p.amt] = p.m && p.m.k === 'WS' ? '✓ ' + (p.m.acc || 'дансанд орсон') : p.g === 'qt' ? '⚠ дансанд олдоогүй' : '';
     return {rets: rc.rets, exch: rc.exch, fixes: rc.fixes, dels: rc.dels, wpay: rc.wpay.map(w => ({d: w.d, st: w.store, no: w.no, tm: w.t, kas: w.kas, amt: w.amt, form: w.form === 'Банкаар' ? w.bank : w.form, who: w.who || '', ref: w.ref || '', bank: wp[w.u + '|' + w.amt] || ''})), n: rc.n, days: rc.days}; }
   // ---------- poscash (VIVI POS → shift closings «z» and the manager's cash deposits «d») ----------
@@ -4295,7 +4264,6 @@ function showTab(t){ if (PF.on) PF.tabStart(t, performance.now()); $$('nav.tabs 
 $$('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 try{ const t = localStorage.getItem('vivi-tab'); if (t) showTab(t); }catch(e){}
 function bindFilter(id, set){ $(id).addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; $$(id+' button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(b.dataset.f); render(); }); }
-bindFilter('#rev-ch', f => revCh = f); bindFilter('#rev-only', f => revOnly = f); $('#rev-store-sel').addEventListener('change', e => { revStore = e.target.value; render(); });
 // ---------- bank: day picker ----------
 const MN_WD = ['Ням','Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба'];
 const dayLong = d => { const [y,m,dd] = d.split('-').map(Number); const wd = new Date(y, m-1, dd).getDay(); return `${y} оны ${m}-р сарын ${dd}, ${MN_WD[wd]} гараг`; };
@@ -4679,9 +4647,11 @@ $('#rev-run').addEventListener('change', e => { revSel = e.target.value; pending
 // any period: rebuild the control from the kept statements + daily reports (nothing uploaded)
 $('#rev-view').addEventListener('click', async () => {
   const a = $('#rev-v0').value, z = $('#rev-v1').value, msg = $('#rev-view-msg'); if (!a || !z || z < a){ msg.textContent = 'Хугацаагаа сонгоно уу.'; return; }
+  { const r0 = window.REV_UP && parsedFiles.some(f => f.type === 'bank') ? stmtRange() : null;   // files uploaded just now and the chosen days are inside them → the same files, another period (no reload from the archive)
+    if (r0 && a >= r0[0] && z <= r0[1]){ $('#rev-d0').value = a; $('#rev-d1').value = z; msg.textContent = ''; $('#rev-d1').dispatchEvent(new Event('change')); return; } }
   const btn = $('#rev-view'); btn.disabled = true; msg.textContent = 'Хуулга ачаалж байна…'; const pfA = PF.act('Орлого тулгалт: Харах ' + a + '…' + z);
   try{ const RR = await rangeRaw(a, z); const F = mergeFiles(RR.files); if (!F.some(f => f.type === 'bank')){ msg.textContent = 'Энэ хугацааны хадгалсан хуулга алга — дээр хуулгаа оруулна уу.'; return; }
-    parsedFiles.length = 0; parsedFiles.push(...F.filter(f => f.type !== 'smart' || f.file !== 'Өдрийн тайлан')); revPerTouched = true; $('#rev-per-row').hidden = false; $('#rev-d0').value = a; $('#rev-d1').value = z;
+    window.REV_UP = false; parsedFiles.length = 0; parsedFiles.push(...F.filter(f => f.type !== 'smart' || f.file !== 'Өдрийн тайлан')); revPerTouched = true; $('#rev-per-row').hidden = false; $('#rev-d0').value = a; $('#rev-d1').value = z;
     $('#cash-filelist').innerHTML = `<div><span class="chip c-acc">↺</span> Хадгалсан хуулга: ${F.filter(f => f.type === 'bank').length} данс${F.some(f => f.type === 'merchant') ? ', ' + F.filter(f => f.type === 'merchant').length + ' мерчант файл' : ''} (${RR.runs} хяналт${RR.arch ? ' + архив' : ''}аас)</div>`;
     msg.textContent = 'Тооцоолж байна…'; await runRev(); if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах, «Үр дүнг хадгалах» боломжтой.`; }
     else msg.textContent = $('#cash-msg').textContent; }
@@ -4696,61 +4666,14 @@ $('#rev-run-del').addEventListener('click', async () => {
 function renderRev(){
   revCover(); renderRuns();
   { const sr = selectedRun(); $('#rev-xlsx').disabled = !((pendingRun && lastFiles && lastFiles.some(f => f.type === 'smart')) || (!pendingRun && sr && sr.rawN > 0)); }
-  $('#rev-xlsx-note').hidden = !$('#rev-xlsx').disabled;
   const run = pendingRun || selectedRun();
-  const W = run && run.waterfall, F = (run && run.forms) || [];
-  $('#rev-title').textContent = run ? `Төлбөрийн хэлбэрээр: POS ба банк · ${run.d0} – ${run.d1}${pendingRun ? ' (хадгалаагүй)' : ''}` : 'Төлбөрийн хэлбэрээр: POS ба банк';
-  if (!W){ $('#rev-sum').innerHTML = `<tr><td colspan="6" class="empty">${isOwner ? (run ? 'Хадгалсан хяналтад төлбөрийн хэлбэрийн задаргаа алга — POS тайлан, хуулгаа дахин оруулна уу.' : 'Дээр POS тайлан болон банкны хуулгаа оруулна уу.') : 'Эзэмшигч хяналт хадгалаагүй байна.'}</td></tr>`; $('#rev-store').innerHTML = '<tr><td colspan="5" class="empty">–</td></tr>'; $('#rev-days').innerHTML = '<tr><td colspan="6" class="empty">–</td></tr>'; return; }
-  // older saved controls have only the list of statements: which required accounts are not in it (the dates are checked in the Excel)
-  const chk = run.check || (run.accs && run.d0 ? (() => { const C = stmtCheck(run.accs.map(l => { const m = String(l).match(/^(\S+)\s+(\S+)$/); return {type: 'bank', bank: m ? m[1] : '', acc: m ? m[2] : l, rows: [{dt: run.d0}, {dt: addD(run.d1, 1)}]}; }), run.d0, run.d1);
-    if (C) C.rows.forEach(r => { if (r.st === 'ok'){ r.a = r.z = ''; r.n = 0; r.note = 'орсон (огнооны хүрээг Excel-ийн «Хуулга шалгах» хуудаснаас харна уу)'; } }); return C; })() : null);
-  $('#rev-check').innerHTML = chk ? stmtCheckHTML(chk) : '';
-  $('#rev-card').innerHTML = revCardHTML(run.card);
-  $('#rev-accs').textContent = chk ? '' : run.accs ? `Оруулсан хуулга (${run.accs.length}): ${run.accs.join(', ')}. Аль нэг данс дутуу бол тухайн хэлбэрийн банкны дүн дутуу харагдана.` : '';
-  let ts = 0, tb = 0;
-  const verdict = (k, d, s) => { const p = s ? d / s * 100 : 0;
-    if (k === 'credit') return W.credit && W.credit.pending > 0 && d < 0 ? ['StorePay сарын дараа орно','c-grey'] : Math.abs(p) <= 15 ? ['Шимтгэлийн хүрээнд','c-ok'] : ['Шалгах','c-warn'];
-    if (Math.abs(p) <= 1) return ['Тохирсон','c-ok'];
-    if (d < 0) return [k === 'cash' ? 'Дутуу тушаасан' : 'Дутуу орсон', 'c-bad'];
-    return ['Илүү орсон','c-grey']; };
-  const fx = {}; if (typeof fixOf === 'function') for (const f of F) fx[f.ch] = (fx[f.ch] || 0) + fixOf(fixKeyF(f), f.bank - f.smart).on; let tf = 0;
-  let tw = 0;   // StorePay sold now, paid next month: expected money, not a difference
-  $('#rev-sum').innerHTML = Object.keys(CH_LABEL).filter(k => W[k]).map(k => { const s = W[k].smart, b = W[k].bank, wait = k === 'credit' ? Math.min(Math.max(0, s - b), +(W.credit.pending || 0)) : 0, d = b - s + wait, ex = Math.round(fx[k] || 0); ts += s; tb += b; tf += ex; tw += wait;
-    const v = k === 'credit' && wait && Math.abs(d) < Math.max(1000, s * 0.02) ? ['Хүлээгдэж буй — зөрүү биш', 'c-ok'] : verdict(k, d - ex, s);
-    return `<tr class="${v[1]==='c-bad'?'sev-bad':v[1]==='c-warn'?'sev-warn':v[1]==='c-ok'?'sev-ok':''}"><td>${CH_LABEL[k]}${wait ? `<div class="note" style="white-space:normal">StorePay ирэх ёстой: <b>${fmt(wait)}</b> (${esc(W.credit.spA || '')} – ${esc(W.credit.spZ || '')}) — сарын дараа орох мөнгө</div>` : ''}</td><td class="n">${fmt(s)}</td><td class="n">${fmt(b)}${wait ? `<div class="note">+ ${fmt(wait)} ирнэ</div>` : ''}</td><td class="n">${sgn(d)}</td><td class="n">${s ? (d/s*100).toFixed(1) : '–'}</td><td class="n">${ex ? sgn(ex) : ''}</td><td class="n">${ex ? '<b>' + sgn(d - ex) + '</b>' : ''}</td><td><span class="chip ${v[1]}">${v[0]}</span></td></tr>`; }).join('')
-    + (W.credit && W.credit.staffSum ? `<tr><td>Хувь хүн, байгууллагын зээл<div class="note" style="white-space:normal">${Object.entries(W.credit.staff || {}).sort((x, y) => y[1] - x[1]).map(([n, v]) => esc(n) + ' ' + fmt(Math.round(v))).join(' · ')}</div></td><td class="n">${fmt(W.credit.staffSum)}</td><td class="n">—</td><td class="n"></td><td class="n"></td><td></td><td></td><td><span class="chip c-grey">Авлага — банкинд орохгүй</span></td></tr>` : '')
-    + `<tr><td><b>Нийт</b></td><td class="n"><b>${fmt(ts)}</b></td><td class="n"><b>${fmt(tb)}</b></td><td class="n"><b>${sgn(tb-ts+tw)}</b></td><td class="n">${ts ? ((tb-ts+tw)/ts*100).toFixed(1) : '–'}</td><td class="n">${tf ? sgn(tf) : ''}</td><td class="n">${tf ? '<b>' + sgn(tb - ts + tw - tf) + '</b>' : ''}</td><td class="note">${tw ? 'StorePay ' + fmt(tw) + ' ирэхийг хассан' : ''}</td></tr>`;
-  const by = {};
-  for (const f of F){ const o = by[f.store] = by[f.store] || {smart:0, cash:[0,0], pos:[0,0], qpay:[0,0]}; o.smart += f.smart; if (o[f.ch]){ o[f.ch][0] += f.smart; o[f.ch][1] += f.bank; } }
-  const cell = a => { const d = a[1] - a[0]; if (!a[0] && !a[1]) return '<td class="n">–</td>'; const c = diffCls(d, a[0]); return `<td class="n">${c ? `<span class="chip ${c}">${sgn(d)}</span>` : sgn(d)}</td>`; };
-  const stores = Object.keys(by).filter(s => s !== '?').sort((a,b) => by[b].smart - by[a].smart);
-  $('#rev-store').innerHTML = stores.map(s => `<tr><td>${esc(s)}</td><td class="n">${fmt(by[s].smart)}</td>${cell(by[s].cash)}${cell(by[s].pos)}${cell(by[s].qpay)}</tr>`).join('') || '<tr><td colspan="5" class="empty">–</td></tr>';
-  const opts = ['<option value="">Бүх дэлгүүр</option>', ...stores.map(s => `<option ${s===revStore?'selected':''}>${esc(s)}</option>`)].join('');
-  if ($('#rev-store-sel').innerHTML !== opts) $('#rev-store-sel').innerHTML = opts;
-  const rows = F.filter(f => f.store !== '?' && (!revStore || f.store === revStore) && (revCh === 'all' || f.ch === revCh) && (revOnly === 'all' || diffCls(f.bank - f.smart, f.smart)))
-    .sort((a,b) => a.d < b.d ? 1 : a.d > b.d ? -1 : a.store.localeCompare(b.store));
-  const lim = rows.slice(0, 150);
-  $('#rev-days').innerHTML = lim.length ? lim.map(f => { const d = f.bank - f.smart, c = diffCls(d, f.smart);
-    return `<tr class="${c==='c-bad'?'sev-bad':''}"><td class="mono">${(run.rawN || run === pendingRun) && c ? `<a href="#" data-det="${esc(f.store + '|' + f.d + '|' + f.ch)}" data-ch="${esc(f.ch)}" title="Гүйлгээгээр харах">🔍</a> ` : ''}${esc(f.d)}</td><td>${esc(f.store)}</td><td>${CH_SHORT[f.ch]||f.ch}</td><td class="n">${fmt(f.smart)}</td><td class="n">${fmt(f.bank)}</td><td class="n">${c ? `<span class="chip ${c}">${sgn(d)}</span>` : sgn(d)}</td><td>${typeof fixCell === 'function' && (c || fixOf(fixKeyF(f), d).L.length) ? fixCell('F', f) : ''}</td></tr>`; }).join('')
-    + (rows.length > lim.length ? `<tr><td colspan="7" class="empty">… өөр ${rows.length - lim.length} мөр. Дэлгүүр эсвэл хэлбэрээр шүүнэ үү.</td></tr>` : '')
-    : '<tr><td colspan="7" class="empty">Зөрүүтэй өдөр алга.</td></tr>';
+  const W = run && run.waterfall; if (!W) return;
   try{ renderFix(); }catch(e){ console.warn('fix', e); }
   try{ renderSP(); }catch(e){ console.warn('storepay', e); }
   { const SF = (W && W.credit && W.credit.staff) || {}, L = Object.entries(SF).sort((x, y) => y[1] - x[1]);
     $('#rev-staff').innerHTML = L.length ? `<div class="card" style="padding:10px 12px;margin:0"><b>👤 Хувь хүн, байгууллагын зээл — авлага (${L.length})</b> <span class="note">ажилтан, гэр бүл, байгууллага зээлээр бараа авсан: банкинд орохгүй, хүн бүрт нэхэмжлэх хэвлэж, цалингаас суутгах эсвэл төлүүлнэ</span>
       <div class="tbl" style="margin-top:6px"><table><tbody>${L.map(([n, v]) => `<tr><td><b>${esc(n)}</b></td><td class="n">${fmt(Math.round(v))} ₮</td><td><button class="btn" type="button" data-staff-inv="${esc(n)}" style="padding:2px 10px">🖨 Нэхэмжлэх</button></td></tr>`).join('')}</tbody></table></div></div>` : ''; }
-  { const K = run.kas, st = revStore;
-    if ((!K || !K.cashiers.length || !run.explain || (run.calcV || 0) < CALC_V) && run.rawN && run !== pendingRun) refreshRunKas(run);
-    renderExp(run, st);
-    const cov = K && K.cov, covTxt = cov ? `Кассчны мэдээлэлтэй өдөр: ${cov.withKas} / ${cov.days}${cov.miss && cov.miss.length ? ' · дутуу: ' + cov.miss.slice(0, 12).map(d => d.slice(5)).join(', ') + (cov.miss.length > 12 ? '…' : '') : ''}` : '';
-    $('#rev-kas-cov').innerHTML = (covTxt ? esc(covTxt) + ' ' : '') + (run.rawN && !run.pending ? '<button class="btn" id="rev-kas-re" style="padding:4px 10px">↻ Дахин тооцоолох (өдрийн тайлангаас)</button>' : '');
-    if (!K){ $('#rev-kas').innerHTML = '<tr><td colspan="8" class="empty">Энэ хяналтад кассчны шинжилгээ алга — «↻ Кассчны шинжилгээг шинэчлэх» дарна уу.</td></tr>'; $('#rev-kas-err').innerHTML = ''; }
-    else {
- const C = K.cashiers.filter(c => (!st || c.store === st) && c.store !== '?' && c.n >= 5);
-      $('#rev-kas').innerHTML = !K.cashiers.length ? '<tr><td colspan="8" class="empty">Кассчны мэдээлэл алга: энэ хугацааны «Өдрийн тайлан»-д төлбөрийн хэлбэрийн POS тайланг (кассчинтай) дахин оруулах, эсвэл POS «төлбөрийн хэлбэрээр» тайланг энд хуулгатай хамт оруулна уу.</td></tr>' : C.length ? C.map(c => `<tr class="${c.sure >= 2 ? 'sev-bad' : c.sure + c.maybe ? 'sev-warn' : ''}"><td>${esc(c.store)}</td><td><b>${esc(c.kas)}</b></td><td class="n">${fmt(c.n)}</td><td class="n">${c.days}</td><td class="n">${c.sure ? `<b style="color:var(--bad)">${c.sure}</b>` : '–'}</td><td class="n">${c.maybe || '–'}</td><td class="n">${c.errAmt ? fmt(c.errAmt) : '–'}</td><td class="n">${c.sure + c.maybe ? c.per1000 : '–'}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">–</td></tr>';
-      const E = K.errors.filter(e => !st || e.store === st).slice().reverse();
-      $('#rev-kas-err').innerHTML = E.length ? E.map(e => `<tr><td class="mono">${esc(e.d)}</td><td>${esc(e.store)}</td><td><b>${esc(e.kas)}</b></td><td class="mono">${esc(e.t || '')}</td><td class="n">${fmt(e.amt)}</td><td>${esc(e.rec)}</td><td>${esc(e.real)}</td><td><span class="chip ${e.sure ? 'c-bad' : 'c-warn'}" title="${esc((e.alt || []).join('; '))}">${e.sure ? 'тодорхой' : 'магадгүй'}</span></td></tr>`).join('') : '<tr><td colspan="8" class="empty">Буруу хэлбэрээр бүртгэсэн төлбөр олдсонгүй.</td></tr>';
-    } }
+  if ((!run.kas || !run.kas.cashiers.length || !run.explain || (run.calcV || 0) < CALC_V) && run.rawN && run !== pendingRun) refreshRunKas(run);
 }
 // bank: what is on the screen (period, category, status filter) as Excel — list + summaries
 var BANK_X = null;
@@ -5002,6 +4925,7 @@ async function handleFiles0(fl){
   }
   $('#cash-filelist').innerHTML = parsedFiles.map(p => `<div>${p.type==='unknown'?'<span class="chip c-bad">?</span>':'<span class="chip c-ok">✓</span>'} ${esc(p.label)} · ${p.rows.length} мөр · ${esc(p.file)}${p.dupNote ? ' <span class="chip c-warn">' + esc(p.dupNote) + '</span>' : ''}</div>`).join('');
   $('#cash-msg').textContent = 'Тооцоолж байна…'; revDefaults(); await runRev();
+  window.REV_UP = true;
   if (ARCH.loaded) archSave(parsedFiles.filter(p => p.type === 'bank' || p.type === 'merchant')).then(n => { if (n){ const el = $('#cash-filelist'); if (el) el.insertAdjacentHTML('beforeend', `<div><span class="chip c-acc">📚</span> Архивт ${fmt0(n)} шинэ мөр хадгаллаа</div>`); render(); } }).catch(e => console.warn('arch', e));
 }
 // control period: by default the statements' first day … one day before their last day
@@ -5017,7 +4941,7 @@ function revDefaults(){
   if (sm.length){ if (sm[0] > a) a = sm[0]; if (sm.at(-1) < z) z = sm.at(-1); }
   // statements from the 1st of a month to the 1st–3rd of the next one = control of that whole month
   if (a.slice(8) === '01' && +z.slice(8) <= 3 && z.slice(0, 7) > a.slice(0, 7)) z = addD(z.slice(0, 8) + '01', -1);
-  $('#rev-d0').value = a; $('#rev-d1').value = z < a ? a : z;
+  $('#rev-d0').value = a; $('#rev-d1').value = z < a ? a : z; $('#rev-v0').value = $('#rev-d0').value; $('#rev-v1').value = $('#rev-d1').value;
 }
 ['#rev-d0', '#rev-d1'].forEach(s => $(s).addEventListener('change', () => { revPerTouched = true; runRev().catch(err => { console.error('rev', err); $('#cash-save').disabled = true; $('#cash-msg').textContent = '⚠️ Тооцоолоход алдаа гарлаа: ' + String(err && (err.message || err)).slice(0, 200); }); }));
 // one file per bank account / merchant: statements uploaded at different times (and kept with the saved controls) joined without duplicates
@@ -5215,7 +5139,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 17;
+const CALC_V = 18;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
@@ -5231,14 +5155,6 @@ async function refreshRunKas(run, manual){
     if (canWrite){ await db.doc('cashruns/' + run.id).update({kas, explain}); if (S.cash && S.cash.runId === run.id) await db.doc('cash/latest').update({kas, explain}); }
     run.kas = kas; run.explain = explain; render();
   }catch(e){ console.warn('kas refresh', e); }
-}
-function renderExp(run, st){
-  const E = run.explain, CHT = {pos: 'Карт (POS)', qpay: 'QPay + шилжүүлэг'};
-  if (!E){ $('#rev-exp-sum').innerHTML = `<tr><td colspan="3" class="empty">${run.rawN ? 'Тооцоолж байна…' : 'Тайлбар алга — Smart тайлан, хуулгаа дахин оруулна уу.'}</td></tr>`; $('#rev-exp-list').innerHTML = ''; $('#rev-exp-credit').textContent = ''; return; }
-  $('#rev-exp-sum').innerHTML = Object.entries(E.byForm).map(([k, B]) => `<tr><td>${CHT[k] || k}</td><td class="n"><b>${sgn(B.diff)}</b></td><td>${Object.entries(B.parts).filter(([, v]) => Math.abs(v) >= 1000).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([kk, v]) => `<span class="chip ${kk === 'left' ? 'c-bad' : kk === 'nostmt' || kk === 'nostore' ? 'c-warn' : 'c-acc'}" style="margin:2px">${esc(E.kinds[kk])} ${sgn(v)}</span>`).join('') || '—'}</td></tr>`).join('');
-  $('#rev-exp-credit').innerHTML = '<b>Зээл (StorePay, Pocket):</b> ' + E.credit.text.map(esc).join(' ');
-  const L = E.items.filter(i => !st || (i.stores || []).includes(st));
-  $('#rev-exp-list').innerHTML = L.length ? L.slice(0, 120).map(i => `<tr class="${i.kind === 'left' ? 'sev-warn' : ''}"><td class="mono">${esc(String(i.d || '').slice(5))}</td><td><span class="chip ${i.kind === 'left' ? 'c-bad' : i.conf === 'тодорхой' ? 'c-ok' : 'c-warn'}">${esc(E.kinds[i.kind])}</span></td><td class="n">${fmt(i.amt)}</td><td style="white-space:normal">${esc(i.text)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Зөрүү алга.</td></tr>';
 }
 // statement checklist: every account that must be in (Өгөгдлийн төлөв → «заавал хуулга оруулах данс») + what was uploaded,
 // each with the days its statement covers. Card, QPay and cash of the period's last day reach the bank the next day → the statement must reach d1 + 1.
@@ -5312,7 +5228,7 @@ $('#cash-save').addEventListener('click', async () => {
   try{ $('#cash-msg').textContent = 'Хадгалж байна…'; const id = pendingRun.d0 + '_' + pendingRun.d1; const rawN = await saveRaw(lastFiles || [], id);
     const doc = {...pendingRun, rawN, savedAt: new Date().toISOString(), by: me}; await db.doc('cashruns/' + id).set(doc);
     if (!S.cash || String(S.cash.d1 || '') <= pendingRun.d1) await db.doc('cash/latest').set({...doc, runId: id});   // «Бэлэн мөнгө» follows the newest period
-    revSel = id; pendingRun = null; parsedFiles.length = 0; lastFiles = null; revPerTouched = false; $('#rev-per-row').hidden = true; $('#cash-filelist').innerHTML = ''; $('#cash-msg').textContent = 'Хадгаллаа.'; render(); }
+    window.REV_UP = false; revSel = id; pendingRun = null; parsedFiles.length = 0; lastFiles = null; revPerTouched = false; $('#rev-per-row').hidden = true; $('#cash-filelist').innerHTML = ''; $('#cash-msg').textContent = 'Хадгаллаа.'; render(); }
   catch(err){ $('#cash-msg').textContent = err && err.code === 'quota_exceeded' ? 'Өгөгдлийн сангийн хэмжээ хэтэрлээ.' : 'Хадгалж чадсангүй.'; $('#cash-save').disabled = false; }
 });
 
@@ -10385,7 +10301,7 @@ let NAV_G = '';
 (() => { const nav = document.querySelector('nav.tabs'); if (!nav) return; const bar = document.createElement('div'); bar.className = 'nav-groups'; bar.id = 'nav-groups'; nav.parentNode.insertBefore(bar, nav);
   bar.addEventListener('click', e => { const b = e.target.closest('button[data-grp]'); if (!b) return; NAV_G = b.dataset.grp;
     const vis = [...document.querySelectorAll('nav.tabs button')].filter(x => !x.hidden && navGrpOf(x.dataset.tab) === NAV_G);
-    let t = null; try{ t = localStorage.getItem('vivi-tab-' + NAV_G); }catch(err){} const pick = vis.find(x => x.dataset.tab === t) || vis[0]; if (pick) showTab(pick.dataset.tab); else renderNav(); }); })();
+    let t = null; try{ t = localStorage.getItem('vivi-tab-' + NAV_G); }catch(err){} const pick = vis.find(x => x.dataset.tab === t) || vis[0]; if (NAV_G === 'rv') window.RV_AUTO = Date.now(); if (pick) showTab(pick.dataset.tab); else renderNav(); }); })();
 (function(){ const hdr = document.querySelector('#app > header.top'), grp = document.getElementById('nav-groups'), tabs = document.querySelector('nav.tabs');   // upd182: dark bar = header + main menu, then the sub-menu strip
   if (hdr && grp && tabs){ hdr.after(grp); grp.after(tabs); } })();
 
@@ -11396,10 +11312,14 @@ async function loadRcpt(a, z){
       const L = JSON.parse(j); DR.rc[d] = Array.isArray(L) ? L : null; }catch(e){ DR.rc[d] = null; console.warn('posrcpt', d, e); } };
   for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(one));
 }
+// a refund by transfer may leave from an account that is not a revenue account — the bank e-mails know every outgoing transfer
+function rcBkMail(x){ if (!x.bko) return null; const z = addD(x.d, 10); return (S.banktx || []).find(t => { const d = String(t.dt || '').slice(0, 10); return d >= x.d && d <= z && Math.abs((+t.amount || 0) - x.bko) <= 1; }) || null; }
+function rcBk(x){ if (!x.bk) return ''; if (x.bk === 'ok') return 'ok'; return rcBkMail(x) ? 'ok' : x.bk; }
+function rcBkTxt(x){ if (!x.bk) return x.cash ? 'бэлнээр — кассаас' : ''; if (x.bk === 'ok') return '✓ ' + (x.bkt || ''); const m = rcBkMail(x); if (m) return '✓ шилжүүлэг: ' + String(m.dt || '').slice(0, 10) + ' · ' + (m.toName || m.toAcc || '') + ' (банкны имэйлээр)'; return (x.bk === 'none' ? '⚠ ' : '⏳ ') + (x.bkt || ''); }
 function rcList(L, cols, id, title, open){ if (!L.length) return ''; const bad = L.filter(x => cols.some(c => c.bad && c.bad(x))).length;
   return `<details style="margin-top:10px"${open && bad ? ' open' : ''}><summary style="cursor:pointer;font-weight:600">${title} (${L.length})${bad ? ` <span class="chip c-bad">⚠ ${bad}</span>` : ''}</summary><div class="tbl"><table><thead><tr>${cols.map(c => `<th${c.n ? ' class="n"' : ''}>${c.h}</th>`).join('')}</tr></thead><tbody id="${id}">${L.map(x => `<tr>${cols.map(c => { const v = c.v(x), b = c.bad && c.bad(x); return `<td class="${c.n ? 'n' : c.mono ? 'mono' : ''}"${b ? ' style="color:var(--bad);font-weight:600;white-space:normal"' : c.wrap ? ' style="white-space:normal"' : ''}>${c.n ? fmt0(v) : esc(v == null ? '' : String(v))}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`; }
 const RC_COLS = {
-  rets: [{h: 'Огноо', v: x => x.d, mono: 1}, {h: 'Дэлгүүр', v: x => x.st}, {h: 'Кассчин', v: x => x.kas}, {h: 'Цаг', v: x => x.tm, mono: 1}, {h: 'Буцаалтын №', v: x => x.no, mono: 1}, {h: 'Дүн', v: x => x.tot, n: 1}, {h: 'Буцаасан хэлбэр', v: x => x.forms}, {h: 'Анхны баримт', v: x => (x.ref || '') + (x.rd ? ' · ' + x.rd : ''), mono: 1}, {h: 'Анхны дүн', v: x => x.rt || '', n: 1}, {h: 'Зөвшөөрсөн', v: x => x.ap || ''}, {h: 'Шалтгаан', v: x => x.rsn, wrap: 1}, {h: 'Анхаарах', v: x => x.flag || '', bad: x => !!x.flag}],
+  rets: [{h: 'Огноо', v: x => x.d, mono: 1}, {h: 'Дэлгүүр', v: x => x.st}, {h: 'Кассчин', v: x => x.kas}, {h: 'Цаг', v: x => x.tm, mono: 1}, {h: 'Буцаалтын №', v: x => x.no, mono: 1}, {h: 'Дүн', v: x => x.tot, n: 1}, {h: 'Буцаасан хэлбэр', v: x => x.forms}, {h: 'Анхны баримт', v: x => (x.ref || '') + (x.rd ? ' · ' + x.rd : ''), mono: 1}, {h: 'Анхны дүн', v: x => x.rt || '', n: 1}, {h: 'Зөвшөөрсөн', v: x => x.ap || ''}, {h: 'Шалтгаан', v: x => x.rsn, wrap: 1}, {h: 'Мөнгө буцсан эсэх (банк)', v: x => rcBkTxt(x), wrap: 1, bad: x => rcBk(x) === 'none'}, {h: 'Анхаарах', v: x => x.flag || '', bad: x => !!x.flag}],
   exch: [{h: 'Огноо', v: x => x.d, mono: 1}, {h: 'Дэлгүүр', v: x => x.st}, {h: 'Кассчин', v: x => x.kas}, {h: 'Цаг', v: x => x.tm, mono: 1}, {h: 'Буцаалтын №', v: x => x.retNo, mono: 1}, {h: 'Шинэ баримт №', v: x => x.saleNo, mono: 1}, {h: 'Буцаасан бараа', v: x => x.back, n: 1}, {h: 'Авсан бараа', v: x => x.take, n: 1}, {h: 'Мөнгөн зөрүү', v: x => x.money, n: 1}, {h: 'Зөрүүний хэлбэр', v: x => x.forms}, {h: 'Анхаарах', v: x => x.flag || '', bad: x => !!x.flag}],
   fixes: [{h: 'Огноо', v: x => x.d, mono: 1}, {h: 'Дэлгүүр', v: x => x.st}, {h: 'Кассчин', v: x => x.kas}, {h: 'Баримт №', v: x => x.no, mono: 1}, {h: 'Дүн', v: x => x.tot, n: 1}, {h: 'Өмнө', v: x => x.before}, {h: 'Одоо', v: x => x.after}, {h: 'Төрөл', v: x => x.kind}, {h: 'Засвар зөвшөөрсөн', v: x => x.by}, {h: 'Хэзээ', v: x => x.at + (x.late ? ' (+' + x.late + ' өдөр)' : ''), mono: 1}, {h: 'Банкинд', v: x => x.bank || '', bad: x => /^⚠/.test(x.bank || '')}],
   dels: [{h: 'Огноо', v: x => x.d, mono: 1}, {h: 'Дэлгүүр', v: x => x.st}, {h: 'Кассчин', v: x => x.kas}, {h: 'Цаг', v: x => x.tm, mono: 1}, {h: 'Баримт №', v: x => x.no, mono: 1}, {h: 'Дүн', v: x => x.tot, n: 1}, {h: 'Төлбөр', v: x => x.forms}, {h: 'Устгасан', v: x => x.xb}, {h: 'Хэзээ', v: x => x.xa, mono: 1}, {h: 'Шалтгаан', v: x => x.xr, wrap: 1}, {h: 'Анхаарах', v: x => x.cash ? 'бэлэн мөнгөтэй баримт устгасан' : '', bad: x => x.cash}],
@@ -11531,7 +11451,9 @@ const RVV_TABS = [['rvst', 'Хуулга'], ['rvnc', 'Карт, QPay, шилжү
 })();
 { const _s225 = showTab; showTab = function(t){ if (!RVV_T[t]) return _s225(t); RVV.view = RVV_T[t]; const P = document.querySelector('section[data-panel="rev"]'); if (P) P.dataset.rvv = RVV.view; try{ localStorage.setItem('vivi-rvv', RVV.view); }catch(e){}
     _s225('rev'); rvvSync(); if (RVV.view === 'se'){ try{ renderRevLim(); renderRcSet(); renderRct(); }catch(e){ console.warn('rv-set', e); } } window.scrollTo(0, 0); }; }
-function rvvSync(){ const cur = Object.keys(RVV_T).find(k => RVV_T[k] === RVV.view) || 'rev', revB = document.querySelector('nav.tabs button[data-tab="rev"]'), onRev = pVis('rev');
+function rvMissStmt(){ try{ if (!DS.covOk) return null; const y = addD(today(), -1), L = dsAccs().filter(a => !covHas(a, y)); return L.length ? L : false; }catch(e){ return null; } }
+function rvAuto(){ if (!window.RV_AUTO) return; if (Date.now() - window.RV_AUTO > 8000 || !pVis('rev')){ window.RV_AUTO = 0; return; } const m = rvMissStmt(); if (m === null) return; window.RV_AUTO = 0; if (m && RVV.view !== 'st' && document.querySelector('nav.tabs button[data-tab="rvst"]') && !document.querySelector('nav.tabs button[data-tab="rvst"]').hidden) showTab('rvst'); }
+function rvvSync(){ try{ rvAuto(); }catch(e){} const cur = Object.keys(RVV_T).find(k => RVV_T[k] === RVV.view) || 'rev', revB = document.querySelector('nav.tabs button[data-tab="rev"]'), onRev = pVis('rev');
   for (const [t] of RVV_TABS){ const b = document.querySelector(`nav.tabs button[data-tab="${t}"]`); if (b) b.hidden = !revB || revB.hidden; }
   if (onRev) document.querySelectorAll('nav.tabs button').forEach(b => { if (RVV_T[b.dataset.tab]) b.setAttribute('aria-selected', b.dataset.tab === cur); });
   if (typeof renderNav === 'function') try{ renderNav(); }catch(e){} }
