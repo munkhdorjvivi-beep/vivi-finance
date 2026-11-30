@@ -418,7 +418,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd230</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd232</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -628,10 +628,10 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
   <!-- SETTINGS (owner) -->
   <section class="panel" data-panel="set" hidden>
     <div class="card">
-      <h2>Нягтлангийн эрх</h2>
-      <p class="note" style="margin:0 0 10px">Энд бүртгэсэн Google имэйлээр нэвтэрсэн хүн зөвхөн чагталсан хэсгүүдээ харна. Зөвшөөрөх, бэлэн мөнгөний хяналт хадгалах, тохиргоо эрх зөвхөн эзэмшигчид.</p>
+      <h2>Хэрэглэгч, эрх</h2>
+      <p class="note" style="margin:0 0 10px">Энд бүртгэсэн Google имэйлээр нэвтэрсэн хүн зөвхөн чагталсан цэс, дэд цэсээ харж, тэнд ажиллана. «Засах» дарж цэс бүрээр эрх өгнө. Зөвшөөрөх, устгах, хязгаар тохируулах, эрх өгөх нь зөвхөн эзэмшигчид.</p>
       <div id="acc-list" class="files"></div>
-      <form id="acc-form" class="row" style="margin-top:10px"><input id="acc-email" type="email" placeholder="нягтлан@gmail.com" style="max-width:320px"><button class="btn primary">Нэмэх</button><span class="note" id="acc-msg"></span></form>
+      <form id="acc-form" class="row" style="margin-top:10px" hidden><input id="acc-email" type="email" placeholder="нягтлан@gmail.com" style="max-width:320px"><button class="btn primary">Нэмэх</button><span class="note" id="acc-msg"></span></form>
     </div>
     <div class="card">
       <h2>Зардлын ангиллыг дотоод тайланд хэрхэн тооцох</h2>
@@ -9522,7 +9522,7 @@ function fixOf(key, diff, rid){ const run = rid || fixRunId(), L = FIX.list.filt
 function fixCell(kind, row, rid){
   rid = rid || fixRunId(); const key = kind === 'F' ? fixKeyF(row) : fixKeyC(row), diff = kind === 'F' ? row.bank - row.smart : -(row.diff || 0), X = fixOf(key, diff, rid), left = diff - X.on;
   const chips = X.L.map(x => `<span class="chip ${FIX_ST[x.status][1]}" title="${esc((FIX_ACT[x.act] || ['', ''])[1] + (x.kas ? ' · ' + x.kas : '') + (x.note ? ' · ' + x.note : '') + ' — ' + nameOf(x.by))}">${(FIX_ACT[x.act] || [''])[0]} ${fmt(x.amt)}${x.status === 'pending' ? ' ⏳' : ''}</span>${x.act === 'kas' && fixOn(x) ? ` <a href="#" data-fix-print="${esc(x.id)}" title="Акт хэвлэх">🖨</a>` : ''}`).join(' ');
-  const can = !!rid && Math.abs(diff) >= 1 && (typeof ALLOW === 'undefined' || ALLOW.rev || ALLOW.cash);
+  const can = !!rid && Math.abs(diff) >= 1 && ((window.ALLOWX || {}).rev || (window.ALLOWX || {}).cash);
   return `<div style="white-space:normal;min-width:150px">${chips}${Math.abs(left) >= 1 && X.L.length ? `<div class="note">үлдсэн ${sgn(left)}</div>` : ''}${can && Math.abs(left) >= 1 ? ` <button class="btn" type="button" data-fix-open="${esc(key)}" data-fix-diff="${diff}" data-fix-run="${esc(rid)}" style="padding:2px 8px;margin-top:2px">Шийдвэрлэх</button>` : !X.L.length && !rid && Math.abs(diff) >= 1 ? '<span class="note">хадгалсны дараа</span>' : ''}</div>`;
 }
 // the inline form under a row
@@ -11128,12 +11128,12 @@ function renderRcSet(){ try{ renderCtSet(); }catch(e){ console.warn('cts', e); }
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px"><label class="f" style="width:auto">Өдөр/хэлбэрийн босго ₮<input data-rcs="tol" inputmode="numeric" value="${D.tol}" style="width:110px"></label><label class="f" style="width:auto">Мөрийн бага зөрүү ₮<input data-rcs="rowTol" inputmode="numeric" value="${D.rowTol}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаалтын шимтгэл ₮<input data-rcs="cashFee" inputmode="numeric" value="${D.cashFee}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаах хугацаа (хоног)<input data-rcs="cashDays" inputmode="numeric" value="${D.cashDays}" style="width:80px"></label><label class="f" style="width:auto">ATM аваагүй мөнгөний дээд хэмжээ ₮<input data-rcs="atmRest" inputmode="numeric" value="${D.atmRest}" style="width:110px"></label><label class="f" style="width:auto">QPay шимтгэл %<input data-rcs="qpayFee" inputmode="decimal" value="${D.qpayFee}" style="width:80px"></label></div>
     <h3 style="margin:8px 0 4px;font-size:14.5px">Данс</h3><div class="tbl"><table><thead><tr><th>Данс</th><th>Дэлгүүр</th><th>QPay / шилжүүлэг</th><th>Бэлэн тушаалт</th><th>Картын хаалт</th><th></th></tr></thead><tbody>${D.acc.map((x, i) => `<tr><td><input data-rcs-a="${i}|a" value="${esc(x.a)}" style="width:150px"></td><td><input data-rcs-a="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td>${['qt', 'cash', 'card'].map(k => `<td><input type="checkbox" data-rcs-a="${i}|${k}" ${x[k] ? 'checked' : ''} style="width:auto"></td>`).join('')}<td><button class="btn" type="button" data-rcs-del="a|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="a" style="margin-top:6px">+ Данс</button>
     <h3 style="margin:12px 0 4px;font-size:14.5px">Терминал</h3><p class="note" style="margin:0 0 4px">Терминалыг одоо «Орлого тулгалт» цэсний «⚙ Терминал → дэлгүүр» хэсэгт нягтлан өөрөө хөтөлнө (түүхтэй). Тэнд хадгалсан бол доорх жагсаалтаас давуу.</p><div class="tbl"><table><thead><tr><th>Терминал №</th><th>Дэлгүүр</th><th>Эхлэх</th><th>Дуусах</th><th></th></tr></thead><tbody>${D.term.map((x, i) => `<tr><td><input data-rcs-t="${i}|t" value="${esc(x.t)}" style="width:130px"></td><td><input data-rcs-t="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td><td><input type="date" data-rcs-t="${i}|from" value="${esc(x.from)}" style="width:auto"></td><td><input type="date" data-rcs-t="${i}|to" value="${esc(x.to)}" style="width:auto"></td><td><button class="btn" type="button" data-rcs-del="t|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="t" style="margin-top:6px">+ Терминал</button>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" type="button" id="rcs-save">Хадгалах</button><button class="btn" type="button" id="rcs-reset">Анхны утга руу буцаах</button><span class="note" id="rcs-msg"></span></div>`;
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" type="button" id="rcs-save">Хадгалах</button><button class="btn" type="button" id="rcs-reset">Анхны утга руу буцаах</button><span class="note" id="rcs-msg">${RCS.note && Date.now() - RCS.note.at < 8000 ? esc(RCS.note.t) : ''}</span></div>`;
   if (RCS.html !== h){ RCS.html = h; c.innerHTML = h; } }
 function rcsRead(){ const D = RCS.draft; if (!D) return; const c = document.getElementById('rcs-card'); c.querySelectorAll('[data-rcs]').forEach(i => { D[i.dataset.rcs] = +String(i.value).replace(',', '.').replace(/[^\d.]/g, '') || 0; });
   c.querySelectorAll('[data-rcs-a]').forEach(i => { const [k, f] = i.dataset.rcsA.split('|'); if (D.acc[k]) D.acc[k][f] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
   c.querySelectorAll('[data-rcs-t]').forEach(i => { const [k, f] = i.dataset.rcsT.split('|'); if (D.term[k]) D.term[k][f] = i.value.trim(); }); }
-document.addEventListener('click', async e => { const c = e.target.closest('#rcs-card'); if (!c || !isOwner) return; const msg = t => { const m = document.getElementById('rcs-msg'); if (m) m.textContent = t; };
+document.addEventListener('click', async e => { const c = e.target.closest('#rcs-card'); if (!c || !isOwner) return; const msg = t => { RCS.note = {t, at: Date.now()}; const m = document.getElementById('rcs-msg'); if (m) m.textContent = t; };
   const ad = e.target.closest('[data-rcs-add]'), dl = e.target.closest('[data-rcs-del]');
   if (ad){ rcsRead(); if (ad.dataset.rcsAdd === 'a') RCS.draft.acc.push({a: '', st: '', qt: true, cash: false, card: false}); else RCS.draft.term.push({t: '', st: '', from: '', to: ''}); RCS.html = ''; document.activeElement.blur(); renderRcSet(); return; }
   if (dl){ rcsRead(); const [k, i] = dl.dataset.rcsDel.split('|'); (k === 'a' ? RCS.draft.acc : RCS.draft.term).splice(+i, 1); RCS.html = ''; document.activeElement.blur(); renderRcSet(); return; }
@@ -11273,7 +11273,7 @@ function rvForms(run){ const F0 = (run && run.forms) || [], R = run && run.recon
     .map(f => { const cd = f.ch === 'cash' && R.cash && R.cash.byDay ? R.cash.byDay[f.store + '|' + f.d] : null; return cd && cd[2] !== 'wait' && cd[2] !== 'prev' ? {...f, smart: cd[0], bank: cd[1], rc: 1} : f; }); }
 function rcDecCell(r){ if (r.cat === 'Т') return '<span class="note">хуулга оруулна</span>'; const key = rcnKey(r), L = rcnFixes(key);
   const chips = L.map(x => `<span class="chip ${FIX_ST[x.status][1]}" title="${esc((FIX_ACT[x.act] || ['', ''])[1] + (x.kas ? ' · ' + x.kas : '') + (x.note ? ' · ' + x.note : '') + ' — ' + nameOf(x.by) + ' · ' + fmtDT(x.at))}">${(FIX_ACT[x.act] || [''])[0]} ${fmt0(x.mv || x.amt)}${x.status === 'pending' ? ' ⏳' : ''}</span>${x.act === 'kas' && fixOn(x) ? ` <a href="#" data-fix-print="${esc(x.id)}" title="Акт хэвлэх">🖨</a>` : ''}`).join(' ');
-  const can = canWrite && !L.length && (typeof ALLOW === 'undefined' || (window.ALLOWX || {}).rev || (window.ALLOWX || {}).cash || isOwner);
+  const can = canWrite && !L.length && ((window.ALLOWX || {}).rev || (window.ALLOWX || {}).cash || isOwner);
   return `<div style="min-width:120px">${chips}${can ? `<button class="btn" type="button" data-rcf="${esc(key)}" style="padding:2px 9px;font-size:12.5px">Шийдвэрлэх</button>` : ''}</div>`; }
 function rcFormDraw(run){ const box = document.getElementById('rcn-form'); if (!box) return; const F = RCF.form, sig = F ? F.key : ''; if (sig === RCF.sig && box.innerHTML) return; RCF.sig = sig; if (!F){ box.innerHTML = ''; return; }
   const r = ((run && run.recon && run.recon.rows) || []).find(x => rcnKey(x) === F.key); if (!r){ box.innerHTML = ''; RCF.form = null; return; }
@@ -11362,7 +11362,7 @@ function rvCell2(run, o){ const cs = o.f.cash, cst = cs && cs[2], hide = cst ===
 const RCT = {cfg: null, draft: null, html: '', msg: ''};
 function rcApplyCfg(){ try{ const T = RCT.cfg && RCT.cfg.term && Object.keys(RCT.cfg.term).length ? RCT.cfg.term : null; RECON.setCfg(T ? Object.assign({}, RCS.cfg || {}, {term: T, reset: false}) : RCS.cfg); }catch(e){ console.warn('recon cfg', e); } }
 function rctDraft(){ return [].concat(...Object.entries(RECON.CFG.term).map(([t, L]) => L.map(v => ({t, st: v.st, from: v.from || '', to: v.to || ''})))).sort((a, b) => a.st.localeCompare(b.st) || a.t.localeCompare(b.t) || a.from.localeCompare(b.from)); }
-function rctCan(){ return isOwner || (typeof ALLOW !== 'undefined' && !!ALLOW.rev); }
+function rctCan(){ return isOwner || (!!(window.ALLOWX || {}).rev && (!window.TABV || !!window.TABV.rvse)); }
 function renderRct(){ const res = document.getElementById('rv-res'); if (!res) return; let c = document.getElementById('rct-card'); if (!c){ c = document.createElement('details'); c.id = 'rct-card'; c.className = 'card rvv rvv-se'; c.style.marginTop = '12px'; c.open = true; (document.getElementById('rv-set') || res).after(c); }
   c.hidden = !rctCan(); if (c.hidden) return; if (c.contains(document.activeElement) && RCT.html) return;
   const D = RCT.draft = RCT.draft || rctDraft(), run = typeof selectedRun === 'function' ? (pendingRun || selectedRun()) : null, unk = ((run && run.recon && run.recon.warn) || []).filter(w => w.k === 'term' && !D.some(x => x.t === String(w.term)));
@@ -11510,7 +11510,7 @@ const RCV_TYP = {'ажилтан': 'Ажилтан', 'гэр бүл': 'Гэр б
   // StorePay by month and the period's personal credit list (from the revenue control) live here now
   const sp = document.getElementById('rev-sp'), stf = document.getElementById('rev-staff'); if (sp){ sp.classList.remove('rvv', 'rvv-ov'); document.querySelector('section[data-panel="arp"]').appendChild(sp); }
   if (stf){ stf.classList.remove('rvv', 'rvv-ov'); const d = document.createElement('details'); d.className = 'card'; d.style.marginTop = '12px'; d.innerHTML = '<summary style="cursor:pointer;font-weight:600">Орлого тулгалтын сонгосон хугацааны зээл (Smart-ын үе, хуучин бүртгэл)</summary>'; d.appendChild(stf); document.querySelector('section[data-panel="arw"]').appendChild(d); } })();
-function rcvCan(){ return isOwner || (typeof ALLOW !== 'undefined' && !!(ALLOW.rev || ALLOW.pay)); }
+function rcvCan(){ const A = window.ALLOWX || {}; return isOwner || A.ar === true || (A.ar === undefined && !!(A.rev || A.pay)); }
 function rcvNeed(){ if (RCV.on || !db) return; RCV.on = true; const err = k => e => console.warn(k, e);
   db.collection('poscredit').onSnapshot(s => { RCV.docs = s.docs.map(d => ({id: d.id, ...d.data()})); RCV.loaded = true; render(); }, err('poscredit'));
   db.doc('config/pospartners').onSnapshot(s => { try{ RCV.partners = s.exists ? JSON.parse(s.data().d || '[]') : []; }catch(e){ RCV.partners = []; } render(); }, err('pospartners'));
@@ -11591,12 +11591,16 @@ const ovrSig = () => ARCH.loaded && DS.covOk ? ARCH.idx.length + '|' + ARCH.idx.
 const ovrIsCard = ov => /карт|пос\b|pos\b/i.test((ov.payForm || '') + ' ' + (ov.payBank || '')) && !/шилжүүлэг|qpay/i.test(ov.payBank || '');
 // did the customer's money come in? ok · miss (statement is there, the money is not) · nostmt (cannot be checked yet) · load
 const ovrOld = q => { const st = q.req ? reqStatus(q.req) : '', at = String(q.at || (q.req && q.req.createdAt) || '').slice(0, 10); return !!at && (at < addD(today(), -60) || ((st === 'paid' || st === 'rejected') && at < addD(today(), -21))); };
-function ovrInc(q){ const ov = q.pos.ov, row = ovrRunRow(ov.ref); if (row) return {s: 'ok', how: 'run', hit: {d: row.d, t: row.bt || '', amt: +row.bamt || 0, acc: row.bank || ''}, out: (OVR.chk[q.uid] || {}).out || []};
+const ovrBg = () => { try{ return !(window.matchMedia && matchMedia('(pointer: coarse)').matches) && innerWidth >= 900; }catch(e){ return false; } };   // a computer may check in the background, a phone only on demand
+function ovrInc(q, light){ const ov = q.pos.ov, row = ovrRunRow(ov.ref); if (row) return {s: 'ok', how: 'run', hit: {d: row.d, t: row.bt || '', amt: +row.bamt || 0, acc: row.bank || ''}, out: (OVR.chk[q.uid] || {}).out || []};
   if (!OVR.chk[q.uid] && ovrOld(q)) return {s: 'old', out: []};
+  if (light && !ovrBg()) return OVR.chk[q.uid] || {s: 'load', out: []};
   const sig = ovrSig(), c = OVR.chk[q.uid]; if (!sig){ if (!OVR.need){ OVR.need = true; try{ if (window.VIVI_NEED) VIVI_NEED('cash'); }catch(e){} } return c || {s: 'load', out: []}; }
   if (c && c.sig === sig) return c; if (!OVR.busy[q.uid]) ovrLoad(q, sig); return c || {s: 'load', out: []}; }
 async function ovrLoad(q, sig){ if (OVR.busy[q.uid]) return OVR.busy[q.uid]; const run = (async () => { const ov = q.pos.ov, d = ov.refDate, d2 = addD(d, 1), unit = RC_UNIT(ov.store), C = RECON.CFG, fee = +C.qpayFee || 0, paid = +ov.paid || 0, over = +ov.over || 0, td = today(), zmax = addD(d, 45) < td ? addD(d, 45) : td;
-  try{ const files = await archFiles(d, zmax), card = ovrIsCard(ov); let hit = null; const out = [], cust = normAcc((q.pos.cust || {}).acct);
+  try{ const card = ovrIsCard(ov), m0 = d.slice(0, 7), m1 = zmax.slice(0, 7), files = [];
+    for (const x of ARCH.idx){ if (!(x.ym >= m0 && x.ym <= m1) || !(x.kind === 'bank' || (card && x.kind === 'merchant' && x.ym <= d2.slice(0, 7)))) continue; if (x.z && x.z < d) continue; try{ files.push({type: x.kind, acc: x.acc || null, rows: await archLoad(x), per: [x.pa || x.a, x.pz || x.z]}); }catch(e){ console.warn('ovr arch', e); } }
+    let hit = null; const out = [], cust = normAcc((q.pos.cust || {}).acct);
     for (const f of files){ if (f.type === 'merchant'){ if (!card) continue; for (const r of f.rows) if (r.d === d && r.ok !== false && !r.void && Math.abs((+r.amt || 0) - paid) <= 1 && !hit) hit = {d: r.d, t: r.t || '', amt: +r.amt, acc: (r.bank || '') + ' ' + (r.term || '')}; continue; }
       if (f.type !== 'bank') continue; for (const r of f.rows){ const acc = String(r.acc || f.acc || ''), day = isoU(+new Date(r.dt)), cr = +r.cr || 0, dr = +r.dr || 0;
         if (cr > 0 && C.acc[acc] && (day === d || day === d2) && (Math.abs(cr - paid) <= 1 || Math.abs(cr - paid * (1 - fee)) <= Math.max(2, paid * 0.0006))){ const h = {d: day, t: new Date(r.dt).toISOString().slice(11, 16), amt: cr, acc, own: C.acc[acc].st === unit}; if (!hit || (h.own && !hit.own) || (h.d === d && hit.d !== d && h.own === hit.own)) hit = h; }
@@ -11610,7 +11614,7 @@ async function ovrLoad(q, sig){ if (OVR.busy[q.uid]) return OVR.busy[q.uid]; con
 const OVR_INC = {ok: ['✓ орлого орсон', 'c-ok'], miss: ['✗ орлого олдсонгүй', 'c-bad'], nostmt: ['⚠ хуулга дутуу — шалгах боломжгүй', 'c-warn'], load: ['шалгаж байна…', 'c-grey'], old: ['—', 'c-grey']};
 const ovrIncTxt = c => c.s === 'ok' ? (c.hit ? `${c.hit.d} ${c.hit.t || ''} · ${fmt0(c.hit.amt)} ₮ · ${c.hit.acc || ''}` : '') : c.s === 'miss' ? 'тухайн өдөр ба маргаашийн хуулга бүрэн орсон, ийм дүнтэй орлого алга' : c.s === 'nostmt' ? ((c.miss || []).length ? 'хуулга дутуу данс: ' + c.miss.join(', ') : 'хуулга (эсвэл терминалын тайлан) ороогүй') : '';
 // the box on the request card (accountant and owner see the same)
-function ovrNote(r){ const p = ovrPos(r); if (!p) return ''; const ov = p.ov, q = {uid: p.uid || r.id, pos: p, req: r, at: r.createdAt}, c = ovrInc(q), st = OVR_INC[c.s] || OVR_INC.load, col = c.s === 'miss' ? 'var(--bad)' : c.s === 'ok' ? 'var(--ok)' : 'var(--warn,#c98a00)', ap = S.approvals[r.id];
+function ovrNote(r){ const p = ovrPos(r); if (!p) return ''; const ov = p.ov, q = {uid: p.uid || r.id, pos: p, req: r, at: r.createdAt}, c = ovrInc(q, !(pVis('req') || pVis('today'))), st = OVR_INC[c.s] || OVR_INC.load, col = c.s === 'miss' ? 'var(--bad)' : c.s === 'ok' ? 'var(--ok)' : 'var(--warn,#c98a00)', ap = S.approvals[r.id];
   const ch = Math.abs((+r.amount || 0) - (+ov.over || 0)) > 1 ? `<div><span class="chip c-bad">Хүсэлтийн дүн (${fmt0(r.amount)} ₮) POS-оос ирсэн буцаах дүнгээс (${fmt0(ov.over)} ₮) өөр</span></div>` : '';
   return `<div class="ovr-box" style="border-left:5px solid ${col};background:var(--sunk);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px"><div>🧾 <b>Илүү төлөлт буцаах</b> · баримт <span class="mono">${esc(ov.ref || '')}</span> (${esc(ov.refDate || '')} ${esc(ov.refTime || '')}, ${esc(ov.refCashier || '')}) · баримтын төлбөр <b>${fmt0(ov.payAmt || ov.refTotal)} ₮</b> (${esc(ov.payBank || ov.payForm || '')}) · үйлчлүүлэгч шилжүүлсэн <b>${fmt0(ov.paid)} ₮</b> · буцаах <b>${fmt0(ov.over)} ₮</b></div>
     <div style="margin-top:4px"><span class="chip ${st[1]}" style="font-weight:700">${st[0]}</span> <span class="note">${esc(ovrIncTxt(c))}</span> ${c.s !== 'ok' && c.s !== 'old' ? `<button class="btn" type="button" data-ovr-re="${esc(q.uid)}" style="padding:2px 8px">🔄 Дахин шалгах</button>` : ''}</div>
@@ -11624,7 +11628,7 @@ async function ovrGate(r, cm){ const p = ovrPos(r); if (!p) return null; const q
   return null; }
 
 // every overpayment: the POS requests first, then what the control itself found in the statements (10× / 100×) without a request
-function rcvOver(){ const seen = {}, R = [], runs = (S.runs || []).concat(typeof pendingRun !== 'undefined' && pendingRun ? [pendingRun] : []);
+function rcvOver(light){ const seen = {}, R = [], runs = (S.runs || []).concat(typeof pendingRun !== 'undefined' && pendingRun ? [pendingRun] : []);
   for (const run of runs) for (const r of ((run.recon || {}).rows || [])){ if (!r.ov) continue; const k = [r.st, r.d, r.no, r.amt].join('|'); if (seen[k]) continue; seen[k] = 1; R.push({k, st: r.st, d: r.d, t: r.t || '', no: r.no || '', kas: r.kas || '', amt: +r.amt || 0, bamt: +r.bamt || 0, ov: +r.diff || 0, bank: r.bank || '', bt: r.bt || '', why: r.why || '', row: r, q: null}); }
   const out = R.slice();
   for (const q of ovrList()){ const ov = q.pos.ov, row = R.find(x => x.no === ov.ref && !x.q); if (row){ row.q = q; row.ovq = +ov.over || 0; if (!row.kas) row.kas = ov.refCashier || ''; continue; }
@@ -11633,7 +11637,7 @@ function rcvOver(){ const seen = {}, R = [], runs = (S.runs || []).concat(typeof
   for (const t of S.banktx || []) put(t.dt, t.amount, t.desc, t.toName || t.toAcc, 'mail', t.toAcc); for (const D of Object.values((typeof DR !== 'undefined' && DR.stmt) || {})) for (const t of D.tx || []) put(t.dt || t.d, t.amount, t.desc, t.name || t.cp, 'stmt', t.cp);
   const used = new Set(), td = today(), key = t => t.d + '|' + Math.round(t.amt);
   for (const o of out.sort((a, b) => a.d.localeCompare(b.d))){ const q = o.q, due = q ? o.ovq : o.ov, cust = q ? normAcc((q.pos.cust || {}).acct) : '';
-    o.inc = q && !o.row ? ovrInc(q) : {s: 'ok', how: 'run', out: q ? ((OVR.chk[q.uid] || {}).out || []) : []}; if (q && o.row && !ovrOld(q)){ const sig = ovrSig(); if (sig && (OVR.chk[q.uid] || {}).sig !== sig && !OVR.busy[q.uid]) ovrLoad(q, sig); }
+    o.inc = q && !o.row ? ovrInc(q, light) : {s: 'ok', how: 'run', out: q ? ((OVR.chk[q.uid] || {}).out || []) : []}; if (q && o.row && !ovrOld(q) && !(light && !ovrBg())){ const sig = ovrSig(); if (sig && (OVR.chk[q.uid] || {}).sig !== sig && !OVR.busy[q.uid]) ovrLoad(q, sig); }
     const C = T.concat((o.inc.out || []).map(x => ({...x}))).filter(t => !used.has(key(t)) && t.d >= o.d && t.amt >= due * 0.985 && t.amt <= due * 1.001).sort((a, b) => ((cust && b.toAcc === cust) ? 1 : 0) - ((cust && a.toAcc === cust) ? 1 : 0) || (/буцаа/i.test(b.desc) ? 1 : 0) - (/буцаа/i.test(a.desc) ? 1 : 0) || a.d.localeCompare(b.d)), x = C[0];
     if (x){ used.add(key(x)); o.back = x; } else { const m = /Буцаасан: (\d{4}-\d\d-\d\d)[^·]*· (\d+)/.exec(o.why); if (m) o.back = {d: m[1], dt: m[1], amt: +m[2], desc: 'хяналтын үеийн хуулгаар', to: ''}; }
     o.age = Math.max(0, Math.round((Date.parse(td) - Date.parse(o.d)) / 864e5)); o.due = due;
@@ -11664,7 +11668,7 @@ function ovrNotify(L){ if (!isOwner) return; try{ const bad = L.filter(o => o.s 
     try{ localStorage.setItem('vivi_ovr_seen', JSON.stringify(seen.concat(fresh.map(o => o.k)).slice(-200))); }catch(e){}
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(reg => { for (const o of fresh) reg.showNotification('⛔ VIVI: орлого батлагдаагүй буцаалт', {body: fmt0(o.due) + ' ₮ · ' + o.st + ' · баримт ' + o.no + (o.back && o.back.to ? ' → ' + o.back.to : ''), icon: 'icon-192.png', data: {link: '#aro'}}); }).catch(() => {}); }catch(e){} }
 function rcvRender(){ const B = id => document.querySelector(`nav.tabs button[data-tab="${id}"]`), can = rcvCan(), supB = B('sup');
-  for (const [t] of RCV_TABS){ const b = B(t); if (b) b.hidden = t === 'aro' ? !(isOwner || (typeof ALLOW !== 'undefined' && ALLOW.rev)) : t === 'arl' ? !(isOwner || (typeof ALLOW !== 'undefined' && ALLOW.contr)) : !can; }
+  for (const [t] of RCV_TABS){ const b = B(t); if (b) b.hidden = t === 'aro' ? !(isOwner || (window.ALLOWX || {}).rev) : t === 'arl' ? !(isOwner || (window.ALLOWX || {}).contr) : !can; }
   const vis = RCV_TABS.map(x => x[0]).find(t => pVis(t)); if (vis){ rcvNeed(); if (!RCV.need2){ RCV.need2 = true; try{ if (window.VIVI_NEED){ VIVI_NEED('rev'); VIVI_NEED('contr'); } }catch(e){} } }
   else if (!RCV.on){ if (!RCV.t0 && can && db) RCV.t0 = setTimeout(rcvNeed, 6000); return; }   // the counters of the menu appear a few seconds after the start, without opening it
   const all = rcvAll(); rcvBadge(all); if (!vis) return; const box = document.getElementById(vis + '-box'); if (!box || (box.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
@@ -11674,7 +11678,7 @@ function rcvBadge(all){ const set = (t, n) => { const e = document.getElementByI
   if (!all){ return; } const bad = g => all.filter(p => g.includes(p.grp) && (p.st === 'late' || p.st === 'limit')).length;
   set('arw', bad(['emp', 'none']) + all.filter(p => p.grp === 'none' && p.bal > 0).length); set('arc', bad(['co']));
   set('ark', (typeof FIX !== 'undefined' ? FIX.list : []).filter(x => x.act === 'kas' && x.status !== 'rejected' && !x.ded).length);
-  try{ const L = rcvOver(); set('aro', L.filter(ovrAlert).length); ovrNotify(L); }catch(e){}
+  try{ const L = rcvOver(true); set('aro', L.filter(ovrAlert).length); ovrNotify(L); }catch(e){}
   set('arl', (typeof CT !== 'undefined' ? CT.list : []).filter(c => ['Зээл', 'Зээлийн шугам', 'Лизинг', 'Хувь хүний зээл'].includes(c.kind || '') && ctState(c).st === 'late').length); }
 { const _ri226 = renderInner; renderInner = function(){ _ri226.apply(this, arguments); try{ rcvRender(); }catch(e){ console.warn('rcv', e); } }; }
 document.addEventListener('change', async e => { const d = e.target.closest('[data-rcv-d]'); if (d){ RCV[d.dataset.rcvD] = d.value; RCV.html = {}; d.blur(); render(); return; }
@@ -11784,9 +11788,9 @@ function reconXl(wb, XS){ const run = (typeof pendingRun !== 'undefined' && pend
 { const _rxc = revXlCompact; revXlCompact = function(wb, XS){ const r = _rxc.apply(this, arguments); try{ reconXl(wb, XS); }catch(e){ console.warn('reconXl', e); } return r; }; }
 { const _ri6 = renderInner; renderInner = function(){ _ri6.apply(this, arguments); try{ if (pVis('rev')) renderRcn(); }catch(e){ console.warn('recon', e); } }; }
 
-{ const _show = showTab; showTab = function(t){ if (t === 'cash') t = 'rev'; try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); plSwSync(); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
+{ const _show = showTab; showTab = function(t){ if (t === 'cash') t = 'rev'; if (typeof permOk === 'function' && !permOk(t)){ const f = [...document.querySelectorAll('nav.tabs button')].find(b => !b.hidden && permOk(b.dataset.tab)); if (!f || f.dataset.tab === t) return; t = f.dataset.tab; } try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); plSwSync(); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
-  const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')];
+  const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')]; try{ permGate(btns); }catch(e){}
   const cur = btns.find(b => b.getAttribute('aria-selected') === 'true'); if (!NAV_G) NAV_G = navGrpOf(cur ? cur.dataset.tab : 'req');
   const groups = NAV_GROUPS.map(([k, label, tabs]) => { const vis = btns.filter(b => !b.hidden && tabs.includes(b.dataset.tab));
     const n = vis.reduce((a, b) => { const x = b.querySelector('.n'); return a + (x && !x.hidden ? (+String(x.textContent).replace(/\D/g, '') || 0) : 0); }, 0); return {k, label, vis, n}; }).filter(g => g.vis.length);
@@ -11836,27 +11840,102 @@ const SECTIONS_WH = [['wh','Агуулах (LPP скан)'],['whedit','Агуу�
 const SECTIONS = [['req','Төлбөрийн хүсэлт'],['daily','Өдрийн тайлан'],['bank','Банкны гүйлгээ'],['rev','Орлого тулгалт'],['cash','Бэлэн мөнгө'],['bal','Дансны үлдэгдэл'],['pay','Цалин'],['pl','Дотоод тайлан']];
 const DEFAULT_PERMS = {daily:false, req:true, bank:true, rev:false, cash:true, bal:true, pay:false, pl:false, wh:false, whedit:false, rcv_fc:false, rcv_dr:false, rcv_ns:false, rcv_ht:false, inv:false, invadm:false, reqsub:false, contr:false, hr:false};
 const permsOf = e => ({...DEFAULT_PERMS, ...((ACCESS.perms || {})[e] || {})});
-function renderAccess(){
-  const ownRow = `<div class="acc-row" style="background:var(--ok-bg,#eef8f1)"><div class="row" style="justify-content:space-between"><b>${esc(user.email())}</b><span class="chip c-ok">Эзэмшигч — бүх эрх автоматаар</span></div>
-      <div class="row acc-perms">${SECTIONS.concat(SECTIONS_WH).map(([k,l]) => `<label class="row" style="gap:6px;width:auto;opacity:.75"><input type="checkbox" style="width:auto" checked disabled> ${esc(l)}</label>`).join('')}</div>
-      <div class="note">Эзэмшигч бүх хэсгийг (Агуулах, бүх дэлгүүрийн «Хүлээн авалт») харж, ажиллана — тусад нь эрх өгөх шаардлагагүй.</div></div>`;
-  $('#acc-list').innerHTML = ownRow + (ACCESS.emails.length ? ACCESS.emails.map(e => { const p = permsOf(e);
-    return `<div class="acc-row"><div class="row" style="justify-content:space-between"><b>${esc(e)}</b><span><button class="btn" data-preset-sub="${esc(e)}" title="Бүх эрхийг хасаад зөвхөн «Хүсэлт гаргах» үлдээнэ">Зөвхөн хүсэлт гаргагч</button> <button class="btn bad" data-rm="${esc(e)}">Хасах</button></span></div>
-      <div class="row acc-perms">${SECTIONS.concat(SECTIONS_WH).map(([k,l]) => `<label class="row" style="gap:6px;width:auto"><input type="checkbox" style="width:auto" data-perm="${k}" data-email="${esc(e)}" ${p[k] ? 'checked' : ''} ${k === 'reqsub' && p.req ? 'disabled title="«Төлбөрийн хүсэлт» эрхтэй нягтланд хэрэггүй — тэр шууд хүсэлт гаргана"' : ''}> ${esc(l)}</label>`).join('')}</div></div>`; }).join('')
-    : '<div class="note">Нягтлан бүртгээгүй байна.</div>');
-}
-$('#acc-form').addEventListener('submit', async e => {
-  e.preventDefault(); const em = $('#acc-email').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $('#acc-msg').textContent = 'Имэйл буруу байна.'; return; }
-  try{ await db.doc('config/access').set({emails: [...new Set([...ACCESS.emails, em])], perms: {...(ACCESS.perms || {}), [em]: permsOf(em)}}); $('#acc-email').value = ''; $('#acc-msg').textContent = 'Нэмлээ. Доор юу харахыг нь сонгоно уу.'; }catch(err){ $('#acc-msg').textContent = 'Хадгалж чадсангүй.'; }
-});
-$('#acc-list').addEventListener('click', async e => { const ps = e.target.closest('button[data-preset-sub]'); if (ps){ const em = ps.dataset.presetSub, perms = {...(ACCESS.perms || {})};
-    perms[em] = Object.fromEntries(Object.keys(DEFAULT_PERMS).map(k => [k, k === 'reqsub'])); try{ await db.doc('config/access').set({emails: ACCESS.emails, perms}); $('#acc-msg').textContent = em + ': зөвхөн хүсэлт гаргах эрхтэй боллоо.'; }catch(err){ $('#acc-msg').textContent = 'Хадгалж чадсангүй.'; } return; }
-  const b = e.target.closest('button[data-rm]'); if (!b) return;
-  const perms = {...(ACCESS.perms || {})}; delete perms[b.dataset.rm];
-  try{ await db.doc('config/access').set({emails: ACCESS.emails.filter(x => x !== b.dataset.rm), perms}); }catch(err){ $('#acc-msg').textContent = 'Хадгалж чадсангүй.'; } });
-$('#acc-list').addEventListener('change', async e => { const c = e.target.closest('input[data-perm]'); if (!c) return;
-  const em = c.dataset.email, perms = {...(ACCESS.perms || {})}; perms[em] = {...permsOf(em), [c.dataset.perm]: c.checked};
-  try{ await db.doc('config/access').set({emails: ACCESS.emails, perms}); $('#acc-msg').textContent = 'Хадгаллаа.'; }catch(err){ $('#acc-msg').textContent = 'Хадгалж чадсангүй.'; c.checked = !c.checked; } });
+// ===== upd231: rights per menu and submenu (like the VIVI POS panel) =====
+// config/access: emails (may sign in) · tabs[email] = {tab: true} (what the person sees and works in) · perms[email] (derived from tabs — the Firestore rules read these) · names · log
+const PT = [
+  ['fin', '💰 Санхүү', 'төлбөр, банк, цалин, гэрээ', [
+    ['today', 'Өнөөдөр', 'өдрийн тойм, анхааруулга'],
+    ['req', 'Төлбөрийн хүсэлт', 'хүсэлт оруулах, засах; ажилтны болон POS-ын хүсэлтийг авах'],
+    ['rqs', 'Хүсэлт гаргах (зөвхөн өөрийн)', 'ажилтан өөрийн хүсэлтээ илгээнэ — нягтланд хэрэггүй'],
+    ['bank', 'Банкны гүйлгээ', 'гарсан шилжүүлэг, ангилал, зөрчил'],
+    ['bal', 'Дансны үлдэгдэл', 'данс бүрийн үлдэгдэл, хуулга'],
+    ['pay', 'Цалин', 'цалингийн жагсаалт оруулах, солих'],
+    ['contr', 'Гэрээ', 'зээл, лизинг, түрээсийн гэрээ оруулах, засах']]],
+  ['rv', '🧾 Орлого тулгалт', 'борлуулалтын мөнгө дансанд орсон эсэх', [
+    ['rev', 'Тойм', 'өдөр, дэлгүүрээр дутуу / илүү'],
+    ['rvst', 'Хуулга', 'банкны хуулга, терминалын тайлан оруулах; хяналт хадгалах'],
+    ['rvnc', 'Карт, QPay, шилжүүлэг', 'зөрүүний жагсаалт, тайлбар бичих'],
+    ['rvca', 'Бэлэн мөнгө', 'бэлэн мөнгөний тушаалт, зөрүү'],
+    ['rvpo', 'POS баримт', 'буцаалт, солилт, төлбөр засвар, устгасан баримт'],
+    ['rvse', 'Тохиргоо', 'терминал → дэлгүүр засах (данс, хязгаарыг зөвхөн эзэмшигч)']]],
+  ['ar', '📒 Авлага, өглөг', 'авлага, нийлүүлэгч, зээл', [
+    ['arw', 'Ажилтан', 'ажилтны авлага, төлөлт бүртгэх, хуучин өр оруулах'],
+    ['arc', 'Байгууллага', 'байгууллагын авлага, төлөлт бүртгэх'],
+    ['ark', 'Кассын авлага', 'кассчны дутагдал'],
+    ['arp', 'StorePay, Pocket', 'сар бүрийн тулгалт'],
+    ['sup', 'Нийлүүлэгч', 'нийлүүлэгчийн тооцоо, төлбөр (хүсэлтийн мэдээлэл хамт нээгдэнэ)'],
+    ['arl', 'Зээл', 'зээлийн үлдэгдэл (гэрээнээс)'],
+    ['aro', 'Харилцагчид буцаах', 'илүү төлөлтийн буцаалт']]],
+  ['rep', '📊 Тайлан', 'борлуулалт, ашиг алдагдал', [
+    ['daily', 'Өдрийн тайлан', 'өдрийн борлуулалтын тайлан оруулах, харах'],
+    ['anal', 'Борлуулалтын шинжилгээ', 'шинжилгээ, харьцуулалт'],
+    ['pl', 'Дотоод тайлан', 'ашиг алдагдал, зардлын ангилал'],
+    ['flow', 'Мөнгөн урсгал', 'долоо хоногийн мөнгөн урсгал']]],
+  ['hr', '👥 HR', 'ажилтан, хуваарь, чөлөө', [['hr', 'HR', 'ажилтны карт, хуваарь, чөлөө']]],
+  ['set', '⚙ Бусад', 'чат бүх хэрэглэгчид нээлттэй', [['data', 'Өгөгдлийн төлөв', 'аль өдрийн тайлан, хуулга орсон / дутуу («Өдрийн тайлан» эсвэл «Орлого тулгалт»-тай хамт ажиллана)']]]];
+const PT_KEYS = [].concat(...PT.map(g => g[3].map(x => x[0]))), PT_SET = new Set(PT_KEYS), PT_LBL = Object.fromEntries([].concat(...PT.map(g => g[3].map(x => [x[0], g[1].replace(/^\S+\s/, '') + ' → ' + x[1]]))));
+const PT_RV = ['rev', 'rvst', 'rvnc', 'rvca', 'rvpo', 'rvse'], PT_AR = ['arw', 'arc', 'ark', 'arp', 'aro'];
+// what the person saw before this update → the same ticks
+function permTabsOf(p){ p = p || {}; const t = {}, ar = !!(p.rev || p.pay), any = !!(p.req || p.bank || p.rev || p.cash || p.bal || p.pay);
+  const v = {today: any, req: !!p.req, rqs: !!p.reqsub && !p.req, bank: !!p.bank, bal: !!p.bal, pay: !!p.pay, contr: !!p.contr, sup: !!p.req, arl: !!p.contr, aro: !!p.rev, daily: !!p.daily, anal: !!p.daily, pl: !!p.pl, flow: !!p.bal, hr: !!p.hr, data: !!(p.daily || p.rev || p.cash)};
+  for (const k of PT_RV) v[k] = !!p.rev; for (const k of ['arw', 'arc', 'ark', 'arp']) v[k] = ar; for (const k of PT_KEYS) if (v[k]) t[k] = true; return t; }
+// the ticks → what the database lets the person read and write
+function permPermsOf(t, old){ t = t || {}; const o = {...DEFAULT_PERMS, ...(old || {})}, any = L => L.some(k => !!t[k]);
+  return {...o, req: any(['req', 'sup']), reqsub: !!t.rqs && !t.req, bank: !!t.bank, bal: any(['bal', 'flow']), pay: !!t.pay, contr: any(['contr', 'arl']), rev: any(PT_RV.concat(['aro'])), cash: any(PT_RV), ar: any(PT_AR), daily: any(['daily', 'anal']), pl: !!t.pl, hr: !!t.hr}; }
+function permGate(btns){ const T = window.TABV; if (!T || isOwner) return; for (const b of btns) if (PT_SET.has(b.dataset.tab) && !T[b.dataset.tab]) b.hidden = true; }
+const permOk = t => isOwner || !window.TABV || !PT_SET.has(t) || !!window.TABV[t];
+
+// ----- settings (owner): users, one dialog per person, history -----
+const PM = {ed: null, a: '', z: ''};
+const permTabs = e => (ACCESS.tabs || {})[e] || permTabsOf((ACCESS.perms || {})[e]);
+function renderAccess(){ const box = $('#acc-list'); if (!box) return; const all = [...new Set([...(ACCESS.emails || []), ...Object.keys(ACCESS.tabs || {})])].sort();
+  const row = e => { const t = permTabs(e), act = (ACCESS.emails || []).includes(e), n = PT_KEYS.filter(k => t[k]).length, grp = PT.map(g => { const c = g[3].filter(x => t[x[0]]).length; return c ? `<span class="chip ${c === g[3].length ? 'c-ok' : 'c-acc'}" style="margin:1px">${esc(g[1])}${c === g[3].length ? '' : ' ' + c + '/' + g[3].length}</span>` : ''; }).join('');
+    return `<tr><td>${esc((ACCESS.names || {})[e] || '')}</td><td class="mono">${esc(e)}</td><td style="white-space:normal">${grp || '<span class="note">эрхгүй</span>'}</td><td class="n">${n}</td><td>${act ? '<span class="chip c-ok">идэвхтэй</span>' : '<span class="chip c-grey">хаалттай</span>'}</td><td><button class="btn" type="button" data-pm-ed="${esc(e)}">Засах</button></td></tr>`; };
+  box.innerHTML = `<div class="tbl"><table><thead><tr><th>Нэр, албан тушаал</th><th>Gmail</th><th>Харах цэс</th><th class="n">Дэд цэс</th><th>Төлөв</th><th></th></tr></thead><tbody id="pm-users"><tr style="background:var(--ok-bg,#eef8f1)"><td>Эзэмшигч</td><td class="mono">${esc(user.email())}</td><td><span class="chip c-ok">бүх цэс — автоматаар</span></td><td class="n">${PT_KEYS.length}</td><td><span class="chip c-ok">идэвхтэй</span></td><td></td></tr>${all.map(row).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn primary" type="button" data-pm-ed="">＋ Хэрэглэгч нэмэх</button><span class="note" id="pm-msg"></span></div>`;
+  permLogDraw(); }
+function permLogRows(){ return (ACCESS.log || []).filter(x => (!PM.a || String(x.at).slice(0, 10) >= PM.a) && (!PM.z || String(x.at).slice(0, 10) <= PM.z)).slice().reverse(); }
+function permLogDraw(){ let c = $('#pm-log'); if (!c){ const host = $('#acc-list') && $('#acc-list').closest('.card'); if (!host) return; c = document.createElement('div'); c.className = 'card'; c.id = 'pm-log'; host.after(c); }
+  if (!PM.a){ PM.z = today(); PM.a = addD(PM.z, -90); } const L = permLogRows();
+  c.innerHTML = `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px"><h2 style="margin:0">Эрхийн өөрчлөлтийн түүх</h2><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="width:auto">Эхлэх<input type="date" id="pm-a" value="${esc(PM.a)}" style="width:auto"></label><label class="f" style="width:auto">Дуусах<input type="date" id="pm-z" value="${esc(PM.z)}" style="width:auto"></label><button class="btn" type="button" id="pm-xl">📥 Excel</button></div></div>
+    <div class="tbl"><table><thead><tr><th>Хэзээ</th><th>Хэн өөрчилсөн</th><th>Хэрэглэгч</th><th>Юу хийсэн</th><th>Нэмсэн цэс</th><th>Хассан цэс</th></tr></thead><tbody id="pm-logrows">${L.map(x => `<tr><td class="mono" style="white-space:nowrap">${esc(fmtDT(x.at))}</td><td>${esc(x.byName || x.by || '')}</td><td class="mono">${esc(x.em || '')}</td><td>${esc(x.what || '')}</td><td style="white-space:normal">${esc((x.add || []).map(k => PT_LBL[k] || k).join('; '))}</td><td style="white-space:normal">${esc((x.rm || []).map(k => PT_LBL[k] || k).join('; '))}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Энэ хугацаанд өөрчлөлт алга.</td></tr>'}</tbody></table></div>`; }
+function permDlg(em){ permClose(); const isNew = !em, t = isNew ? {} : permTabs(em), act = isNew || (ACCESS.emails || []).includes(em);
+  const grp = g => `<div class="pm-g" style="margin-top:14px"><label style="display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px;cursor:pointer"><input type="checkbox" data-pm-g="${g[0]}" style="width:auto"> ${esc(g[1])} <span class="note" style="font-weight:400">(бүгд)</span></label><div class="note" style="margin:0 0 6px 26px">${esc(g[2])}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 18px;margin-left:26px">${g[3].map(x => `<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-pm-t="${x[0]}" data-pm-of="${g[0]}" ${t[x[0]] ? 'checked' : ''} style="width:auto;margin-top:3px"><span>${esc(x[1])}<br><span class="note">${esc(x[2])}</span></span></label>`).join('')}</div></div>`;
+  const o = document.createElement('div'); o.id = 'pm-dlg'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 8px';
+  o.innerHTML = `<div style="background:var(--card,#fff);color:inherit;border-radius:14px;max-width:760px;width:100%;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.3)"><h2 style="margin:0 0 10px">${isNew ? 'Хэрэглэгч нэмэх' : 'Хэрэглэгч засах'}</h2>
+    <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="flex:1;min-width:220px">Gmail хаяг *<input id="pm-em" type="email" value="${esc(em || '')}" ${isNew ? '' : 'readonly'} placeholder="нягтлан@gmail.com"></label><label class="f" style="flex:1;min-width:200px">Нэр, албан тушаал<input id="pm-nm" value="${esc((ACCESS.names || {})[em] || '')}" placeholder="Нягтлан"></label></div>
+    <h3 style="margin:14px 0 2px;font-size:15px">Харах цэс</h3><div class="note">Сонгосон цэс л харагдана: тэр цэсэн дэх өөрчлөлт (оруулах, хадгалах) хийх эрх ч мөн адил. Үндсэн цэсийг сонговол түүний бүх дэд цэс орно. Зөвшөөрөх, устгах, хязгаар тохируулах, эрх өгөх нь зөвхөн эзэмшигчийнх — хэнд ч өгөхгүй.</div>
+    ${PT.map(grp).join('')}
+    <div style="margin-top:14px;border-top:1px solid var(--line,#ddd);padding-top:10px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="pm-act" ${act ? 'checked' : ''} style="width:auto"> <b>Идэвхтэй</b> <span class="note">(нэвтэрч болно). Чагтыг авбал эрх нь хадгалагдана, гэхдээ нэвтэрч чадахгүй.</span></label></div>
+    <div class="row" style="justify-content:space-between;margin-top:14px;gap:8px;flex-wrap:wrap"><span>${isNew ? '' : '<button class="btn bad" type="button" id="pm-del">Устгах</button>'}</span><span class="row" style="gap:8px"><span class="note" id="pm-dmsg"></span><button class="btn" type="button" id="pm-no">Болих</button><button class="btn primary" type="button" id="pm-ok">Хадгалах</button></span></div></div>`;
+  document.body.appendChild(o); PM.ed = em || ''; permSyncG(); }
+function permClose(){ const o = document.getElementById('pm-dlg'); if (o) o.remove(); PM.ed = null; }
+function permSyncG(){ for (const g of document.querySelectorAll('#pm-dlg [data-pm-g]')){ const L = [...document.querySelectorAll(`#pm-dlg [data-pm-of="${g.dataset.pmG}"]`)], n = L.filter(x => x.checked).length; g.checked = n === L.length; g.indeterminate = n > 0 && n < L.length; } }
+async function permWrite(next, entry){ const log = (ACCESS.log || []).concat(entry ? [{at: new Date().toISOString(), by: me, byName: (typeof nameOf === 'function' ? nameOf(me) : '') || user.email(), ...entry}] : []).slice(-400);
+  await db.doc('config/access').set({emails: next.emails, perms: next.perms, tabs: next.tabs, names: next.names, log}); }
+async function permSave(del){ const em = String($('#pm-em').value || '').trim().toLowerCase(), msg = $('#pm-dmsg'), isNew = !PM.ed; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ msg.textContent = 'Имэйл буруу байна.'; return; }
+  if (em === String(user.email()).toLowerCase()){ msg.textContent = 'Эзэмшигчид эрх өгөх шаардлагагүй.'; return; } if (isNew && ((ACCESS.emails || []).includes(em) || (ACCESS.tabs || {})[em])){ msg.textContent = 'Энэ хаяг бүртгэлтэй байна — жагсаалтаас «Засах» дарна уу.'; return; }
+  const emails = new Set(ACCESS.emails || []), perms = {...(ACCESS.perms || {})}, tabs = {...(ACCESS.tabs || {})}, names = {...(ACCESS.names || {})}, was = isNew ? {} : permTabs(em), wasAct = emails.has(em);
+  if (del){ if (!confirm(em + ' — хэрэглэгчийг устгах уу? (Эрхийн түүхэнд үлдэнэ.)')) return; emails.delete(em); delete perms[em]; delete tabs[em]; delete names[em];
+    try{ await permWrite({emails: [...emails], perms, tabs, names}, {em, what: 'устгасан', add: [], rm: PT_KEYS.filter(k => was[k])}); permClose(); }catch(e){ msg.textContent = 'Хадгалж чадсангүй.'; } return; }
+  const t = {}; for (const c of document.querySelectorAll('#pm-dlg [data-pm-t]')) if (c.checked) t[c.dataset.pmT] = true; const act = $('#pm-act').checked, nm = String($('#pm-nm').value || '').trim();
+  tabs[em] = t; perms[em] = permPermsOf(t, perms[em]); if (nm) names[em] = nm; else delete names[em]; if (act) emails.add(em); else emails.delete(em);
+  const add = PT_KEYS.filter(k => t[k] && !was[k]), rm = PT_KEYS.filter(k => !t[k] && was[k]), what = isNew ? 'нэмсэн' : act !== wasAct ? (act ? 'идэвхжүүлсэн' : 'хаасан') : 'эрх өөрчилсөн';
+  if (!isNew && !add.length && !rm.length && act === wasAct && nm === ((ACCESS.names || {})[em] || '') && (ACCESS.tabs || {})[em]){ permClose(); return; }
+  try{ $('#pm-ok').disabled = true; await permWrite({emails: [...emails], perms, tabs, names}, {em, what, add, rm}); permClose(); const m = $('#pm-msg'); if (m) m.textContent = '✓ Хадгаллаа: ' + em; }catch(e){ console.warn(e); msg.textContent = 'Хадгалж чадсангүй.'; const b = $('#pm-ok'); if (b) b.disabled = false; } }
+// one time: people registered before this update get the same menus as ticks (and the «ar» key the new rules read)
+async function permMigrate(){ if (!isOwner || PM.mig) return; const L = (ACCESS.emails || []).filter(e => !(ACCESS.tabs || {})[e]); if (!L.length) return; PM.mig = true;
+  const tabs = {...(ACCESS.tabs || {})}, perms = {...(ACCESS.perms || {})}; for (const e of L){ tabs[e] = permTabsOf(perms[e]); perms[e] = permPermsOf(tabs[e], perms[e]); }
+  try{ await permWrite({emails: ACCESS.emails, perms, tabs, names: ACCESS.names || {}}, {em: L.join(', '), what: 'шинэ эрхийн бүтэц рүү шилжүүлсэн (харах цэс өөрчлөгдөөгүй)', add: [], rm: []}); }catch(e){ console.warn('perm migrate', e); PM.mig = false; } }
+document.addEventListener('click', e => { const b = e.target.closest('[data-pm-ed]'); if (b && isOwner){ permDlg(b.dataset.pmEd); return; }
+  if (e.target.id === 'pm-no' || e.target.id === 'pm-dlg'){ permClose(); return; } if (e.target.id === 'pm-ok'){ permSave(false); return; } if (e.target.id === 'pm-del'){ permSave(true); return; }
+  if (e.target.id === 'pm-xl'){ const X = window.XLSX, wb = X.utils.book_new(), L = permLogRows(), all = [...new Set([...(ACCESS.emails || []), ...Object.keys(ACCESS.tabs || {})])].sort();
+    const ws = X.utils.aoa_to_sheet([['Хэзээ', 'Хэн өөрчилсөн', 'Хэрэглэгч', 'Юу хийсэн', 'Нэмсэн цэс', 'Хассан цэс']].concat(L.map(x => [fmtDT(x.at), x.byName || x.by || '', x.em || '', x.what || '', (x.add || []).map(k => PT_LBL[k] || k).join('; '), (x.rm || []).map(k => PT_LBL[k] || k).join('; ')]))); ws['!cols'] = [18, 22, 30, 26, 60, 60].map(w => ({wch: w})); X.utils.book_append_sheet(wb, ws, 'Түүх');
+    const ws2 = X.utils.aoa_to_sheet([['Нэр', 'Gmail', 'Идэвхтэй'].concat(PT_KEYS.map(k => PT_LBL[k]))].concat(all.map(em => { const t = permTabs(em); return [(ACCESS.names || {})[em] || '', em, (ACCESS.emails || []).includes(em) ? 'тийм' : 'үгүй'].concat(PT_KEYS.map(k => t[k] ? '✓' : '')); }))); ws2['!cols'] = [20, 30, 10].concat(PT_KEYS.map(() => ({wch: 16}))).map(w => typeof w === 'number' ? {wch: w} : w); X.utils.book_append_sheet(wb, ws2, 'Одоогийн эрх');
+    X.writeFile(wb, 'VIVI_erh_' + PM.a + '_' + PM.z + '.xlsx'); } });
+document.addEventListener('change', e => { const g = e.target.closest && e.target.closest('#pm-dlg [data-pm-g]'); if (g){ for (const c of document.querySelectorAll(`#pm-dlg [data-pm-of="${g.dataset.pmG}"]`)) c.checked = g.checked; permSyncG(); return; }
+  if (e.target.closest && e.target.closest('#pm-dlg [data-pm-t]')){ permSyncG(); return; } if (e.target.id === 'pm-a' || e.target.id === 'pm-z'){ PM[e.target.id === 'pm-a' ? 'a' : 'z'] = e.target.value; permLogDraw(); } });
 $('#imp-file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return; $('#imp-msg').textContent = 'Импортолж байна…';
   try{
@@ -11901,7 +11980,7 @@ else VIVIFB.start(async () => {
   const onErr = e => console.warn('db', e);
   let ALLOW = {daily:true, req:true, bank:true, rev:true, cash:true, bal:true, pay:true, pl:true, wh:true, whedit:true, rcv_fc:true, rcv_dr:true, rcv_ns:true, rcv_ht:true, inv:true, invadm:true, reqsub:false, contr:true, hr:true};
   if (!isOwner){
-    try{ const a = await db.doc('config/access').get(); const x = a.exists ? a.data() : {}; ALLOW = {...DEFAULT_PERMS, ...((x.perms || {})[String(user.email()).toLowerCase()] || {})}; }catch(e){ console.warn(e); }
+    try{ const a = await db.doc('config/access').get(); const x = a.exists ? a.data() : {}; ALLOW = {...DEFAULT_PERMS, ...((x.perms || {})[String(user.email()).toLowerCase()] || {})}; window.TABV = (x.tabs || {})[String(user.email()).toLowerCase()] || null; }catch(e){ console.warn(e); }
   }
   ALLOW.rcv = ['fc','dr','ns','ht'].some(k => ALLOW['rcv_' + k]); ALLOW.inv = !!(ALLOW.inv || ALLOW.invadm); ALLOW.chat = true; ALLOW.sup = !!(isOwner || ALLOW.req); ALLOW.today = !!(isOwner || ALLOW.req || ALLOW.bank || ALLOW.rev || ALLOW.cash || ALLOW.bal || ALLOW.pay); ALLOW.flow = !!(isOwner || (ALLOW.bank && ALLOW.bal) || ALLOW.bal); ALLOW.anal = !!ALLOW.daily; ALLOW.rot = !!ALLOW.daily; ALLOW.data = !!(ALLOW.daily || ALLOW.rev || ALLOW.cash || isOwner); if (ALLOW.req) ALLOW.reqsub = false;   // an accountant makes real requests; the employee form is only for people without «Төлбөрийн хүсэлт»
   window.ALLOWX = ALLOW; if (!isOwner && !ALLOW.req && !ALLOW.rev) $('#role').textContent = 'Ажилтан · ' + user.email();
@@ -11909,7 +11988,7 @@ else VIVIFB.start(async () => {
   const OFF = new Set(['wh', 'rcv', 'inv', 'rot']);   // upd184: warehouse → VIVI POS panel
   for (const k in TABS){ const b = document.querySelector(`nav.tabs button[data-tab="${TABS[k]}"]`); if (b) b.hidden = !ALLOW[k] || OFF.has(TABS[k]) || (TABS[k] === 'rqs' && !!ALLOW.req); if (KPI[k]) $(KPI[k]).closest('.kpi').hidden = !ALLOW[k]; }   // upd184: staff requests are in «Төлбөрийн хүсэлт» (📨 Ажилтны хүсэлт) for whoever has it
   { const q = t => document.querySelector(`nav.tabs button[data-tab="${t}"]`), c = q('cash'), fb = q('flow'); if (c) c.hidden = true; { const k = $('#k-cash'); if (k && k.closest('.kpi')) k.closest('.kpi').hidden = true; }
-    window.FLOW_IN_PL = !!(ALLOW.pl && ALLOW.flow); if (fb && window.FLOW_IN_PL) fb.hidden = true; }
+    window.FLOW_IN_PL = !!(ALLOW.pl && ALLOW.flow) && (isOwner || !window.TABV || (!!window.TABV.pl && !!window.TABV.flow)); if (fb && window.FLOW_IN_PL) fb.hidden = true; }
   { const cur = document.querySelector('nav.tabs button[aria-selected="true"]'); if (!cur || (cur.hidden && !(window.FLOW_IN_PL && cur.dataset.tab === 'flow'))){ const first = [...document.querySelectorAll('nav.tabs button')].find(b => !b.hidden); if (first) showTab(first.dataset.tab); } }
   plSwSync(); renderNav();
   if (!Object.values(ALLOW).some(Boolean)) gate('Танд харах хэсэг сонгогдоогүй байна. Эзэмшигчид хандана уу.', true);
@@ -12032,7 +12111,7 @@ else VIVIFB.start(async () => {
     db.doc('config/notify').onSnapshot(d => { $('#nt-unapproved').checked = !!(d.exists && d.data().unapproved); }, onErr);
     $('#nt-unapproved').addEventListener('change', e => db.doc('config/notify').set({unapproved: e.target.checked}, {merge:true}).catch(onErr));
   }
-  if (isOwner) db.doc('config/access').onSnapshot(d => { const x = d.exists ? d.data() : {}; ACCESS = {emails: x.emails || [], perms: x.perms || {}}; renderAccess(); }, onErr);
+  if (isOwner) db.doc('config/access').onSnapshot(d => { const x = d.exists ? d.data() : {}; ACCESS = {emails: x.emails || [], perms: x.perms || {}, tabs: x.tabs || {}, names: x.names || {}, log: x.log || []}; renderAccess(); permMigrate(); }, onErr);
   { const cur = document.querySelector('nav.tabs button[aria-selected="true"]'); VIVI_NEED(cur ? cur.dataset.tab : 'req'); }
 }, () => { if (booted){ location.reload(); return; } gate('Google бүртгэлээрээ нэвтэрнэ үү.'); },
    async (email) => { if (await empStart(email)) return; gate(`<b>${esc(email)}</b> бүртгэлд эрх олгогдоогүй байна. Эзэмшигчээс энэ имэйлийг «Тохиргоо» хэсэгт нэмүүлнэ үү.`, true); });
