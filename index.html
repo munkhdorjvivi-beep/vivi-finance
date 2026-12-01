@@ -347,6 +347,8 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 #dr-custom[hidden],#pl-custom[hidden],#bank-custom[hidden]{display:inline-flex!important}
 #dr-range [data-f="custom"],#pl-range [data-f="custom"],#bank-range [data-f="custom"]{display:none}
 .xh-sub{color:var(--badge,#d7192f);font-weight:600}
+.ct-vt td{padding:3px 4px}.ct-vt input{width:100%;min-width:110px}
+#ct-detail-in{position:sticky;left:0;min-width:0;max-width:100%}#ct-hist td{white-space:normal;vertical-align:top}#ct-hist td.mono,#ct-hist td.n{white-space:nowrap}#ct-hist td:nth-child(8){min-width:230px}#ct-detail-in .banner .btn{white-space:normal;text-align:left}
 #td-close-x{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);line-height:1.8}
 
 /* ===== upd196: card payments one by one in the revenue grid ===== */
@@ -418,7 +420,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd237</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd238</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1175,7 +1177,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Гэрээ (зээл, лизинг, бусад төлбөр)</h2>
         <div class="filter chips" id="ct-f"><button data-f="act" aria-pressed="true">Идэвхтэй</button><button data-f="all" aria-pressed="false">Бүгд (дууссан)</button></div></div>
-      <p class="note" style="margin:0 0 8px">Гэрээ бүрийн төлөх өдөр, төлбөрийн дүнг бүртгэнэ. Гэрээ бүрт тохируулсан хоногийн өмнө (анхдагч <b>3</b>, жишээ «7, 3, 1») болон төлөх өдөр утсанд сануулга ирнэ; сануулга дээр дарахад гэрээ нээгдэнэ. Банкны гүйлгээгээр төлсөн эсэхийг автоматаар шалгана.</p>
+      <p class="note" style="margin:0 0 8px">Гэрээ бүрийн төлөх өдөр, төлбөрийн дүнг бүртгэнэ. Гэрээ бүрт тохируулсан хоногийн өмнө (анхдагч <b>3</b>, жишээ «7, 3, 1») болон төлөх өдөр утсанд сануулга ирнэ; сануулга дээр дарахад гэрээ нээгдэнэ. Банкны гүйлгээгээр төлсөн эсэхийг автоматаар шалгана — гэрээг нээхэд төлбөр бүрийн төлөв, төлсөн огноо, шилжүүлгүүд харагдана.</p>
       <div class="tbl"><table><thead><tr><th>Гэрээ</th><th>Зээлдүүлэгч / тал</th><th class="n">Төлбөр</th><th>Дараагийн төлөх өдөр</th><th>Энэ удаагийн төлөв</th><th class="n">Үлдэгдэл төлбөр</th><th>Дуусах</th><th></th></tr></thead><tbody id="ct-list"><tr><td colspan="8" class="empty">–</td></tr></tbody></table></div>
       <div id="ct-detail" style="margin-top:12px"></div>
     </div>
@@ -1196,12 +1198,16 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
         <label class="f">эсвэл хугацаа (сар)<input id="ct-months" inputmode="numeric" data-nofmt placeholder="36 — дуусах огноог бодно"></label>
         <label class="f">Төлбөрийн давтамж<select id="ct-freq"><option value="m">Сар бүр</option><option value="w">7 хоног бүр (эхлэх өдрөөс)</option><option value="d">Өдөр бүр</option></select></label>
         <label class="f">Сар бүрийн төлөх өдөр (сар бүр бол *)<input id="ct-day" inputmode="numeric" data-nofmt placeholder="15"></label>
+        <div class="f full" id="ct-mode-box"><span>Төлбөрийн дүн *</span><div class="row" style="gap:16px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="radio" name="ct-mode" value="fix" checked style="width:auto"> <b>Тогтмол дүн</b> — удаа бүр ижил</label><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="radio" name="ct-mode" value="var" style="width:auto"> <b>Хувьсах дүн</b> — удаа бүр өөр (хуваариар)</label></div></div>
         <label class="f">Нэг удаагийн төлбөр (₮) *<input id="ct-pay" inputmode="decimal" required placeholder="2 500 000"></label>
         <label class="f">Төлөх данс (зээлдүүлэгчийн) *<input id="ct-to" data-nofmt placeholder="MN12 0005 0051 7414 4175 эсвэл 5174144175"></label>
         <label class="f">Аль данснаас төлдөг<select id="ct-from"></select></label>
         <label class="f">🔔 Сануулах — төлөх өдрөөс хэд хоногийн өмнө (таслалаар)<input id="ct-rem" inputmode="numeric" data-nofmt value="3" placeholder="7, 3, 1"></label>
         <div class="f full" id="ct-preview" style="background:var(--sunk);border-radius:8px;padding:8px 10px"></div>
-        <label class="f full">Төлбөрийн хуваарь (заавал биш — сар бүр өөр дүнтэй бол; мөр бүрт «огноо = дүн»)<textarea id="ct-sched" rows="3" placeholder="2026-11-15 = 2 512 300&#10;2026-12-15 = 2 498 100"></textarea></label>
+        <div class="f full" id="ct-vbox" hidden><b>Төлбөрийн хуваарь — удаа бүрийн дүн</b>
+          <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center"><button class="btn" type="button" id="ct-vgen">🗓 Огноонуудыг үүсгэх</button><button class="btn" type="button" id="ct-vadd">＋ Мөр нэмэх</button><span class="note" style="white-space:normal">Эхлэх, дуусах огноо ба төлөх өдрөөр огноонууд гарна — мөр бүрт дүнг бичнэ. Банкны хуваарийг Excel-ээс «огноо, дүн» хоёр баганаар хуулж энд буулгаж (paste) болно.</span></div>
+          <div class="tbl" style="max-height:360px;overflow:auto"><table class="ct-vt"><tbody id="ct-vrows"></tbody></table></div><div class="daysum" id="ct-vsum" style="margin-top:6px"></div></div>
+        <textarea id="ct-sched" hidden></textarea>
         <label class="f full">Тайлбар<textarea id="ct-note" rows="2"></textarea></label>
         <label class="f">Гэрээ (PDF, хэд хэдэн файл; 15 МБ хүртэл)<input id="ct-file" type="file" multiple accept="application/pdf,image/*"></label>
         <div class="f full row"><button class="btn primary" type="submit" id="ct-save">Хадгалах</button><button class="btn" type="button" id="ct-cancel" hidden>Болих</button><span class="note" id="ct-msg"></span></div>
@@ -8383,41 +8389,25 @@ function ctDues(c, from, to){
     if (d > to) break; if (d >= from && (!c.start || d >= c.start) && (!c.end || d <= c.end)) out.push({d, amt: +c.payment || 0}); m++; if (m > 12){ m = 1; y++; } }
   return out;
 }
-// was this due paid? a bank transfer to the lender's account with ≈ the amount, from 10 days before to 5 days after
-function ctTx(){   // every outflow we know: bank e-mails + uploaded statements (deduplicated by day, amount and receiver)
-  const out = [], seen = new Set(), put = (dt, to, amt, src) => { const k = String(dt).slice(0, 10) + '|' + Math.round(amt) + '|' + to; if (seen.has(k)) return; seen.add(k); out.push({dt: String(dt), to, amount: +amt, src}); };
-  for (const t of S.banktx || []) put(t.dt, ctAcc(t.toAcc), t.amount, 'mail');
-  for (const D of Object.values((typeof DR !== 'undefined' && DR.stmt) || {})) for (const t of D.tx || []) put(t.dt, ctAcc(t.cp), t.amount, 'stmt');
-  return out;
-}
-function ctPaid(c, due){
-  if (!c.toAcc) return null; const T = ctTx(); if (!T.length) return null; const to = ctAcc(c.toAcc), tol = Math.max(1, due.amt * 0.01);
-  const inW = (t, a, b) => { const d = String(t.dt).slice(0, 10); return ctDiff(d, a) >= 0 && ctDiff(d, b) <= 0; };
-  if (c.freq === 'd'){ let a = ctAdd(due.d, -6); if (c.start && a < c.start) a = c.start; const n = ctDues(c, a, due.d).length, L = T.filter(t => t.to === to && inW(t, a, ctAdd(due.d, 1))), sum = L.reduce((q, t) => q + t.amount, 0);   // a daily instalment: the last 7 days together (a day late is not «unpaid»)
-    return sum >= n * due.amt - tol * n ? {dt: L.map(t => t.dt).sort().at(-1) || due.d, amount: sum, n: L.length} : false; }
-  const one = T.find(t => t.to === to && Math.abs(t.amount - due.amt) <= tol && inW(t, ctAdd(due.d, c.freq === 'w' ? -3 : -10), ctAdd(due.d, c.freq === 'w' ? 3 : 5))); if (one) return one;
-  // instalment collected on the loan account in parts: everything sent there after the previous due date
-  const prev = ctDues(c, ctAdd(due.d, -45), ctAdd(due.d, -1)).at(-1), from = prev ? ctAdd(prev.d, 1) : ctAdd(due.d, -31);
-  const L = T.filter(t => t.to === to && inW(t, from, ctAdd(due.d, 5))), sum = L.reduce((a, t) => a + t.amount, 0);
-  return sum >= due.amt - tol ? {dt: L.map(t => t.dt).sort().at(-1), amount: sum, n: L.length} : false;
-}
 function ctState(c){
   const t = today(), past = ctDues(c, ctAdd(t, -45), ctAdd(t, -1)), next = ctDues(c, t, ctAdd(t, 400))[0] || null, prev = past.at(-1) || null;
   const pPrev = prev ? ctPaid(c, prev) : null, pNext = next ? ctPaid(c, next) : null;
-  const known = !!(c.end || ctSched(c).length), all = known ? ctDues(c, t, c.end || ctAdd(t, 3650)) : []; const rest = all.filter(x => !(x === next && pNext));
+  const known = !!(c.end || ctSched(c).length), AL = ctAlloc(c), rest = known ? AL.rows.filter(r => r.d >= t && r.st !== 'paid') : [], rP = prev ? AL.by[prev.d] : null, rN = next ? AL.by[next.d] : null;
   let st = 'later', txt = '';
-  if (prev && pPrev === false && ctDiff(t, prev.d) <= 30 && prev.d >= String(c.createdAt || '').slice(0, 10)){ /* dues before the contract was registered are not checked */ st = 'late'; txt = `✗ ${prev.d}-ны төлбөр олдсонгүй (${ctDiff(t, prev.d)} хоног хэтэрсэн)`; }
+  if (prev && pPrev === false && ctDiff(t, prev.d) <= 30 && prev.d >= String(c.createdAt || '').slice(0, 10)){ /* dues before the contract was registered are not checked */ st = 'late'; txt = rP && rP.got > 0.5 ? `✗ ${prev.d}: ${fmt(Math.round(rP.got))} / ${fmt(rP.amt)} ₮ төлсөн — ${fmt(Math.round(rP.amt - rP.got))} ₮ дутуу (${ctDiff(t, prev.d)} хоног хэтэрсэн)` : `✗ ${prev.d}-ны төлбөр олдсонгүй (${ctDiff(t, prev.d)} хоног хэтэрсэн)`; }
   else if (next && pNext){ st = 'paid'; txt = `✓ төлсөн ${String(pNext.dt).slice(0, 10)}`; }
   else if (next && ctDiff(next.d, t) <= Math.max(3, ...ctRem(c))){ st = 'soon'; txt = ctDiff(next.d, t) === 0 ? '⚠ ӨНӨӨДӨР төлөх' : `⚠ ${ctDiff(next.d, t)} хоногийн дараа`; }
   else if (next){ txt = `${ctDiff(next.d, t)} хоногийн дараа`; }
+  if (st !== 'late' && st !== 'paid' && rN && rN.got > 0.5) txt += ` · ◐ ${fmt(Math.round(rN.got))} ₮ төлсөн, үлдсэн ${fmt(Math.round(rN.amt - rN.got))} ₮`;
   if (st !== 'late' && prev && pPrev && !next) txt = '✓ сүүлийн төлбөр төлсөн';
-  return {next, prev, pPrev, pNext, st, txt, restN: rest.length, restSum: rest.reduce((a, x) => a + x.amt, 0), done: !next && (!prev || pPrev !== false)};
+  return {next, prev, pPrev, pNext, st, txt, restN: rest.length, restSum: rest.reduce((a, x) => a + Math.max(0, x.amt - x.got), 0), done: !next && (!prev || pPrev !== false)};
 }
 const ctLeft = end => { const m = Math.round(ctDiff(end, today()) / 30.44); return m <= 0 ? 'дууссан' : m < 12 ? `${m} сар үлдсэн` : `${Math.floor(m / 12)} жил ${m % 12 ? (m % 12) + ' сар' : ''} үлдсэн`; };
 // days before the payment day to remind (always also on the day itself)
-const CTSET = {remind: '3', html: ''};
+const CTSET = {remind: '3', late: 45, html: ''};
 const ctRem = c => { const L = String(c.remind == null ? CTSET.remind : c.remind).split(/[,;\s]+/).map(x => parseInt(x, 10)).filter(x => x > 0 && x <= 60); return [...new Set(L)].sort((a, b) => b - a); };
 const CT_CLS = {late: 'c-bad', soon: 'c-warn', paid: 'c-ok', later: 'c-grey'};
+const ctOwe = (c, due) => { const r = ctAlloc(c).by[due.d]; return r && r.st !== 'paid' && r.got > 0.5 ? Math.max(0, r.amt - r.got) : due.amt; };   // what is still to pay of an instalment (part payments taken off)
 
 const CT_GRP = [['bank', '🏦 Банк, ББСБ, лизинг', k => ['Зээл', 'Зээлийн шугам', 'Лизинг'].includes(k)], ['priv', '👤 Хувь хүний зээл', k => k === 'Хувь хүний зээл']];
 function ctDebtRows(){ const t = today(), z = ctAdd(t, 30); return CT_GRP.map(([key, name, f]) => { const L = CT.list.filter(c => f(c.kind || '')).map(c => ({c, s: ctState(c)})).filter(x => !x.s.done);
@@ -8427,13 +8417,15 @@ function renderCtDebt(){ const el = document.getElementById('ct-debt'); if (!el)
   const h = R.length ? `<div class="card" style="margin-bottom:10px"><h2 style="margin:0 0 6px">Өглөг — зээл (идэвхтэй гэрээнээс)</h2><div class="tbl"><table><thead><tr><th>Бүлэг</th><th class="n">Гэрээ</th><th class="n">Анхны дүн</th><th class="n">Үндсэн үлдэгдэл</th><th class="n">Үлдсэн төлбөр (хүүтэй)</th><th class="n">Ирэх 30 хоногт төлөх</th><th class="n">Хугацаа хэтэрсэн</th></tr></thead><tbody id="ct-debt-body">${R.map(r => `<tr><td><b>${r.name}</b></td><td class="n">${r.n}</td><td class="n">${fmt(r.principal)}</td><td class="n">${fmt(r.bal)}${r.noBal ? `<div class="note">${r.noBal} гэрээнд үлдэгдэл оруулаагүй — анхны дүнгээр</div>` : ''}</td><td class="n">${fmt(r.rest)}${r.open ? `<div class="note">${r.open} гэрээ дуусах огноогүй — тооцогдоогүй</div>` : ''}</td><td class="n">${fmt(r.d30)}</td><td class="n">${r.late ? `<span class="chip c-bad">${r.late}</span>` : '–'}</td></tr>`).join('')}</tbody><tfoot><tr style="font-weight:700;border-top:2px solid var(--line,#ddd)"><td>Нийт</td><td class="n">${T('n')}</td><td class="n">${fmt(T('principal'))}</td><td class="n">${fmt(T('bal'))}</td><td class="n">${fmt(T('rest'))}</td><td class="n">${fmt(T('d30'))}</td><td class="n">${T('late') || '–'}</td></tr></tfoot></table></div><p class="note" style="margin:6px 0 0">«Үндсэн үлдэгдэл»-ийг гэрээ бүрт нягтлан банкны мэдээллээр шинэчилнэ. Түрээс, бусад гэрээ энд орохгүй.</p></div>` : '';
   if (el._h !== h){ el._h = h; el.innerHTML = h; } }
 function renderCtSet(){ const anchor = document.querySelector('section[data-panel="set"]'); if (!anchor) return; let c = document.getElementById('cts-card'); if (!c){ c = document.createElement('div'); c.className = 'card'; c.id = 'cts-card'; anchor.appendChild(c); } c.hidden = !isOwner; if (!isOwner || c.contains(document.activeElement)) return;
-  const h = `<h2 style="margin:0 0 6px">Гэрээ — сануулга</h2><p class="note" style="margin:0 0 8px">Шинэ гэрээнд анхдагчаар тавигдах сануулгын хоног (төлөх өдрөөс хэд хоногийн өмнө; таслалаар хэд хэдэн). Гэрээ бүрт тусад нь өөрчилж болно.</p><div class="row" style="gap:8px;align-items:end"><label class="f" style="width:auto">Хоног<input id="cts-rem" data-nofmt value="${esc(CTSET.remind)}" style="width:140px" placeholder="7, 3, 1"></label><button class="btn primary" type="button" id="cts-save">Хадгалах</button><span class="note" id="cts-msg"></span></div>`;
+  const h = `<h2 style="margin:0 0 6px">Гэрээ — сануулга</h2><p class="note" style="margin:0 0 8px">Шинэ гэрээнд анхдагчаар тавигдах сануулгын хоног (төлөх өдрөөс хэд хоногийн өмнө; таслалаар хэд хэдэн). Гэрээ бүрт тусад нь өөрчилж болно.</p><div class="row" style="gap:8px;align-items:end"><label class="f" style="width:auto">Хоног<input id="cts-rem" data-nofmt value="${esc(CTSET.remind)}" style="width:140px" placeholder="7, 3, 1"></label><label class="f" style="width:auto" title="Төлөх өдрөөс хойш энэ хоногийн дотор хийсэн шилжүүлгийг тухайн төлбөрт тооцно">Хоцорсон төлбөрийг тооцох хоног<input id="cts-late" data-nofmt inputmode="numeric" value="${esc(CTSET.late)}" style="width:140px" placeholder="45"></label><button class="btn primary" type="button" id="cts-save">Хадгалах</button><span class="note" id="cts-msg"></span></div>`;
   if (CTSET.html !== h){ CTSET.html = h; c.innerHTML = h; } }
 document.addEventListener('click', async e => { if (!e.target.closest('#cts-save') || !isOwner) return; const v = ctRem({remind: document.getElementById('cts-rem').value}).join(', ') || '3', m = document.getElementById('cts-msg');
-  try{ await db.doc('config/ctset').set({remind: v, by: me, at: new Date().toISOString()}); CTSET.remind = v; CTSET.html = ''; if (document.activeElement) document.activeElement.blur(); renderCtSet(); const m2 = document.getElementById('cts-msg'); if (m2) m2.textContent = '✓ Хадгаллаа.'; }catch(err){ if (m) m.textContent = 'Хадгалж чадсангүй.'; } });
+  const lt = Math.max(5, Math.min(120, parseInt((document.getElementById('cts-late') || {}).value, 10) || 45));
+  try{ await db.doc('config/ctset').set({remind: v, late: lt, by: me, at: new Date().toISOString()}); CTSET.remind = v; CTSET.late = lt; CTSET.html = ''; if (document.activeElement) document.activeElement.blur(); renderCtSet(); const m2 = document.getElementById('cts-msg'); if (m2) m2.textContent = '✓ Хадгаллаа.'; }catch(err){ if (m) m.textContent = 'Хадгалж чадсангүй.'; } });
 function renderContr(){
   try{ renderCtDebt(); }catch(e){ console.warn('ct-debt', e); }
   const tb = $('#ct-list'); if (!tb) return;
+  { const ae = document.activeElement; if (ae && tb.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; }   // typing inside an open contract: do not redraw
   if (!$('#ct-from').options.length) $('#ct-from').innerHTML = '<option value="">—</option>' + FROM_ACCS.map(([a, l]) => `<option value="${a}">${esc(l)}</option>`).join('');
   const L = CT.list.map(c => ({c, s: ctState(c)})).filter(x => CT.f === 'all' || !x.s.done || x.c.id === CT.open)
     .sort((a, b) => ({late: 0, soon: 1, later: 2, paid: 3}[a.s.st] - {late: 0, soon: 1, later: 2, paid: 3}[b.s.st]) || String((a.s.next || {}).d || '9').localeCompare(String((b.s.next || {}).d || '9')));
@@ -8442,20 +8434,20 @@ function renderContr(){
   const tbg = $('#t-ct'); if (tbg){ tbg.textContent = warn.length || ''; tbg.hidden = !warn.length; }
   tb.innerHTML = L.length ? L.map(({c, s}) => `<tr class="${s.st === 'late' ? 'sev-bad' : s.st === 'soon' ? 'sev-warn' : ''}" style="cursor:pointer" data-ct-row="${esc(c.id)}">
       <td><b>${esc(c.name)}</b><div class="note">${esc(c.kind || '')}${c.no ? ' · №' + esc(c.no) : ''}${(c.files || []).length ? ' · 📄 ' + c.files.length : ''}</div></td><td>${esc(c.party || '')}<div class="note">${esc(c.borrower || '')}</div></td>
-      <td class="n">${s.next ? fmt(s.next.amt) : fmt(c.payment)} ₮<div class="note">${c.freq === 'd' ? 'өдөр бүр' : c.freq === 'w' ? '7 хоног бүр' : 'сар бүрийн ' + esc(c.payDay || '—')} · 🔔 ${ctRem(c).length ? ctRem(c).join(', ') + ' хоног өмнө' : 'тэр өдөр'}</div></td><td class="mono">${s.next ? esc(s.next.d) : '—'}</td>
+      <td class="n">${s.next ? fmt(s.next.amt) + ' ₮' : +c.payment ? fmt(c.payment) + ' ₮' : '—'}<div class="note">${ctSched(c).length ? 'хувьсах дүн — хуваариар' : c.freq === 'd' ? 'өдөр бүр' : c.freq === 'w' ? '7 хоног бүр' : 'сар бүрийн ' + esc(c.payDay || '—')} · 🔔 ${ctRem(c).length ? ctRem(c).join(', ') + ' хоног өмнө' : 'тэр өдөр'}</div></td><td class="mono">${s.next ? esc(s.next.d) : '—'}</td>
       <td><span class="chip ${CT_CLS[s.st]}">${esc(s.txt || (s.done ? 'дууссан' : ''))}</span>${!c.toAcc ? '<div class="note">данс оруулаагүй — төлсөн эсэхийг шалгахгүй</div>' : ''}</td><td class="n">${s.restN ? fmt(s.restSum) + ' ₮<div class="note">' + s.restN + ' удаа</div>' : '–'}</td>
       <td class="mono">${c.end ? esc(c.end) : '—'}${c.end ? `<div class="note">${ctLeft(c.end)}</div>` : ''}</td><td><button class="btn" data-ct-open="${esc(c.id)}">${CT.open === c.id ? '▾ Хаах' : '▸ Дэлгэрэнгүй'}</button></td></tr>${CT.open === c.id ? `<tr><td colspan="8" style="padding:0 0 12px"><div id="ct-detail-in"></div></td></tr>` : ''}`).join('')
     : '<tr><td colspan="8" class="empty">Гэрээ бүртгэгдээгүй. Доорх маягтаар нэмнэ үү.</td></tr>';
   renderCtDetail();
+  try{ ctFreeze(); }catch(e){ console.warn('ctFreeze', e); }
 }
 function renderCtDetail(){
   $('#ct-detail').innerHTML = ''; const el = $('#ct-detail-in'); const c = CT.list.find(x => x.id === CT.open); if (!c || !el) return;
-  const s = ctState(c), t = today(), rows = ctDues(c, c.start || ctAdd(t, -400), c.end || ctAdd(t, 3650)), paidN = rows.filter(x => x.d < t && ctPaid(c, x)).length, leftR = rows.filter(x => x.d >= t);
-  el.innerHTML = `<div class="banner"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="font-size:16px">${esc(c.name)}</b> · ${esc(c.kind || '')}${c.no ? ' · №' + esc(c.no) : ''}<div class="note">${esc(c.party || '')} → ${esc(c.borrower || '')}${c.principal ? ' · зээлийн дүн ' + fmt(c.principal) + ' ₮' : ''}${c.rate ? ' · ' + esc(c.rate) + '%' : ''}${c.start ? ' · ' + esc(c.start) : ''}${c.end ? ' – ' + esc(c.end) : ''}${c.toAcc ? ' · данс ' + esc(c.toAcc) : ''}${c.fromAcc ? ' · төлдөг ' + esc(ACC_LABEL[c.fromAcc] || c.fromAcc) : ''}</div>${c.note ? `<div class="note">${esc(c.note)}</div>` : ''}</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap">${(c.files || []).map((f, i) => `<button class="btn primary" data-ct-file="${esc(f.id)}">📄 ${esc(f.name || 'Гэрээ ' + (i + 1))}</button>`).join('')}${s.next && (window.ALLOWX || {}).req ? `<button class="btn" data-ct-req="${esc(c.id)}">➕ Төлбөрийн хүсэлт (${esc(s.next.d)}, ${fmt(s.next.amt)} ₮)</button>` : ''}<button class="btn" data-ct-edit="${esc(c.id)}">✎ Засах</button><button class="btn bad" data-ct-del="${esc(c.id)}">🗑</button></div></div></div>
-    <div class="daysum" style="margin-top:8px">Хуваарь: <b>${rows.length}</b> удаа${rows.length ? ` (${esc(rows[0].d)} – ${esc(rows.at(-1).d)})` : ''} · нийт <b>${fmt(rows.reduce((a, x) => a + x.amt, 0))} ₮</b> · үлдсэн <b>${leftR.length}</b> удаа, <b>${fmt(leftR.reduce((a, x) => a + x.amt, 0))} ₮</b>${c.end ? ` · дуусах <b>${esc(c.end)}</b> (${ctLeft(c.end)})` : ''}</div>
-    <div class="tbl" style="margin-top:8px;max-height:420px;overflow:auto"><table><thead><tr><th>#</th><th>Төлөх өдөр</th><th class="n">Дүн</th><th>Төлөв</th></tr></thead><tbody>${rows.map((x, ix) => { const p = x.d <= ctAdd(t, 5) ? ctPaid(c, x) : null; const pre = x.d < String(c.createdAt || '').slice(0, 10);
-      return `<tr class="${x.d < t && p === false && !pre ? 'sev-bad' : x.d >= t && ix === rows.findIndex(y => y.d >= t) ? 'sev-warn' : ''}"><td class="note">${ix + 1}</td><td class="mono">${esc(x.d)}</td><td class="n">${fmt(x.amt)}</td><td>${p ? `<span class="chip c-ok">✓ ${esc(String(p.dt).slice(0, 10))} · ${fmt(p.amount)}${p.n > 1 ? ' (' + p.n + ' шилжүүлэг)' : ''}</span>` : p === false && x.d < t && pre ? '<span class="note">бүртгэхээс өмнө — шалгаагүй</span>' : p === false && x.d < t ? '<span class="chip c-bad">олдсонгүй</span>' : x.d >= t ? (ctDiff(x.d, t) <= 3 ? '<span class="chip c-warn">удахгүй</span>' : '') : '<span class="note">шалгах боломжгүй</span>'}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">Төлбөрийн өдөр алга.</td></tr>'}</tbody></table></div>`;
+  const s = ctState(c), t = today();
+  el.innerHTML = `<div class="banner"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b style="font-size:16px">${esc(c.name)}</b> · ${esc(c.kind || '')}${c.no ? ' · №' + esc(c.no) : ''}<div class="note">${esc(c.party || '')} → ${esc(c.borrower || '')}${c.principal ? ' · зээлийн дүн ' + fmt(c.principal) + ' ₮' : ''}${c.rate ? ' · ' + esc(c.rate) + '%' : ''}${c.start ? ' · ' + esc(c.start) : ''}${c.end ? ' – ' + esc(c.end) : ''} · ${ctSched(c).length ? 'хувьсах дүн (хуваариар)' : 'тогтмол дүн ' + fmt(c.payment) + ' ₮'}${c.toAcc ? ' · данс ' + esc(c.toAcc) : ''}${c.fromAcc ? ' · төлдөг ' + esc(ACC_LABEL[c.fromAcc] || c.fromAcc) : ''}</div>${c.note ? `<div class="note">${esc(c.note)}</div>` : ''}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${(c.files || []).map((f, i) => `<button class="btn primary" data-ct-file="${esc(f.id)}">📄 ${esc(f.name || 'Гэрээ ' + (i + 1))}</button>`).join('')}${s.next && !s.pNext && (window.ALLOWX || {}).req ? `<button class="btn" data-ct-req="${esc(c.id)}">➕ Төлбөрийн хүсэлт (${esc(s.next.d)}, ${fmt(Math.round(ctOwe(c, s.next)))} ₮)</button>` : ''}<button class="btn" data-ct-edit="${esc(c.id)}">✎ Засах</button>${isOwner ? `<button class="btn bad" data-ct-del="${esc(c.id)}" title="Гэрээг устгах (зөвхөн захирал)">🗑</button>` : ''}</div></div></div>
+    ${ctHistHtml(c)}`;
+  { const w = el.closest('.tbl'); if (w && w.clientWidth > 200) el.style.width = (w.clientWidth - 2) + 'px'; }   // the open contract fits the visible width (the list itself may scroll sideways)
 }
 function ctFill(c){
   CT.edit = c ? c.id : null; $('#ct-form-title').textContent = c ? 'Гэрээ засах: ' + c.name : 'Шинэ гэрээ'; $('#ct-cancel').hidden = !c;
@@ -8466,7 +8458,7 @@ function ctFill(c){
   $('#ct-msg').textContent = (c.files || []).length ? `${c.files.length} файл хавсаргасан; шинэ файл нэмэгдэнэ.` : ''; $('#ct-form-card').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 $('#ct-form').addEventListener('submit', async e => {
-  e.preventDefault(); if (!db) return; const g = id => $(id).value.trim();
+  e.preventDefault(); if (!db) return; if (!ctVCheck()) return; const g = id => $(id).value.trim();
   const c = {name: g('#ct-name'), kind: g('#ct-kind'), party: g('#ct-party'), borrower: g('#ct-borrower'), no: g('#ct-no'), principal: parseAmt(g('#ct-principal')) || 0, rate: g('#ct-rate'),
     start: g('#ct-start'), end: g('#ct-end'), payDay: Math.max(0, Math.min(31, parseInt(g('#ct-day'), 10) || 0)), payment: parseAmt(g('#ct-pay')) || 0, toAcc: g('#ct-to').replace(/\s/g, ''), fromAcc: g('#ct-from'), sched: $('#ct-sched').value, note: g('#ct-note'), remind: ctRem({remind: g('#ct-rem')}).join(', '), freq: g('#ct-freq') || 'm', bal: parseAmt(g('#ct-bal')) || 0, balAt: g('#ct-balat')};
   if (!c.name || ((c.freq === 'm' ? !c.payDay : !c.start) && !ctSched(c).length) || (!c.payment && !ctSched(c).length)){ $('#ct-msg').textContent = c.freq === 'm' ? 'Нэр, төлөх өдөр, төлбөрийн дүнг бөглөнө үү (эсвэл хуваарь).' : 'Нэр, эхлэх огноо, төлбөрийн дүнг бөглөнө үү (өдөр / 7 хоног бүрийн төлбөр эхлэх огнооноос тооцогдоно).'; return; }
@@ -8477,7 +8469,9 @@ $('#ct-form').addEventListener('submit', async e => {
   $('#ct-save').disabled = true; $('#ct-msg').textContent = 'Хадгалж байна…';
   try{ const ups = []; for (const f of [...$('#ct-file').files]){ $('#ct-msg').textContent = `Файл хадгалж байна… ${f.name}`; const up = await assets.upload(f); ups.push({id: up.id, type: up.contentType, name: f.name}); }
     const now = new Date().toISOString();
-    if (CT.edit){ const old = CT.list.find(x => x.id === CT.edit) || {}; await db.doc('contracts/' + CT.edit).update({...c, files: (old.files || []).concat(ups), editedAt: now, editedBy: me}); CT.open = CT.edit; }
+    if (CT.edit){ const old = CT.list.find(x => x.id === CT.edit) || {}, sg = x => ctSched(x).map(r => r.d + '=' + r.amt).join('|') + '#' + (ctSched(x).length ? '' : [x.payment, x.payDay, x.freq || 'm', x.start, x.end].join('/')), ex = {};
+      if (sg(old) !== sg(c)){ const sm = x => { const R = ctSched(x).length ? ctSched(x) : (x.end ? ctDues(x, x.start || today(), x.end) : []); return [R.length, R.reduce((a, r) => a + r.amt, 0)]; }, o = sm(old), n = sm(c); ex.slog = (old.slog || []).concat([{at: now, by: me, n0: o[0], s0: o[1], n1: n[0], s1: n[1]}]).slice(-20); }
+      await db.doc('contracts/' + CT.edit).update({...c, ...ex, files: (old.files || []).concat(ups), editedAt: now, editedBy: me}); CT.open = CT.edit; }
     else { const ref = await db.collection('contracts').add({...c, files: ups, createdAt: now, by: me, rem: {}}); CT.open = ref.id; }
     ctFill(null); $('#ct-msg').textContent = 'Хадгаллаа.';
   }catch(err){ console.warn(err); $('#ct-msg').textContent = err && err.code === 'too_big' ? 'Файл хэт том (15 МБ хүртэл).' : 'Хадгалж чадсангүй.'; }
@@ -8490,10 +8484,10 @@ document.addEventListener('click', async e => {
   if (d.ctFile){ return rsOpenFile(d.ctFile); }
   if (d.ctOpen || (d.ctRow && !e.target.closest('button'))){ e.preventDefault(); const id = d.ctOpen || d.ctRow; CT.open = CT.open === id ? '' : id; renderContr(); return; }
   if (d.ctEdit){ return ctFill(CT.list.find(x => x.id === d.ctEdit)); }
-  if (d.ctDel){ const c = CT.list.find(x => x.id === d.ctDel); if (!c || !confirm(`«${c.name}» гэрээг устгах уу?`)) return; try{ await db.doc('contracts/' + c.id).delete(); CT.open = ''; }catch(err){ alert('Устгаж чадсангүй.'); } return; }
+  if (d.ctDel){ if (!isOwner) return; const c = CT.list.find(x => x.id === d.ctDel); if (!c || !confirm(`«${c.name}» гэрээг устгах уу?`)) return; try{ await db.doc('contracts/' + c.id).delete(); CT.open = ''; }catch(err){ alert('Устгаж чадсангүй.'); } return; }
   if (d.ctReq){ const c = CT.list.find(x => x.id === d.ctReq), s0 = c && ctState(c); if (!s0) return; const due = d.ctDue ? (ctDues(c, d.ctDue, d.ctDue)[0] || null) : s0.next; if (!due) return; const s = {next: due};
     showTab('req'); if (typeof setRcMode === 'function') setRcMode('one'); setReqEdit(null);
-    $('#rq-payee').value = c.party || ''; $('#rq-acc').value = c.toAcc || ''; $('#rq-amt').value = numFmt(s.next.amt); if (c.fromAcc) $('#rq-from').value = c.fromAcc;
+    $('#rq-payee').value = c.party || ''; $('#rq-acc').value = c.toAcc || ''; $('#rq-amt').value = numFmt(Math.round(ctOwe(c, s.next) * 100) / 100); if (c.fromAcc) $('#rq-from').value = c.fromAcc;
     const cat = [...$('#rq-cat').options].find(o => /зээл/i.test(o.text)); if (cat) $('#rq-cat').value = cat.value;
     $('#rq-note').value = `${c.kind || 'Зээл'}ийн төлбөр: ${c.name}${c.no ? ' №' + c.no : ''} · ${s.next.d}`; $('#rq-msg').textContent = 'Гэрээнээс бөглөсөн — шалгаад илгээнэ үү.'; }
 });
@@ -8514,6 +8508,146 @@ document.addEventListener('change', e => { if (e.target.closest('#ct-form')) ctP
 setTimeout(ctPreview, 0);
 { const _f = ctFill; ctFill = function(c){ _f(c); ctPreview(); }; }
 
+// ===== upd238: instalments — fixed or variable amounts (table), every instalment with its payments (several transfers, bank debits, requests, marks by hand) =====
+const CTA = {sig: '', at: 0, memo: {}, all: null, saving: {}};
+const ctKey = s => String(s || '').toUpperCase().replace(/[^0-9A-ZА-ЯӨҮЁ]/g, '');
+const ctDaily = c => c.freq === 'd' && !ctSched(c).length;
+const ctLate = () => Math.max(5, Math.min(120, parseInt(CTSET.late, 10) || 45));
+function ctMemo(){ const sig = (S.banktx || []).length + '|' + Object.keys((typeof DR !== 'undefined' && DR.stmt) || {}).length + '|' + (S.requests || []).length + '|' + Object.keys(S.approvals || {}).length + '|' + CT.list.length + '|' + CTSET.late, now = Date.now();
+  if (CTA.sig !== sig || now - CTA.at > 700){ CTA.sig = sig; CTA.at = now; CTA.memo = {}; CTA.all = null; } return CTA; }
+// every outflow we know, once per render: bank e-mails (A) and uploaded statements (B)
+function ctAllTx(){ const M = ctMemo(); if (M.all) return M.all; const A = [], B = [], mon = new Set();
+  const put = (L, dt, to, amt, desc, src) => { const day = String(dt || '').slice(0, 10); if (day.length < 10 || !(+amt > 0)) return; mon.add(day.slice(0, 7)); L.push({dt: String(dt), day, amt: +amt, to: ctAcc(to), k: ctKey(desc), src}); };
+  for (const t of S.banktx || []) put(A, t.dt, t.toAcc, t.amount, t.desc, 'mail');
+  for (const D of Object.values((typeof DR !== 'undefined' && DR.stmt) || {})) for (const t of D.tx || []) put(B, t.dt, t.cp, t.amount, t.desc, 'stmt');
+  return M.all = {A, B, mon}; }
+// payments of one contract: sent to the lender's account, or taken by the bank itself (the description carries the account / contract number)
+function ctPool(c){ const {A, B} = ctAllTx(), to = c.toAcc ? ctAcc(c.toAcc) : '', no = ctKey(c.no), accK = String(to || '').replace(/\D/g, '');
+  const how = t => to && t.to === to ? 'acc' : (no.length >= 6 && t.k.includes(no)) || (accK.length >= 7 && t.k.includes(accK)) ? 'desc' : '';
+  const G = {}; for (const [L, w] of [[A, 'a'], [B, 'b']]) for (const t of L){ const h = how(t); if (!h) continue; const k = t.day + '|' + Math.round(t.amt), g = G[k] = G[k] || {a: [], b: []}; g[w].push({...t, how: h}); }
+  return Object.values(G).flatMap(g => g.a.length >= g.b.length ? g.a : g.b).sort((x, y) => x.dt.localeCompare(y.dt)); }
+function ctPaidDaily(c, due, pool){   // a daily instalment: the last 7 days together (a day late is not «unpaid»)
+  if (!c.toAcc || !(ctAllTx().A.length + ctAllTx().B.length)) return null; const tol = Math.max(1, due.amt * 0.01);
+  let a = ctAdd(due.d, -6); if (c.start && a < c.start) a = c.start; const z = ctAdd(due.d, 1), n = ctDues(c, a, due.d).length, L = pool.filter(t => t.day >= a && t.day <= z), sum = L.reduce((q, t) => q + t.amt, 0);
+  return sum >= n * due.amt - tol * n ? {dt: L.map(t => t.dt).sort().at(-1) || due.d, amount: sum, n: L.length} : false; }
+// one allocation per contract: frozen (saved) instalments first, then paid requests, then the remaining transfers to the oldest open instalment
+function ctAlloc(c){ const M = ctMemo(), mk = c.id || ''; if (mk && M.memo[mk] && M.memo[mk].c === c) return M.memo[mk];
+  const t = today(), reg = String(c.createdAt || '').slice(0, 10), pd = c.pd || {}, dues = ctDues(c, c.start || ctAdd(t, -400), c.end || ctAdd(t, 3650));
+  const rows = dues.map((x, i) => ({d: x.d, amt: x.amt, i, got: 0, parts: [], reqs: [], st: '', paidAt: ''})), by = {}; rows.forEach(r => { by[r.d] = r; });
+  const can = !!(c.toAcc || ctKey(c.no).length >= 6), all = ctAllTx(), pool = can ? ctPool(c).map(p => ({...p, left: p.amt})) : [], out = {c, rows, by, can};
+  const used = {};
+  for (const r of rows){ const f = pd[r.d]; if (!f || !f.ok) continue; r.fz = f; r.st = 'paid'; r.got = +f.amt || r.amt; r.paidAt = f.dt || ''; r.parts = (f.p || []).map(q => ({dt: q.d, amt: +q.a || 0, src: q.s || '', how: q.h || '', tx: +q.x || +q.a || 0, req: q.r || ''})); if (f.man) r.man = f;
+    for (const q of r.parts){ if (q.src === 'req') continue; const k = String(q.dt).slice(0, 10) + '|' + Math.round(q.tx); used[k] = (used[k] || 0) + q.amt; } }
+  for (const p of pool){ const k = p.day + '|' + Math.round(p.amt); if (used[k] > 0){ const take = Math.min(p.left, used[k]); p.left -= take; used[k] -= take; } }
+  if (ctDaily(c)){ const lim = ctAdd(t, 5); for (const r of rows){ if (r.fz) continue; if (r.d > lim){ r.st = 'fut'; continue; } const p = ctPaidDaily(c, r, pool);
+      if (p){ r.st = 'paid'; r.got = r.amt; r.paidAt = p.dt; r.sum = p; } else r.st = reg && r.d < reg ? 'pre' : p === null ? (r.d >= t ? 'fut' : 'unk') : r.d >= t ? 'fut' : 'none'; }
+    if (mk) M.memo[mk] = out; return out; }
+  const nm = String(c.name || '');
+  if (nm) for (const q of S.requests || []){ const n = String(q.note || ''); if (!n.includes(nm)) continue; const m = n.match(/\d{4}-\d{2}-\d{2}/g), row = m && by[m[m.length - 1]]; if (!row) continue; const st = typeof reqStatus === 'function' ? reqStatus(q) : q.status; if (st === 'rejected') continue; row.reqs.push({id: q.id, st, amt: +q.amount || 0, paidAt: String(q.paidAt || '')}); }
+  for (const r of rows){ if (r.fz) continue; for (const q of r.reqs){ if (q.st !== 'paid') continue; const pday = q.paidAt.slice(0, 10);
+      const p = pday.length === 10 && pool.find(p => p.left >= p.amt - 0.5 && Math.abs(p.amt - q.amt) <= 1 && Math.abs(ctDiff(p.day, pday)) <= 3);
+      if (p){ p.left = 0; r.parts.push({dt: p.dt, amt: p.amt, src: p.src, how: p.how, tx: p.amt, req: q.id}); } else r.parts.push({dt: q.paidAt, amt: q.amt, src: 'req', how: '', tx: q.amt, req: q.id}); r.got += q.amt; } }
+  const LATE = ctLate(), tol = r => Math.max(1, r.amt * 0.01), need = r => r.amt - r.got, open = rows.filter(r => !r.fz && r.amt > 0 && !(reg && r.d < reg));
+  // a transfer made around a payment day (10 days before … 5 after) belongs to that instalment; any other — and what is left over — goes to the oldest open one (not older than the «late» limit, not more than one instalment ahead)
+  const give = (p, r) => { const take = Math.min(p.left, need(r)); r.parts.push({dt: p.dt, amt: take, src: p.src, how: p.how, tx: p.amt, req: ''}); r.got += take; p.left -= take; };
+  for (const p of pool){ if (p.left <= 0.5) continue;
+    const own = open.find(r => need(r) > tol(r) && p.day >= ctAdd(r.d, -10) && p.day <= ctAdd(r.d, 5)); if (own) give(p, own);
+    for (const r of open){ if (p.left <= Math.max(1, p.amt * 0.01)) break; if (need(r) <= tol(r)) continue; const prev = rows[r.i - 1], lo = ctAdd(prev ? prev.d : ctAdd(r.d, -31), -10); if (p.day < lo) break; if (ctDiff(p.day, r.d) > LATE) continue; give(p, r); } }
+  for (const r of rows){ if (r.fz) continue; r.parts.sort((x, y) => String(x.dt).localeCompare(String(y.dt))); r.paidAt = r.parts.length ? String(r.parts.at(-1).dt) : '';
+    const cov = all.mon.has(r.d.slice(0, 7)) || all.mon.has(ctAdd(r.d, 10).slice(0, 7));
+    r.st = r.amt > 0 && need(r) <= tol(r) ? 'paid' : reg && r.d < reg ? 'pre' : r.got > 0.5 ? 'part' : r.d >= t ? 'fut' : !can || !cov ? 'unk' : 'none'; }
+  if (mk) M.memo[mk] = out; return out; }
+// was this due paid? {dt, amount, n} — paid; false — not (yet / fully); null — cannot be checked
+function ctPaid(c, due){ const A = ctAlloc(c), r = A.by[due.d]; if (!r) return null; if (r.st === 'paid') return {dt: r.paidAt || due.d, amount: r.sum ? r.sum.amount : r.got, n: r.sum ? r.sum.n : (r.parts.length || 1)};
+  return !A.can || r.st === 'unk' ? null : false; }
+// a fully paid instalment is written into the contract (date, transfers) — it stays in the history when the bank data of that month is no longer loaded
+function ctFreeze(){ if (!db || !(window.ALLOWX || {}).contr) return; const sec = document.querySelector('section[data-panel="contr"]'); if (!sec || sec.hidden) return; const t = today();
+  for (const c of CT.list){ if (!c.id || ctDaily(c) || CTA.saving[c.id]) continue; const add = {};
+    for (const r of ctAlloc(c).rows){ if (r.fz || r.st !== 'paid' || !r.parts.length || r.parts.some(p => p.src === 'req')) continue; if (ctDiff(t, String(r.paidAt).slice(0, 10)) < 1) continue;
+      add[r.d] = {ok: 1, amt: Math.round(r.got * 100) / 100, dt: r.paidAt, p: r.parts.map(p => ({d: p.dt, a: Math.round(p.amt * 100) / 100, s: p.src, h: p.how || '', x: p.tx, r: p.req || ''})), at: new Date().toISOString()}; }
+    if (!Object.keys(add).length) continue; CTA.saving[c.id] = 1;
+    db.doc('contracts/' + c.id).update({pd: {...(c.pd || {}), ...add}}).then(() => { delete CTA.saving[c.id]; }).catch(e => { console.warn('ct pd', e); CTA.saving[c.id] = 2; }); } }
+const CT_SRC = {mail: 'банкны имэйл', stmt: 'хуулга', req: 'хүсэлт төлөгдсөн — банкны гүйлгээ хараахан ороогүй'};
+const CT_RST = {approved: 'зөвшөөрсөн', pending: 'хүлээгдэж буй', hold: 'түр хүлээлгэсэн', paid: 'шилжүүлсэн'};
+const CT_STX = {paid: 'Төлсөн', part: 'Хэсэгчлэн төлсөн', none: 'Төлөөгүй', unk: 'Шалгах боломжгүй', pre: 'Бүртгэхээс өмнө', fut: 'Хугацаа болоогүй'};
+function ctHistRows(c){ const A = ctAlloc(c); return A.rows.filter(r => (!CT.ha || r.d >= CT.ha) && (!CT.hz || r.d <= CT.hz)); }
+function ctPartsTxt(r){ if (r.man) return `гараар: ${r.man.note || ''} (${r.man.by || ''})`; if (r.sum) return `${r.sum.n} шилжүүлэг, сүүлийн 7 хоногт ${fmt(r.sum.amount)} ₮`;
+  return r.parts.map(p => `${String(p.dt).slice(0, 10)} · ${fmt(p.amt)} ₮ (${CT_SRC[p.src] || p.src || ''}${p.how === 'desc' ? ', банк данснаас татсан' : ''})`).join('; '); }
+function ctHistXls(c){ const R = ctHistRows(c), vis = new Set([...document.querySelectorAll('#ct-hist tr[data-d]')].filter(tr => tr.style.display !== 'none').map(tr => tr.dataset.d)), any = document.querySelector('#ct-hist tr[data-d]');
+  const aoa = [['Гэрээ', c.name || '', c.no ? '№' + c.no : '', c.party || ''], ['Хугацаа', CT.ha || 'эхнээс', CT.hz || 'дуустал'], [], ['№', 'Төлөх өдөр', 'Төлөх дүн', 'Төлсөн', 'Үлдсэн', 'Төлөв', 'Төлсөн огноо', 'Шилжүүлгийн тоо', 'Шилжүүлэг', 'Хүсэлт']];
+  for (const r of R){ if (any && !vis.has(r.d)) continue; aoa.push([r.i + 1, r.d, r.amt, Math.round(Math.min(r.got, 1e15) * 100) / 100, r.st === 'paid' ? 0 : Math.max(0, Math.round((r.amt - r.got) * 100) / 100), CT_STX[r.st] || '', r.st === 'paid' || r.got > 0 ? String(r.paidAt).slice(0, 10) : '', r.sum ? r.sum.n : r.parts.length, ctPartsTxt(r), r.reqs.map(q => CT_RST[q.st] || q.st).join(', ')]); }
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [5, 12, 14, 14, 14, 18, 12, 8, 60, 18].map(w => ({wch: w})); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Төлбөр');
+  XLSX.writeFile(wb, `VIVI_geree_${String(c.no || c.name || '').replace(/[^\wА-Яа-яӨөҮүЁё-]+/g, '_').slice(0, 30)}_${CT.ha || 'ehnees'}_${CT.hz || today()}.xlsx`); }
+function ctHistHtml(c){ const A = ctAlloc(c), t = today(), R = ctHistRows(c), firstOpen = A.rows.find(r => r.d >= t && r.st !== 'paid');
+  const cnt = k => A.rows.filter(r => r.st === k), sum = (L, f) => L.reduce((a, r) => a + f(r), 0), paid = cnt('paid'), part = cnt('part'), none = cnt('none'), left = A.rows.filter(r => r.st !== 'paid' && r.st !== 'pre' && r.st !== 'unk');
+  const log = (c.slog || []).slice(-1)[0];
+  return `<div class="daysum" style="margin-top:8px">Хуваарь: <b>${A.rows.length}</b> удаа${A.rows.length ? ` (${esc(A.rows[0].d)} – ${esc(A.rows.at(-1).d)})` : ''} · нийт <b>${fmt(sum(A.rows, r => r.amt))} ₮</b> · бүрэн төлсөн <b>${paid.length}</b> удаа · төлсөн дүн <b>${fmt(Math.round(sum(paid, r => r.amt) + sum(part, r => r.got)))} ₮</b>${part.length ? ` · <span style="color:var(--warn)">хэсэгчлэн <b>${part.length}</b></span>` : ''}${none.length ? ` · <span style="color:var(--bad)">төлөөгүй <b>${none.length}</b></span>` : ''} · үлдсэн <b>${left.length}</b> удаа, <b>${fmt(sum(left, r => Math.max(0, r.amt - r.got)))} ₮</b>${c.end ? ` · дуусах <b>${esc(c.end)}</b> (${ctLeft(c.end)})` : ''}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><label class="f" style="width:auto">Эхлэх<input type="date" id="ct-ha" value="${esc(CT.ha || '')}"></label><label class="f" style="width:auto">Дуусах<input type="date" id="ct-hz" value="${esc(CT.hz || '')}"></label>${CT.ha || CT.hz ? '<button class="btn" type="button" data-ct-hall="1">Бүгд</button>' : ''}<button class="btn" type="button" data-ct-xls="${esc(c.id)}">⬇ Excel</button>${log ? `<span class="note" title="${esc((c.slog || []).map(l => String(l.at).slice(0, 16).replace('T', ' ') + ' · ' + (l.by || '') + ' · ' + l.n0 + ' удаа / ' + fmt(l.s0) + ' → ' + l.n1 + ' удаа / ' + fmt(l.s1)).join('\n'))}">✎ хуваарь өөрчилсөн ${(c.slog || []).length} удаа — сүүлд ${esc(String(log.at).slice(0, 10))}, ${esc(log.by || '')}</span>` : ''}</div>
+    <div class="tbl" style="margin-top:8px;max-height:460px;overflow:auto"><table><thead><tr><th>#</th><th>Төлөх өдөр</th><th class="n">Төлөх дүн</th><th class="n">Төлсөн</th><th class="n">Үлдсэн</th><th>Төлөв</th><th>Төлсөн огноо</th><th>Шилжүүлэг (банкны бүртгэлээр)</th><th>Хүсэлт</th><th></th></tr></thead><tbody id="ct-hist">${R.map(r => { const rem = r.st === 'paid' ? 0 : Math.max(0, r.amt - r.got), late = r.d < t && (r.st === 'none' || r.st === 'part');
+      const chip = r.st === 'paid' ? `<span class="chip c-ok">✓ Төлсөн${r.man ? ' (гараар)' : ''}</span>` : r.st === 'part' ? `<span class="chip ${late ? 'c-bad' : 'c-warn'}">◐ Хэсэгчлэн${late ? ' — хугацаа хэтэрсэн' : ''}</span>` : r.st === 'none' ? '<span class="chip c-bad">✗ Төлөөгүй</span>' : r.st === 'pre' ? '<span class="note">бүртгэхээс өмнө — шалгаагүй</span>' : r.st === 'unk' ? '<span class="note">шалгах боломжгүй</span>' : ctDiff(r.d, t) <= 3 ? '<span class="chip c-warn">удахгүй</span>' : '<span class="note">хугацаа болоогүй</span>';
+      const parts = r.man ? `<div>✍ ${esc(r.man.note || '')}</div><div class="note">${esc(r.man.by || '')} · ${esc(String(r.man.at || '').slice(0, 16).replace('T', ' '))}</div>` : r.sum ? `<span class="note">${r.sum.n} шилжүүлэг (сүүлийн 7 хоног нийт ${fmt(r.sum.amount)} ₮)</span>` : r.parts.map(p => `<div><span class="mono">${esc(String(p.dt).slice(0, 10))}</span> · <b>${fmt(p.amt)}</b>${Math.abs(p.tx - p.amt) > 1 ? ` <span class="note">(${fmt(p.tx)} ₮-ийн шилжүүлгээс)</span>` : ''} <span class="note">${esc(CT_SRC[p.src] || '')}${p.how === 'desc' ? ' · банк данснаас татсан' : ''}</span></div>`).join('');
+      const reqs = r.reqs.map(q => `<a href="#" data-ct-go="${esc(q.id)}" class="chip ${q.st === 'paid' ? 'c-ok' : 'c-acc'}" title="Хүсэлтийг нээх">${esc(CT_RST[q.st] || q.st)} · ${fmt(q.amt)}</a>`).join(' ');
+      const act = CT.mark === r.d ? `<div class="row" style="gap:4px;flex-wrap:wrap;min-width:220px"><input type="date" id="ct-mk-d" value="${esc(r.d <= t ? r.d : t)}" style="width:140px"><input id="ct-mk-n" data-nofmt placeholder="Тайлбар * (банк өөрөө татсан / бэлнээр…)" style="min-width:180px"><button class="btn primary" type="button" data-ct-mksave="${esc(r.d)}">Хадгалах</button><button class="btn" type="button" data-ct-mk="">Болих</button></div>`
+        : r.fz ? (isOwner ? `<button class="btn" type="button" data-ct-unfz="${esc(r.d)}" title="Хадгалсан төлөвийг арилгаж, банкны бүртгэлээр дахин шалгана (зөвхөн захирал)">↺</button>` : '') : r.st !== 'paid' && r.st !== 'pre' && r.d <= ctAdd(t, 5) && (window.ALLOWX || {}).contr ? `<button class="btn" type="button" data-ct-mk="${esc(r.d)}" title="Банкны бүртгэлд харагдахгүй төлбөр (бэлнээр г.м.)">✍ Төлсөн гэж тэмдэглэх</button>` : '';
+      return `<tr data-d="${esc(r.d)}" class="${late ? 'sev-bad' : firstOpen && firstOpen.d === r.d ? 'sev-warn' : ''}"><td class="note">${r.i + 1}</td><td class="mono">${esc(r.d)}</td><td class="n">${fmt(r.amt)}</td><td class="n">${r.got > 0.5 ? fmt(Math.round(r.got)) : ''}</td><td class="n">${rem > 0.5 && r.st !== 'pre' && r.st !== 'unk' ? fmt(Math.round(rem)) : ''}</td><td>${chip}</td><td class="mono">${r.st === 'paid' || r.got > 0.5 ? esc(String(r.paidAt).slice(0, 10)) : ''}</td><td>${parts}</td><td>${reqs}</td><td>${act}</td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">Энэ хугацаанд төлбөрийн өдөр алга.</td></tr>'}</tbody></table></div>
+    <p class="note" style="margin:6px 0 0">Нэг төлбөрийг хэд хэдэн шилжүүлгээр төлсөн бол бүгд нэмэгдэж, хамгийн эртний төлөгдөөгүй төлбөрт тооцогдоно. Банк зээлийн төлбөрийг данснаас өөрөө татдаг бол хуулгын гүйлгээний утгад гэрээний № эсвэл зээлийн данс байвал автоматаар танина; танигдахгүй бол «✍ Төлсөн гэж тэмдэглэх». Бүрэн төлөгдсөн төлбөр гэрээнд хадгалагдана.</p>`; }
+document.addEventListener('change', e => { if (e.target.id === 'ct-ha' || e.target.id === 'ct-hz'){ CT[e.target.id === 'ct-ha' ? 'ha' : 'hz'] = e.target.value; renderCtDetail(); } });
+document.addEventListener('click', async e => { const t = e.target.closest('[data-ct-hall], [data-ct-xls], [data-ct-go], [data-ct-mk], [data-ct-mksave], [data-ct-unfz]'); if (!t) return; const d = t.dataset, c = CT.list.find(x => x.id === CT.open);
+  if (d.ctGo){ e.preventDefault(); e.stopPropagation(); if (window.VIVI_GO) window.VIVI_GO('?req=' + encodeURIComponent(d.ctGo)); return; }
+  if (!c) return; e.stopPropagation();
+  if (d.ctHall){ CT.ha = ''; CT.hz = ''; return renderCtDetail(); }
+  if (d.ctXls){ try{ ctHistXls(c); }catch(err){ console.warn(err); alert('Excel татаж чадсангүй.'); } return; }
+  if ('ctMk' in d){ CT.mark = d.ctMk || ''; renderCtDetail(); const n = document.getElementById('ct-mk-n'); if (n) n.focus(); return; }
+  if (d.ctMksave){ const dt = (document.getElementById('ct-mk-d') || {}).value || '', note = ((document.getElementById('ct-mk-n') || {}).value || '').trim(), r = ctAlloc(c).by[d.ctMksave]; if (!r) return;
+    if (!dt || note.length < 3){ const n = document.getElementById('ct-mk-n'); if (n){ n.style.outline = '2px solid var(--bad)'; n.focus(); } return; }
+    try{ await db.doc('contracts/' + c.id).update({pd: {...(c.pd || {}), [r.d]: {ok: 1, man: 1, amt: r.amt, dt, note, by: me, at: new Date().toISOString()}}}); CT.mark = ''; if (document.activeElement) document.activeElement.blur(); renderContr(); }catch(err){ console.warn(err); alert('Хадгалж чадсангүй.'); } return; }
+  if (d.ctUnfz){ if (!isOwner || !confirm(`${d.ctUnfz}-ны төлбөрийн хадгалсан төлөвийг арилгаж, банкны бүртгэлээр дахин шалгах уу?`)) return; const pd = {...(c.pd || {})}; delete pd[d.ctUnfz];
+    try{ CTA.saving[c.id] = 3; await db.doc('contracts/' + c.id).update({pd}); setTimeout(() => { delete CTA.saving[c.id]; }, 4000); }catch(err){ alert('Хадгалж чадсангүй.'); } return; }
+}, true);
+
+// ---------- the form: «Тогтмол дүн» / «Хувьсах дүн»; variable — one row per payment date, the amount typed (or pasted from Excel) ----------
+const CTV = {rows: [], lock: new Set()};
+const ctMode = () => { const r = document.querySelector('input[name="ct-mode"]:checked'); return r ? r.value : 'fix'; };
+function ctVDraw(){ const b = document.getElementById('ct-vrows'); if (!b) return;
+  b.innerHTML = CTV.rows.map((r, i) => { const lk = CTV.lock.has(r.d) ? ' disabled' : ''; return `<tr data-i="${i}"><td class="note" style="width:34px">${i + 1}</td><td><input type="date" data-ctv="d" value="${esc(r.d || '')}"${lk}></td><td><input inputmode="decimal" data-ctv="a" value="${r.a ? numFmt(r.a) : ''}" placeholder="дүн ₮"${lk}></td><td style="width:44px">${lk ? '<span class="chip c-ok" title="Төлөгдсөн төлбөр — өөрчлөхгүй">✓</span>' : `<button class="btn" type="button" data-ctv-del="${i}" title="Мөр хасах">✕</button>`}</td></tr>`; }).join('') || '<tr><td class="empty">Мөр алга — «🗓 Огноонуудыг үүсгэх» дарна уу.</td></tr>'; }
+function ctVRead(){ const b = document.getElementById('ct-vrows'); if (!b) return; CTV.rows = [...b.querySelectorAll('tr[data-i]')].map(tr => ({d: tr.querySelector('[data-ctv="d"]').value, a: parseAmt(tr.querySelector('[data-ctv="a"]').value) || 0})); }
+function ctVSync(){ ctVRead(); const v = ctMode() === 'var', ok = CTV.rows.filter(r => r.d && r.a > 0).sort((a, b) => a.d.localeCompare(b.d)), miss = CTV.rows.filter(r => r.d && !(r.a > 0)).length;
+  $('#ct-sched').value = v ? ok.map(r => r.d + ' = ' + r.a).join('\n') : '';
+  const s = document.getElementById('ct-vsum'); if (s) s.innerHTML = `Нийт <b>${ok.length}</b> удаа · <b>${fmt(ok.reduce((a, r) => a + r.a, 0))} ₮</b>${miss ? ` · <span style="color:var(--bad)">${miss} мөрөнд дүн оруулаагүй</span>` : ''}`;
+  if (typeof ctPreview === 'function') ctPreview(); return {ok, miss}; }
+function ctVGen(){ ctVRead(); const old = {}; CTV.rows.forEach(r => { if (r.d) old[r.d] = r.a; });
+  const st = $('#ct-start').value, en = $('#ct-end').value, c = {payDay: $('#ct-day').value, payment: 0, start: st, end: en, freq: $('#ct-freq').value || 'm', sched: ''}, a = st || today(), R = ctDues(c, a, en || ctAdd(a, 365)).slice(0, 400);
+  if (!R.length){ $('#ct-msg').textContent = c.freq === 'm' ? 'Огноонуудыг үүсгэхийн тулд «Сар бүрийн төлөх өдөр», эхлэх ба дуусах огноог оруулна уу.' : 'Огноонуудыг үүсгэхийн тулд эхлэх ба дуусах огноог оруулна уу.'; return false; }
+  const keep = CTV.rows.filter(r => r.d && (r.a > 0 || CTV.lock.has(r.d)) && !R.some(x => x.d === r.d));
+  CTV.rows = R.map(x => ({d: x.d, a: old[x.d] || 0})).concat(keep).sort((x, y) => x.d.localeCompare(y.d)); ctVDraw(); ctVSync(); $('#ct-msg').textContent = en ? '' : 'Дуусах огноо оруулаагүй — 12 сараар үүсгэлээ.'; return true; }
+function ctModeApply(gen){ const v = ctMode() === 'var', pay = $('#ct-pay'), box = document.getElementById('ct-vbox'); if (!pay || !box) return;
+  pay.closest('label').hidden = v; pay.required = !v; box.hidden = !v; if (v && gen && !CTV.rows.length) ctVGen(); else if (v) ctVDraw(); ctVSync(); }
+function ctVLoad(c){ const S0 = c ? ctSched(c) : []; CTV.rows = S0.map(x => ({d: x.d, a: x.amt})); CTV.lock = new Set(Object.keys((c && c.pd) || {}).filter(k => c.pd[k] && c.pd[k].ok));
+  const r = document.querySelector(`input[name="ct-mode"][value="${S0.length ? 'var' : 'fix'}"]`); if (r) r.checked = true; ctModeApply(false); }
+function ctVCheck(){ if (ctMode() !== 'var'){ $('#ct-sched').value = ''; return true; } const {ok, miss} = ctVSync();
+  if (!ok.length){ $('#ct-msg').textContent = 'Хувьсах дүн: хуваарийн мөр бүрт огноо ба дүнг оруулна уу («🗓 Огноонуудыг үүсгэх»).'; return false; }
+  if (miss){ $('#ct-msg').innerHTML = `<b style="color:var(--bad)">Хуваарийн ${miss} мөрөнд дүн оруулаагүй</b> — дүнг бичих эсвэл мөрийг ✕ хасна уу.`; return false; }
+  const dup = ok.find((r, i) => i && ok[i - 1].d === r.d); if (dup){ $('#ct-msg').innerHTML = `<b style="color:var(--bad)">${esc(dup.d)} огноо хоёр удаа орсон.</b>`; return false; }
+  { const st = $('#ct-start'), en = $('#ct-end'); if (!st.value || st.value > ok[0].d) st.value = ok[0].d; if (!en.value || en.value < ok.at(-1).d) en.value = ok.at(-1).d; }   // the schedule is the period
+  $('#ct-pay').value = ''; return true; }
+const ctPDate = s => { let m = String(s).match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/); if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; m = String(s).match(/(\d{1,2})[-./](\d{1,2})[-./](\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+const ctPAmt = s => { let x = String(s).replace(/[₮\s ]/g, ''); if (/,/.test(x) && /\./.test(x)) x = x.lastIndexOf(',') > x.lastIndexOf('.') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, ''); else if (/^\d{1,3}(,\d{3})+$/.test(x)) x = x.replace(/,/g, ''); const v = parseAmt(x); return v > 0 ? v : 0; };
+function ctVPaste(txt, at){ const lines = String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean); if (!lines.length) return false;
+  const P = lines.map(l => { const d = ctPDate(l); let a = 0; const cells = (d ? l.replace(/\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]\d{4}/, '\t') : l).split(/\t|;/).map(x => x.trim()).filter(Boolean); for (const x of cells){ if (/^[\d\s .,₮]+$/.test(x)){ a = ctPAmt(x); if (a) break; } } return {d, a}; }).filter(p => p.d || p.a);
+  if (!P.length || (P.length === 1 && !(P[0].d && P[0].a))) return false; ctVRead();
+  if (P.some(p => p.d)){ for (const p of P){ if (!p.d || CTV.lock.has(p.d)) continue; const r = CTV.rows.find(x => x.d === p.d); if (r){ if (p.a) r.a = p.a; } else CTV.rows.push({d: p.d, a: p.a}); } CTV.rows = CTV.rows.filter(r => r.d).sort((x, y) => x.d.localeCompare(y.d)); }
+  else { let i = Math.max(0, at || 0); for (const p of P){ while (CTV.rows[i] && CTV.lock.has(CTV.rows[i].d)) i++; if (!CTV.rows[i]) CTV.rows.push({d: '', a: 0}); CTV.rows[i].a = p.a; i++; } }
+  ctVDraw(); ctVSync(); return true; }
+document.addEventListener('paste', e => { const box = e.target.closest && e.target.closest('#ct-vbox'); if (!box) return; const txt = (e.clipboardData || window.clipboardData || {getData: () => ''}).getData('text'), tr = e.target.closest('tr[data-i]'); if (ctVPaste(txt, tr ? +tr.dataset.i : 0)) e.preventDefault(); });
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#ct-form')) return;
+  if (e.target.closest('#ct-vgen')){ ctVGen(); return; }
+  if (e.target.closest('#ct-vadd')){ ctVRead(); const last = CTV.rows.filter(r => r.d).at(-1); let d = ''; if (last){ const t = ctDay(last.d); t.setUTCMonth(t.getUTCMonth() + 1); d = t.toISOString().slice(0, 10); } CTV.rows.push({d, a: 0}); ctVDraw(); ctVSync(); const b = document.getElementById('ct-vrows'), i = b && b.querySelector('tr:last-child [data-ctv="a"]'); if (i) i.focus(); return; }
+  const x = e.target.closest('[data-ctv-del]'); if (x){ ctVRead(); CTV.rows.splice(+x.dataset.ctvDel, 1); ctVDraw(); ctVSync(); } });
+document.addEventListener('change', e => { if (e.target.name === 'ct-mode') ctModeApply(true); else if (e.target.closest && e.target.closest('#ct-vrows')) ctVSync(); });
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#ct-vrows')) ctVSync(); });
+{ const _f = ctFill; ctFill = function(c){ _f(c); ctVLoad(c || null); }; }
+setTimeout(() => { try{ ctVLoad(null); }catch(e){} }, 0);
+
 // ---------- 🔔 instalments in «Төлбөрийн хүсэлт»: from N days before the payment day, every day, until the money has gone (overdue stays red) ----------
 function ctDueList(){
   const t = today(), out = [];
@@ -8521,10 +8655,10 @@ function ctDueList(){
     for (const x of ctDues(c, ctAdd(t, -30), ctAdd(t, lead))){
       if (x.d < String(c.createdAt || '').slice(0, 10)) continue;   // before the contract was registered
       const p = ctPaid(c, x); if (p) continue;
-      const left = ctDiff(x.d, t), note = `${c.name}`, rs = r => typeof reqStatus === 'function' ? reqStatus(r) : r.status, req = (S.requests || []).find(r => String(r.note || '').includes(note) && String(r.note || '').includes(x.d) && rs(r) !== 'rejected');
-      if (req && rs(req) === 'paid') continue;   // the request was paid out
+      const left = ctDiff(x.d, t), note = `${c.name}`, rs = r => typeof reqStatus === 'function' ? reqStatus(r) : r.status, RQ = (S.requests || []).filter(r => String(r.note || '').includes(note) && String(r.note || '').includes(x.d) && rs(r) !== 'rejected'), req = RQ.find(r => rs(r) !== 'paid') || (ctDaily(c) ? RQ[0] : null);
+      if (req && rs(req) === 'paid') continue;   // the request was paid out (a part payment by request is counted in the allocation — the rest stays here)
       if (p === null && left < 0) continue;     // no lender account to check against: remind only up to the payment day
-      out.push({c, x, left, req, unknown: p === null}); } }
+      out.push({c, x, left, req, unknown: p === null, owe: ctOwe(c, x)}); } }
   return out.sort((a, b) => a.x.d.localeCompare(b.x.d));
 }
 function renderCtDue(){
@@ -8533,7 +8667,7 @@ function renderCtDue(){
   const ST = {approved: 'зөвшөөрсөн', pending: 'хүлээгдэж буй', hold: 'түр хүлээлгэсэн', paid: 'шилжүүлсэн'};
   box.innerHTML = `<div class="card" style="border-left:4px solid ${L.some(o => o.left < 0) ? 'var(--bad)' : 'var(--warn)'};margin-bottom:10px"><b>🔔 Зээл, гэрээний төлбөр — төлөх хугацаа ойртсон (${L.length})</b>
     <div class="tbl" style="margin-top:6px"><table><tbody>${L.map(o => `<tr class="${o.left < 0 ? 'sev-bad' : o.left === 0 ? 'sev-warn' : ''}">
-      <td><b>${esc(o.c.name)}</b><div class="note">${esc(o.c.party || '')}${o.c.toAcc ? ' · ' + esc(o.c.toAcc) : ''}</div></td><td class="mono">${esc(o.x.d)}</td><td class="n"><b>${fmt(o.x.amt)} ₮</b></td>
+      <td><b>${esc(o.c.name)}</b><div class="note">${esc(o.c.party || '')}${o.c.toAcc ? ' · ' + esc(o.c.toAcc) : ''}</div></td><td class="mono">${esc(o.x.d)}</td><td class="n"><b>${fmt(Math.round(o.owe))} ₮</b>${o.owe < o.x.amt - 0.5 ? `<div class="note">${fmt(o.x.amt)} ₮-өөс ${fmt(Math.round(o.x.amt - o.owe))} ₮ төлсөн</div>` : ''}</td>
       <td><span class="chip ${o.left < 0 ? 'c-bad' : o.left === 0 ? 'c-warn' : 'c-grey'}">${o.left < 0 ? `${-o.left} хоног хэтэрсэн` : o.left === 0 ? 'ӨНӨӨДӨР' : `${o.left} хоногийн дараа`}</span>${o.unknown ? '<div class="note">данс оруулаагүй — төлсөн эсэхийг шалгахгүй</div>' : ''}</td>
       <td>${o.req ? `<span class="chip c-acc">хүсэлт ${esc((s2 => ST[s2] || s2 || 'илгээсэн')(typeof reqStatus === 'function' ? reqStatus(o.req) : o.req.status))}</span>` : (window.ALLOWX || {}).req ? `<button class="btn primary" type="button" data-ct-req="${esc(o.c.id)}" data-ct-due="${esc(o.x.d)}">➕ Хүсэлт үүсгэх</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
     <p class="note" style="margin:4px 0 0">Төлбөр шилжих хүртэл өдөр бүр харагдана (имэйл / хуулгаар шалгана). Гэрээнд «Төлөх данс» оруулаагүй бол шилжсэнийг танихгүй.</p></div>`;
@@ -12221,7 +12355,7 @@ else VIVIFB.start(async () => {
   if (isOwner || ALLOW.daily) db.doc('config/findaily').onSnapshot(s => { FD = s.exists ? s.data() : {}; render(); }, onErr);   // upd180: server daily report status
   (isOwner ? db.collection('chats') : db.collection('chats').where('members', 'array-contains', me)).onSnapshot(s => { CH.chats = s.docs.map(d => ({id: d.id, ...d.data()})); CH.loaded = true; render(); }, onErr);
   if (ALLOW.contr || ALLOW.req) db.collection('contracts').onSnapshot(s => { CT.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
-  db.doc('config/ctset').onSnapshot(s => { const x = s.exists ? s.data() : {}; CTSET.remind = ctRem({remind: x.remind == null ? '3' : x.remind}).join(', ') || '3'; CTSET.html = ''; render(); }, e => console.warn('config/ctset', e));
+  db.doc('config/ctset').onSnapshot(s => { const x = s.exists ? s.data() : {}; CTSET.remind = ctRem({remind: x.remind == null ? '3' : x.remind}).join(', ') || '3'; CTSET.late = Math.max(5, Math.min(120, parseInt(x.late, 10) || 45)); CTSET.html = ''; render(); }, e => console.warn('config/ctset', e));
   db.doc('config/terms').onSnapshot(s => { RCT.cfg = s.exists ? s.data() : null; rcApplyCfg(); if (!document.getElementById('rct-card') || !document.getElementById('rct-card').contains(document.activeElement)){ RCT.draft = null; RCT.html = ''; } RCS.draft = null; RCS.html = ''; render(); }, e => console.warn('config/terms', e));
   db.doc('config/recon').onSnapshot(s => { RCS.cfg = s.exists ? s.data() : null; rcApplyCfg(); RCT.draft = null; RCT.html = ''; if (!document.getElementById('rcs-card') || !document.getElementById('rcs-card').contains(document.activeElement)){ RCS.draft = null; RCS.html = ''; } render(); }, e => console.warn('config/recon', e));
   LZ.fix = () => { if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.doc('config/revfix').onSnapshot(s => { const v = s.exists ? +s.data().limit : NaN; if (isFinite(v) && v >= 0) FIX.LIMIT = v; render(); }, onErr);
