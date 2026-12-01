@@ -418,7 +418,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd236</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd237</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -4853,7 +4853,7 @@ document.addEventListener('change', async e => {
   }catch(err){ alertMsg(err); }
 });
 let editingReq = null;
-function setReqEdit(r){ rqFold(false); window.RQ_SUP = null; window.RQ_REDO = null;
+function setReqEdit(r){ rqFold(false); window.RQ_SUP = null; window.RQ_REDO = null; window.RQ_POS = null;
   editingReq = r ? r.id : null;
   $('#rq-title').textContent = r ? 'Хүсэлт засах' : 'Шинэ төлбөрийн хүсэлт';
   $('#rq-submit').textContent = r ? 'Өөрчлөлтийг хадгалах' : 'Хүсэлт илгээх';
@@ -4890,7 +4890,7 @@ $('#req-form').addEventListener('submit', async e => {
       setReqEdit(null); $('#rq-msg').textContent = 'Хүсэлт засагдлаа.';
     } else {
       const D = window.RQ_DRAFT || null, attachments = (D ? (D.attachments || []) : []).concat(ups), attachId = attachments.length ? attachments[0].id : null, attachType = attachments.length ? attachments[0].type : null;
-      const extra = D ? {fromDraft: D.id, requester: D.createdBy, prNo: typeof rsNo === 'function' ? rsNo(D) : ''} : {}; if (D && D.pos) extra.pos = D.pos;
+      const extra = D ? {fromDraft: D.id, requester: D.createdBy, prNo: typeof rsNo === 'function' ? rsNo(D) : ''} : {}; if (D && D.pos) extra.pos = D.pos; if (!D && window.RQ_POS){ extra.pos = window.RQ_POS; window.RQ_POS = null; }
       if (window.RQ_SUP){ extra.supbill = window.RQ_SUP.id; window.RQ_SUP = null; $('#rq-title').textContent = 'Шинэ төлбөрийн хүсэлт'; $('#rq-cancel-edit').hidden = true; }
       const RD = window.RQ_REDO || null, old = RD ? S.requests.find(x => x.id === RD.id) : null;
       if (RD && (!old || old.replacedBy || old.paidAt)){ $('#rq-msg').textContent = 'Энэ хүсэлтийг дахин илгээх боломжгүй (аль хэдийн солигдсон эсвэл шилжүүлсэн).'; setReqEdit(null); return; }
@@ -10119,7 +10119,7 @@ function renderUpBox(sel, kinds, withAccs){
 // the owner sees every chat (section «👁 Бусад чат»); reading there leaves no trace (no read mark, no membership, no input)
 // the request a notification pointed at stays framed for a few seconds, also when the list is redrawn
 window.VIVI_REQ_HL = () => { const H = window.REQ_HL; if (!H) return; if (Date.now() > H.until){ window.REQ_HL = null; return; } const el = document.querySelector(`[data-req="${CSS.escape(H.id)}"]`); if (!el) return; el.style.outline = '3px solid var(--accent)'; el.style.outlineOffset = '2px'; if (!H.done){ H.done = true; try{ el.scrollIntoView({block: 'center'}); }catch(e){} setTimeout(() => { window.REQ_HL = null; try{ const e2 = document.querySelector(`[data-req="${CSS.escape(H.id)}"]`); if (e2) e2.style.outline = ''; }catch(e){} }, 9000); } };
-const CH = {chats: [], users: {}, open: '', msgs: {}, sub: null, subCid: '', q: '', rec: null, newSel: new Set(), mobileList: true, lim: 60};
+const CH = {chats: [], users: {}, open: '', msgs: {}, sub: null, subCid: '', q: '', rec: null, newSel: new Set(), mobileList: true, lim: 60, qlim: 80, more: {}};
 window.VIVI_CHAT_ON = c => CH.open === c && !CH.mobileList && pVis('chat');
 try{ const q = new URLSearchParams(location.search); if (q.get('c') && q.get('tab') === 'chat'){ CH.open = q.get('c'); CH.mobileList = false; CH.scrollDown = true; } }catch(e){}
 const chName = uid => uid === me ? 'Та' : ((CH.users[uid] || {}).name || S.names[uid] || (CH.users[uid] || {}).email || 'Хэрэглэгч');
@@ -10129,9 +10129,13 @@ const chTitle = c => { if (!c) return ''; if (c.type === 'dm'){ const o = (c.mem
   if (c.type === 'req'){ const r = (S.requests || []).find(x => x.id === c.reqId); return '💳 ' + (r ? `${r.payee} · ${fmt(r.amount)} ₮` : (c.name || 'Хүсэлт')); } return '👥 ' + (c.name || 'Бүлэг'); };
 async function chLoadUsers(){ if (!db) return; try{ const s = await db.collection('users').get(); for (const d of s.docs) CH.users[d.id] = d.data(); }catch(e){ console.warn('users', e); } }
 function chSubMsgs(cid){
-  if (CH.subCid === cid) return; if (CH.sub){ try{ CH.sub(); }catch(e){} } CH.sub = null; CH.subCid = cid; if (!cid || !db) return;
+  if (CH.subCid === cid && CH.subLim === CH.qlim) return; if (CH.sub){ try{ CH.sub(); }catch(e){} } CH.sub = null; CH.subCid = cid; CH.subLim = CH.qlim; if (!cid || !db) return;
   let q = db.collection('msgs').where('cid', '==', cid); if (!isOwner) q = q.where('members', 'array-contains', me);
-  CH.sub = q.onSnapshot(s => { CH.msgs[cid] = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => String(a.at).localeCompare(String(b.at))); renderChatMsgs(); chMarkRead(); }, e => console.warn('msgs', e));
+  const on = (s, lim) => { if (CH.subCid !== cid) return; CH.msgs[cid] = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => String(a.at).localeCompare(String(b.at))); CH.more[cid] = !!lim && s.docs.length >= lim; renderChatMsgs(); chMarkRead(); };
+  const full = () => { CH.sub = q.onSnapshot(s => on(s, 0), e => console.warn('msgs', e)); };
+  if (CH.noIdx || CH.qlim >= 5000){ full(); return; }
+  const lim = CH.qlim;   // the newest «lim» messages only; the index (cid ↑, at ↓ — and with members for staff) may not exist yet → fall back to everything
+  CH.sub = q.orderBy('at', 'desc').limit(lim).onSnapshot(s => on(s, lim), e => { if (e && e.code === 'failed-precondition'){ CH.noIdx = true; const u = (String(e.message || '').match(/https:\/\/console\.firebase\.google\.com\S+/) || [])[0] || ''; console.warn('VIVI chat: index missing — ' + u); if (u){ CH.idxUrl = u; try{ localStorage.setItem('vivi-chat-idx', u); }catch(_){} } if (CH.subCid === cid){ CH.subLim = CH.qlim; full(); } } else console.warn('msgs', e); });
 }
 async function chMarkRead(){ const c = CH.chats.find(x => x.id === CH.open); if (!c || !chIsMember(c) || !chUnread(c) || document.hidden || $('section[data-panel="chat"]').hidden) return;
   try{ await db.doc('chats/' + c.id).update({['read.' + me]: new Date().toISOString()}); }catch(e){ console.warn('read', e); } }
@@ -10159,6 +10163,7 @@ function chCheckNew(){
 }
 
 // ---------- list ----------
+function chIdxNote(){ if (!isOwner || !CH.noIdx) return ''; const u = CH.idxUrl || ''; return `<div class="note" style="margin:4px 0;padding:6px 8px;border:1px dashed var(--line,#ccc);border-radius:8px;white-space:normal">Чатыг хурдасгах индекс Firebase-д үүсээгүй байна — одоогоор бүх түүхийг татаж байна.${u ? ` <a href="${esc(u)}" target="_blank" rel="noopener">Индекс үүсгэх →</a>` : ''}</div>`; }
 function renderChat(){
   if (!pVis('chat')){ const n = CH.chats.filter(chUnread).length, tb = $('#t-chat'); if (tb){ const tx = n ? String(n) : ''; if (tb.textContent !== tx || tb.hidden !== !n){ tb.textContent = tx; tb.hidden = !n; } } return; }   // another menu is open: only the red number
   chCheckNew();
@@ -10186,7 +10191,8 @@ function renderChatMsgs(){
   const box = $('#ch-msgs'); const c = CH.chats.find(x => x.id === CH.open) || CH.pending; if (!c) return;
   const L0 = CH.msgs[c.id] || [], q = CH.q.toLowerCase(), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60, cut = q ? 0 : Math.max(0, L0.length - CH.lim), L = cut ? L0.slice(cut) : L0, oldH = box.scrollHeight;
   let day = '';
-  box.innerHTML = L.length ? (cut ? `<div style="text-align:center;margin:4px 0 8px"><button class="btn" type="button" id="ch-more">⬆ Өмнөх мессежүүд (${cut})</button></div>` : '') + L.map((m, i) => { const mineM = m.by === me, d = localDay(m.at); const sep = d !== day ? `<div class="chat-day">${esc(d)}</div>` : ''; day = d;
+  const moreDb = !q && !cut && CH.more[c.id];
+  box.innerHTML = L.length ? (cut || moreDb ? `<div style="text-align:center;margin:4px 0 8px"><button class="btn" type="button" id="ch-more">⬆ Өмнөх мессежүүд${cut ? ' (' + cut + ')' : ''}</button></div>` : '') + L.map((m, i) => { const mineM = m.by === me, d = localDay(m.at); const sep = d !== day ? `<div class="chat-day">${esc(d)}</div>` : ''; day = d;
     const hit = q && String(m.t || '').toLowerCase().includes(q);
     const files = (m.files || []).map(f => /^image\//.test(f.type) ? `<a href="#" data-file="${esc(f.id)}"><img class="thumb" data-file-img="${esc(f.id)}" alt="зураг" style="max-width:220px"></a>` : `<a href="#" data-file="${esc(f.id)}">📄 ${esc(f.name || 'PDF')}</a>`).join(' ');
     const au = m.au ? `<button class="btn chat-play" data-ch-play="${esc(m.au.id)}" data-type="${esc(m.au.type || '')}">▶ ${m.au.dur ? Math.floor(m.au.dur / 60) + ':' + String(Math.round(m.au.dur % 60)).padStart(2, '0') : ''} дуут мессеж</button>` : '';
@@ -10195,11 +10201,12 @@ function renderChatMsgs(){
       <div class="note" style="text-align:right">${esc(String(fmtDT(m.at)).slice(11, 16))}${last ? (c.type === 'dm' ? (seen.length ? ' · ✓✓ уншсан' : ' · ✓') : ` · уншсан ${seen.length}/${others.length}`) : ''}</div></div></div>`; }).join('')
     : '<div class="empty">Мессеж алга. Эхний мессежээ бичнэ үү.</div>';
   if (typeof hydrateFiles === 'function') hydrateFiles(); else $$('img[data-file-img]').forEach(img => { if (img.src) return; VIVIFB.fileURL(img.dataset.fileImg).then(u => { if (u) img.src = u; }).catch(() => {}); });
+  if (isOwner && CH.noIdx && !box.querySelector('.ch-idx')){ const d = document.createElement('div'); d.className = 'ch-idx'; d.innerHTML = chIdxNote(); box.prepend(d); }
   if (CH.keepTop){ box.scrollTop = box.scrollHeight - oldH; CH.keepTop = false; } else if (atBottom || CH.scrollDown){ box.scrollTop = box.scrollHeight; CH.scrollDown = false; }
 }
 
 // ---------- open / create ----------
-function chOpen(cid, pending){ CH.lim = 60; CH.open = cid; CH.pending = pending || null; CH.mobileList = false; CH.scrollDown = true; renderChat(); renderChatMsgs(); chMarkRead(); }
+function chOpen(cid, pending){ CH.lim = 60; CH.qlim = 80; CH.open = cid; CH.pending = pending || null; CH.mobileList = false; CH.scrollDown = true; renderChat(); renderChatMsgs(); chMarkRead(); }
 const ownerUid = () => Object.keys(CH.users).find(u => String((CH.users[u] || {}).email || '').toLowerCase() === String(VIVIFB.OWNER || '').toLowerCase());
 async function chDm(uid){ const ids = [me, uid].sort(), cid = 'dm_' + ids.join('_'); chOpen(cid, CH.chats.some(c => c.id === cid) ? null : {id: cid, type: 'dm', members: ids, createdBy: me}); }
 // the conversation under a payment request: accountants, the owner, who made it and the employee who asked for it
@@ -10281,7 +10288,7 @@ document.addEventListener('click', async e => {
     const name = ($('#ch-gname') || {}).value || sel.map(chName).join(', '); const cid = db.collection('chats').doc().id;
     try{ await db.doc('chats/' + cid).set({type: 'group', name: name.trim(), members: [me, ...sel], createdBy: me, createdAt: new Date().toISOString(), n: 0, read: {}}); chOpen(cid); }catch(err){ alert('Бүлэг үүсгэж чадсангүй.'); } return; }
   if (e.target.id === 'ch-back'){ CH.mobileList = true; renderChat(); return; }
-  if (e.target.id === 'ch-more'){ CH.lim += 120; CH.keepTop = true; renderChatMsgs(); return; }
+  if (e.target.id === 'ch-more'){ const n = (CH.msgs[CH.open] || []).length; CH.keepTop = true; if (n > CH.lim){ CH.lim += 120; renderChatMsgs(); } else { CH.lim += 200; CH.qlim += 200; e.target.disabled = true; chSubMsgs(CH.open); } return; }
   if (e.target.closest('#ch-send')){ if (CH.rec){ CH.rec.stop(); return; } return chSend(); }
   if (e.target.closest('#ch-mic')) return chMic();
 });
@@ -10290,7 +10297,7 @@ $('#ch-file').addEventListener('change', e => { const f = [...e.target.files]; e
 $('#ch-text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); if (CH.rec){ CH.rec.stop(); return; } chSend(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && CH.rec && !$('section[data-panel="chat"]').hidden){ e.preventDefault(); CH.rec.stop(); } });
 $('#ch-text').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; });
-$('#ch-q').addEventListener('input', e => { CH.q = e.target.value; renderChat(); renderChatMsgs(); });
+$('#ch-q').addEventListener('input', e => { CH.q = e.target.value; if (CH.q && CH.open && CH.more[CH.open]){ CH.qlim = 5000; chSubMsgs(CH.open); } renderChat(); renderChatMsgs(); });
 document.addEventListener('visibilitychange', chMarkRead);
 // a chat button under every payment request (count of messages, ● when unread)
 function chatBtn(r){ const c = CH.chats.find(x => x.id === 'req_' + r.id); return `<button class="btn" data-chat-req="${esc(r.id)}" title="Энэ хүсэлтийн чат">💬${c && c.n ? ' ' + c.n : ''}${c && chUnread(c) ? ' <span style="color:var(--bad)">●</span>' : ''}</button>`; }
@@ -11800,11 +11807,13 @@ function rcvOver(light){ const seen = {}, R = [], runs = (S.runs || []).concat(t
     out.push({k: 'rq|' + q.uid, st: RC_UNIT(ov.store), d: ov.refDate || String(q.at).slice(0, 10), t: ov.refTime || '', no: ov.ref || '', kas: ov.refCashier || '', amt: +ov.payAmt || +ov.refTotal || 0, bamt: +ov.paid || 0, ov: +ov.over || 0, ovq: +ov.over || 0, bank: '', bt: '', why: '', row: null, q}); }
   const T = [], put = (dt, amt, desc, to, src, toAcc) => T.push({d: String(dt).slice(0, 10), dt: String(dt), amt: +amt || 0, desc: desc || '', to: to || '', src, toAcc: normAcc(toAcc)});
   for (const t of S.banktx || []) put(t.dt, t.amount, t.desc, t.toName || t.toAcc, 'mail', t.toAcc); for (const D of Object.values((typeof DR !== 'undefined' && DR.stmt) || {})) for (const t of D.tx || []) put(t.dt || t.d, t.amount, t.desc, t.name || t.cp, 'stmt', t.cp);
-  const used = new Set(), td = today(), key = t => t.d + '|' + Math.round(t.amt);
+  const used = new Set(), td = today(), key = t => t.d + '|' + Math.round(t.amt), txOf = {};
+  if (out.some(o => o.q && o.q.req)){ try{ const mt = matchBank(); for (const t of S.banktx || []){ const m = mt[t.id]; if (m && m.req && m.st === 'ok' && !txOf[m.req]) txOf[m.req] = t; } }catch(e){} }
   for (const o of out.sort((a, b) => a.d.localeCompare(b.d))){ const q = o.q, due = q ? o.ovq : o.ov, cust = q ? normAcc((q.pos.cust || {}).acct) : '';
     o.inc = q && !o.row ? ovrInc(q, light) : {s: 'ok', how: 'run', out: q ? ((OVR.chk[q.uid] || {}).out || []) : []}; if (q && o.row && !ovrOld(q) && !(light && !ovrBg())){ const sig = ovrSig(); if (sig && (OVR.chk[q.uid] || {}).sig !== sig && !OVR.busy[q.uid]) ovrLoad(q, sig); }
     const C = T.concat((o.inc.out || []).map(x => ({...x}))).filter(t => !used.has(key(t)) && t.d >= o.d && t.amt >= due * 0.985 && t.amt <= due * 1.001).sort((a, b) => ((cust && b.toAcc === cust) ? 1 : 0) - ((cust && a.toAcc === cust) ? 1 : 0) || (/буцаа/i.test(b.desc) ? 1 : 0) - (/буцаа/i.test(a.desc) ? 1 : 0) || a.d.localeCompare(b.d)), x = C[0];
-    if (x){ used.add(key(x)); o.back = x; } else { const m = /Буцаасан: (\d{4}-\d\d-\d\d)[^·]*· (\d+)/.exec(o.why); if (m) o.back = {d: m[1], dt: m[1], amt: +m[2], desc: 'хяналтын үеийн хуулгаар', to: ''}; }
+    const viaReq = q && q.req ? txOf[q.req.id] : null; if (viaReq){ o.back = {d: String(viaReq.dt).slice(0, 10), dt: String(viaReq.dt), amt: +viaReq.amount || 0, desc: viaReq.desc || '', to: viaReq.toName || viaReq.toAcc || '', src: 'req', toAcc: normAcc(viaReq.toAcc)}; used.add(key(o.back)); }
+    else if (x && !(q && q.req && !['paid'].includes(reqStatus(q.req)) && !(cust && x.toAcc === cust))){ used.add(key(x)); o.back = x; } else { const m = /Буцаасан: (\d{4}-\d\d-\d\d)[^·]*· (\d+)/.exec(o.why); if (m) o.back = {d: m[1], dt: m[1], amt: +m[2], desc: 'хяналтын үеийн хуулгаар', to: ''}; }
     o.age = Math.max(0, Math.round((Date.parse(td) - Date.parse(o.d)) / 864e5)); o.due = due;
     if (q){ const rq = q.req; o.rq = rq; o.req = rq ? reqStatus(rq) : (q.draft ? 'draft' : ''); o.prNo = (rq && rq.prNo) || (q.draft && q.draft.no) || ''; o.ap = rq ? S.approvals[rq.id] : null; if (!o.back && rq && rq.paidAt) o.mark = String(rq.paidAt).slice(0, 10); o.closed = rq && rq.ovClose ? rq.ovClose : null; }
     else { const rq = (S.requests || []).find(y => !y.replacedBy && !ovrPos(y) && +y.amount >= o.ov * 0.985 && +y.amount <= o.ov * 1.001 && String(y.createdAt || '').slice(0, 10) >= o.d); o.rq = rq || null; o.req = rq ? reqStatus(rq) : ''; o.prNo = (rq && rq.prNo) || ''; }
@@ -11817,14 +11826,20 @@ const RCV_OV = {back: ['✓ буцаасан', 'c-ok'], backq: ['буцааса�
 const OVR_RQ = {draft: 'нягтлан аваагүй', pending: 'эзэмшигч хүлээж буй', hold: 'хүлээлгэсэн', approved: 'зөвшөөрсөн', paid: 'шилжүүлсэн', rejected: 'татгалзсан'};
 const ovrAlert = o => o.s === 'late' || o.s === 'badback' || o.s === 'miss';
 function rcvOverHtml(){ const L = rcvOver().filter(o => RCV.fo === 'all' || o.d >= RCV.a && o.d <= RCV.z || ['wait', 'late', 'miss', 'badback', 'marked'].includes(o.s)), open = L.filter(o => o.s === 'wait' || o.s === 'late'), bad = L.filter(o => o.s === 'badback' || o.s === 'miss'), noRq = L.filter(o => !o.q && (o.s === 'wait' || o.s === 'late'));
-  const rqCell = o => o.q ? `<span class="mono">${esc(o.prNo)}</span><div class="note">${esc(OVR_RQ[o.req] || o.req || '')}${o.ap && o.ap.ovWarn ? ' · ⚠ анхааруулгатай зөвшөөрсөн' : ''}</div>` : `<span class="chip c-warn">POS-д хүсэлт алга</span>${o.req ? `<div class="note">дүнгээр таарсан хүсэлт: ${esc(OVR_RQ[o.req] || o.req)}</div>` : ''}`;
+  const rqCell = o => o.q ? `<span class="mono">${esc(o.prNo || (o.q.pos.manual ? 'Контролоос' : ''))}</span><div class="note">${esc(OVR_RQ[o.req] || o.req || '')}${o.ap && o.ap.ovWarn ? ' · ⚠ анхааруулгатай зөвшөөрсөн' : ''}</div>` : `<span class="chip c-warn">POS-д хүсэлт алга</span>${o.req ? `<div class="note">дүнгээр таарсан хүсэлт: ${esc(OVR_RQ[o.req] || o.req)}</div>` : ''}${!o.back && !o.rq && (isOwner || (window.ALLOWX || {}).req) && canWrite ? `<div><button class="btn" type="button" data-ovr-mk="${esc(o.k)}" style="padding:2px 8px;margin-top:3px">＋ Буцаах хүсэлт үүсгэх</button></div>` : ''}`;
   const incCell = o => { const st = OVR_INC[o.inc.s] || OVR_INC.load; return `<span class="chip ${st[1]}">${st[0]}</span>${o.inc.how === 'run' ? '<div class="note">орлого тулгалтаар</div>' : `<div class="note" style="white-space:normal">${esc(ovrIncTxt(o.inc))}</div>`}`; };
   return `<div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px"><h2 style="margin:0">↩ Өглөг — харилцагчид буцаах илүү төлөлт</h2><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="width:auto">Эхлэх<input type="date" data-rcv-d="a" value="${esc(RCV.a)}" style="width:auto"></label><label class="f" style="width:auto">Дуусах<input type="date" data-rcv-d="z" value="${esc(RCV.z)}" style="width:auto"></label><button class="btn" type="button" data-ovr-re="*">🔄 Дахин шалгах</button><button class="btn" type="button" data-rcv-xl="aro">📥 Excel</button></div></div>
     <p class="note" style="margin:0 0 8px">Жагсаалт хоёр эх сурвалжаас автоматаар гарна: <b>1)</b> кассаас VIVI POS-оор илгээсэн «Илүү шилжүүлсэн мөнгө» хүсэлт (баримтын дугаар, дүнтэй); <b>2)</b> орлого тулгалт хуулгаас өөрөө олсон 10×/100× илүү төлөлт — хүсэлт байхгүй бол «POS-д хүсэлт алга» гэж тэмдэглэнэ. Хүсэлт бүрд үйлчлүүлэгчийн мөнгө <b>үнэхээр дансанд орсон эсэхийг</b> хуулгаас шалгана. Буцаасан эсэхийг гарсан шилжүүлгээс (банкны имэйл, хуулга) хайна.</p>
     <div class="rv-kpis" style="margin-bottom:10px"><div class="${open.length ? 'bad' : 'ok'}"><div class="l">Буцаах ёстой</div><div class="v">${open.length ? fmt0(open.reduce((a, o) => a + o.due, 0)) + ' ₮' : '✓ 0 ₮'}</div><div class="s">${open.length ? open.length + ' тохиолдол' + (noRq.length ? ' · ' + noRq.length + ' нь POS хүсэлтгүй' : '') : 'буцаагаагүй илүү төлөлт алга'}</div></div><div><div class="l">Буцаасан</div><div class="v">${fmt0(L.filter(o => o.back).reduce((a, o) => a + o.back.amt, 0))} ₮</div><div class="s">${L.filter(o => o.back).length} тохиолдол</div></div>${bad.length ? `<div class="bad"><div class="l">⛔ Орлого батлагдаагүй</div><div class="v">${fmt0(bad.reduce((a, o) => a + o.due, 0))} ₮</div><div class="s">${bad.filter(o => o.s === 'badback').length} буцаасан · ${bad.filter(o => o.s === 'miss').length} буцаагаагүй</div></div>` : ''}</div>
     <div class="tbl"><table><thead><tr><th>Огноо</th><th>Дэлгүүр</th><th>Кассчин</th><th>Баримт №</th><th class="n">Баримтын дүн</th><th class="n">Шилжүүлсэн</th><th class="n">Илүү (буцаах)</th><th>Орлого (хуулгаар)</th><th>POS хүсэлт</th><th>Буцаалт</th><th>Төлөв</th></tr></thead><tbody id="aro-list">${L.map(o => { const st = RCV_OV[o.s], b = o.back; return `<tr class="${ovrAlert(o) ? 'sev-bad' : ''}"><td class="mono" style="white-space:nowrap">${esc(o.d)} ${esc(o.t)}</td><td>${esc(o.st)}</td><td>${esc(o.kas)}</td><td class="mono">${esc(o.no)}</td><td class="n">${fmt0(o.amt)}</td><td class="n">${fmt0(o.bamt)}</td><td class="n"><b>${fmt0(o.due)}</b>${o.q && o.row && Math.abs(o.ov - o.ovq) > Math.max(2, o.ov * 0.012) ? `<div class="note">хуулгаар ${fmt0(o.ov)}</div>` : ''}</td><td>${incCell(o)}</td><td>${rqCell(o)}</td><td style="white-space:normal">${b ? esc(b.d) + ' · ' + fmt0(b.amt) + ' ₮' + (b.amt < o.due - 1 ? `<div class="note">${fmt0(o.due - b.amt)} ₮ бага (шимтгэл?)</div>` : '') + (b.to ? `<div class="note">${esc(b.to)}</div>` : '') : o.mark ? esc(o.mark) + '<div class="note">хүсэлт дээр тэмдэглэсэн</div>' : '—'}</td><td style="white-space:normal"><span class="chip ${st[1]}">${st[0]}${o.s === 'wait' || o.s === 'late' ? ' · ' + o.age + ' хоног' : ''}</span>${o.closed ? `<div class="note">${esc(nameOf(o.closed.by))} · ${esc(fmtDT(o.closed.at))} · «${esc(o.closed.reason || '')}»</div>` : ''}${o.s === 'badback' && isOwner && o.rq ? `<div><button class="btn" type="button" data-ovr-close="${esc(o.rq.id)}" style="margin-top:4px">Шалтгаан бичиж хаах</button></div>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">Илүү төлөлт бүртгэгдээгүй.</td></tr>'}</tbody></table></div>
     ${isOwner ? `<div class="row" style="gap:8px;align-items:flex-end;margin-top:10px;flex-wrap:wrap"><label class="f" style="width:auto">Хэд хоногийн дотор буцаах ёстой<input data-rcv-set="ov" inputmode="numeric" data-nofmt value="${RCV.set.ov}" style="width:90px"></label><button class="btn" type="button" data-rcv-setsave="1">Хадгалах</button><span class="note">0 = хугацаагаар шалгахгүй</span></div>` : `<p class="note" style="margin:8px 0 0">Буцаах хугацаа: ${RCV.set.ov} хоног (эзэмшигч тохируулна).</p>`}</div>`; }
-document.addEventListener('click', async e => { let x = e.target.closest('[data-ovr-re]');
+document.addEventListener('click', async e => { let x = e.target.closest('[data-ovr-mk]');
+  if (x){ e.stopPropagation(); const o = rcvOver(true).find(y => y.k === x.dataset.ovrMk); if (!o) return; const code = typeof ktCode === 'function' ? ktCode(o.st) : o.st;
+    showTab('req'); setReqEdit(null); window.RQ_DRAFT = null;
+    window.RQ_POS = {kind: 'overpay', manual: true, uid: 'man_' + (o.no || o.k), id: o.no || '', ref: o.no || '', store: code, cashier: o.kas || '', ov: {ref: o.no || '', store: code, storeName: o.st, refDate: o.d, refTime: String(o.t || '').slice(0, 5), refCashier: o.kas || '', refTotal: o.amt, payAmt: o.amt, payForm: '', payBank: o.bank || '', paid: Math.round(o.amt + o.ov), over: Math.round(o.ov), reqAt: new Date().toISOString(), reqCashier: ''}};
+    $('#rq-amt').value = numFmt(Math.round(o.ov)); $('#rq-note').value = `Илүү төлөлтийн буцаалт · баримт ${o.no || ''} (${o.d}, ${o.st}) · баримт ${fmt0(o.amt)} ₮, шилжүүлсэн ${fmt0(o.amt + o.ov)} ₮`; $('#rq-payee').value = ''; $('#rq-acc').value = '';
+    $('#rq-title').textContent = 'Илүү төлөлтийн буцаалт — баримт ' + (o.no || ''); $('#rq-msg').textContent = 'Үйлчлүүлэгчийн нэр, данс, аль данснаас шилжүүлэхийг бөглөөд «Хүсэлт илгээх» дарна уу. Хүсэлт энэ баримттай холбогдоно.'; $('#rq-cancel-edit').hidden = false; try{ $('#req-form-card').scrollIntoView({behavior: 'smooth', block: 'start'}); }catch(_){} return; }
+  x = e.target.closest('[data-ovr-re]');
   if (x){ e.stopPropagation(); if (x.dataset.ovrRe === '*') OVR.chk = {}; else delete OVR.chk[x.dataset.ovrRe]; if (typeof RCV !== 'undefined') RCV.html = {}; render(); return; }
   x = e.target.closest('[data-ovr-close]'); if (x && isOwner){ e.stopPropagation(); const why = prompt('Орлого батлагдаагүй байхад буцаасан мөнгийг хаах шалтгаан (жишээ: орлого өөр дансанд орсон нь батлагдсан):'); if (!why || !why.trim()) return;
     try{ await db.doc('requests/' + x.dataset.ovrClose).update({ovClose: {by: me, at: new Date().toISOString(), reason: why.trim()}}); try{ db.collection('audit').add({by: me, at: new Date().toISOString(), what: 'overpay close', id: x.dataset.ovrClose, reason: why.trim()}); }catch(_){} RCV.html = {}; render(); }catch(err){ alert('Хадгалж чадсангүй.'); } } }, true);
