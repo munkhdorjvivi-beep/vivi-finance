@@ -418,7 +418,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd235</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd236</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -433,6 +433,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
   <div id="duty-banner" class="duty" hidden></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="today" aria-selected="false">Өнөөдөр</button>
+    <button role="tab" data-tab="apr" aria-selected="false" hidden>✅ Зөвшөөрөх<span class="n" id="t-apr" hidden></span></button>
     <button role="tab" data-tab="req" aria-selected="true">Төлбөрийн хүсэлт<span class="n" id="t-req" hidden></span></button>
     <button role="tab" data-tab="daily" aria-selected="false">Өдрийн тайлан</button>
     <button role="tab" data-tab="anal" aria-selected="false">Борлуулалтын шинжилгээ</button>
@@ -458,6 +459,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 
   <!-- REQUESTS -->
   <!-- upd192: «Өнөөдөр» — what has to be done today, in one place -->
+  <section class="panel" data-panel="apr" hidden><div id="apr-box"></div></section>
   <section class="panel" data-panel="today" hidden>
     <div id="td-kpis"></div>
     <div class="card"><h2 style="margin:0 0 4px">Хийх ажил</h2><p class="note" style="margin:0 0 8px">Улаан тоотой мөр бүр — шийдвэрлэх ажил. «Нээх» дарж тухайн хэсэгт очно.</p><div id="td-list"></div></div>
@@ -1532,6 +1534,7 @@ window.VIVIFB = (() => {
   }
   // ---------- push notifications (Firebase Cloud Messaging) ----------
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!firebase.messaging;
+  try{ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const l = e.data && e.data.viviLink; if (!l) return; if (window.VIVI_GO) window.VIVI_GO(l); else window.VIVI_GO_WAIT = l; }); }catch(e){}
   let swReg = null;
   async function pushToken(ask){
     if (!pushSupported()) return { state: 'unsupported' };
@@ -1541,7 +1544,7 @@ window.VIVIFB = (() => {
       const p = await Notification.requestPermission();
       if (p !== 'granted') return { state: p === 'denied' ? 'denied' : 'off' };
     }
-    swReg = swReg || await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    if (!swReg){ swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js'); try{ swReg.update(); }catch(e){} }
     const token = await firebase.messaging().getToken({ vapidKey: self.VIVI_VAPID_KEY, serviceWorkerRegistration: swReg });
     if (!token) return { state: 'off' };
     await db.collection('pushTokens').doc(token).set({ uid: current.uid, email: String(current.email || '').toLowerCase(), at: new Date().toISOString(), ua: navigator.userAgent.slice(0, 160) });
@@ -1549,6 +1552,7 @@ window.VIVIFB = (() => {
       pushToken.listening = true;
       firebase.messaging().onMessage(p => {           // app is open: show it anyway
         const n = p.notification || {}, link = (p.data && p.data.link) || (p.fcmOptions && p.fcmOptions.link) || '';
+        try{ const q = new URL(link, location.href).searchParams; if (!document.hidden && q.get('tab') === 'chat' && window.VIVI_CHAT_ON && window.VIVI_CHAT_ON(q.get('c'))) return; }catch(e){}
         swReg.showNotification(n.title || 'VIVI', { body: n.body || '', icon: 'icon-192.png', data: { link } });
       });
     }
@@ -4551,6 +4555,8 @@ function renderInner(){
   if (pVis('rqs') || pVis('req')) try{ renderRs(); }catch(e){ console.warn('rs', e); }
   if (thr('contr')) try{ renderContr(); }catch(e){ console.warn('contr', e); }
   try{ renderChat(); }catch(e){ console.warn('chat', e); }
+  try{ aprRender(); }catch(e){ console.warn('apr', e); }
+  try{ window.VIVI_REQ_HL(); }catch(e){}
   if (pVis('hr')) try{ renderHR(); }catch(e){ console.warn('hr', e); }
   if (pVis('pay')) try{ renderFixPay(); }catch(e){ console.warn('fixpay', e); }
   try{ renderNav(); }catch(e){ console.warn('nav', e); }
@@ -10111,8 +10117,11 @@ function renderUpBox(sel, kinds, withAccs){
 // chats/{cid}: type dm|group|req, name, members [uid], last {t, at, by}, n, read {uid: iso}, reqId
 // msgs/{mid}: cid, members (copy, for the rules), by, at, t (text), files [{id, type, name}], au {id, type, dur}, notified
 // the owner sees every chat (section «👁 Бусад чат»); reading there leaves no trace (no read mark, no membership, no input)
-const CH = {chats: [], users: {}, open: '', msgs: {}, sub: null, subCid: '', q: '', rec: null, newSel: new Set(), mobileList: true};
-try{ const q = new URLSearchParams(location.search); if (q.get('c') && q.get('tab') === 'chat') CH.open = q.get('c'); }catch(e){}
+// the request a notification pointed at stays framed for a few seconds, also when the list is redrawn
+window.VIVI_REQ_HL = () => { const H = window.REQ_HL; if (!H) return; if (Date.now() > H.until){ window.REQ_HL = null; return; } const el = document.querySelector(`[data-req="${CSS.escape(H.id)}"]`); if (!el) return; el.style.outline = '3px solid var(--accent)'; el.style.outlineOffset = '2px'; if (!H.done){ H.done = true; try{ el.scrollIntoView({block: 'center'}); }catch(e){} setTimeout(() => { window.REQ_HL = null; try{ const e2 = document.querySelector(`[data-req="${CSS.escape(H.id)}"]`); if (e2) e2.style.outline = ''; }catch(e){} }, 9000); } };
+const CH = {chats: [], users: {}, open: '', msgs: {}, sub: null, subCid: '', q: '', rec: null, newSel: new Set(), mobileList: true, lim: 60};
+window.VIVI_CHAT_ON = c => CH.open === c && !CH.mobileList && pVis('chat');
+try{ const q = new URLSearchParams(location.search); if (q.get('c') && q.get('tab') === 'chat'){ CH.open = q.get('c'); CH.mobileList = false; CH.scrollDown = true; } }catch(e){}
 const chName = uid => uid === me ? 'Та' : ((CH.users[uid] || {}).name || S.names[uid] || (CH.users[uid] || {}).email || 'Хэрэглэгч');
 const chIsMember = c => !!c && (c.members || []).includes(me);
 const chUnread = c => chIsMember(c) && c.last && c.last.by !== me && String(c.last.at || '') > String((c.read || {})[me] || '');
@@ -10151,6 +10160,7 @@ function chCheckNew(){
 
 // ---------- list ----------
 function renderChat(){
+  if (!pVis('chat')){ const n = CH.chats.filter(chUnread).length, tb = $('#t-chat'); if (tb){ const tx = n ? String(n) : ''; if (tb.textContent !== tx || tb.hidden !== !n){ tb.textContent = tx; tb.hidden = !n; } } return; }   // another menu is open: only the red number
   chCheckNew();
   const el = $('#ch-list'); if (!el) return; { const sb = $('#ch-sound'); if (sb) sb.textContent = chSoundOn() ? '🔔' : '🔕'; }
   const q = CH.q.toLowerCase(), M = c => !q || chTitle(c).toLowerCase().includes(q) || String((c.last || {}).t || '').toLowerCase().includes(q);
@@ -10174,9 +10184,9 @@ function renderChatHead(){
 }
 function renderChatMsgs(){
   const box = $('#ch-msgs'); const c = CH.chats.find(x => x.id === CH.open) || CH.pending; if (!c) return;
-  const L = CH.msgs[c.id] || [], q = CH.q.toLowerCase(), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  const L0 = CH.msgs[c.id] || [], q = CH.q.toLowerCase(), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60, cut = q ? 0 : Math.max(0, L0.length - CH.lim), L = cut ? L0.slice(cut) : L0, oldH = box.scrollHeight;
   let day = '';
-  box.innerHTML = L.length ? L.map((m, i) => { const mineM = m.by === me, d = localDay(m.at); const sep = d !== day ? `<div class="chat-day">${esc(d)}</div>` : ''; day = d;
+  box.innerHTML = L.length ? (cut ? `<div style="text-align:center;margin:4px 0 8px"><button class="btn" type="button" id="ch-more">⬆ Өмнөх мессежүүд (${cut})</button></div>` : '') + L.map((m, i) => { const mineM = m.by === me, d = localDay(m.at); const sep = d !== day ? `<div class="chat-day">${esc(d)}</div>` : ''; day = d;
     const hit = q && String(m.t || '').toLowerCase().includes(q);
     const files = (m.files || []).map(f => /^image\//.test(f.type) ? `<a href="#" data-file="${esc(f.id)}"><img class="thumb" data-file-img="${esc(f.id)}" alt="зураг" style="max-width:220px"></a>` : `<a href="#" data-file="${esc(f.id)}">📄 ${esc(f.name || 'PDF')}</a>`).join(' ');
     const au = m.au ? `<button class="btn chat-play" data-ch-play="${esc(m.au.id)}" data-type="${esc(m.au.type || '')}">▶ ${m.au.dur ? Math.floor(m.au.dur / 60) + ':' + String(Math.round(m.au.dur % 60)).padStart(2, '0') : ''} дуут мессеж</button>` : '';
@@ -10185,11 +10195,11 @@ function renderChatMsgs(){
       <div class="note" style="text-align:right">${esc(String(fmtDT(m.at)).slice(11, 16))}${last ? (c.type === 'dm' ? (seen.length ? ' · ✓✓ уншсан' : ' · ✓') : ` · уншсан ${seen.length}/${others.length}`) : ''}</div></div></div>`; }).join('')
     : '<div class="empty">Мессеж алга. Эхний мессежээ бичнэ үү.</div>';
   if (typeof hydrateFiles === 'function') hydrateFiles(); else $$('img[data-file-img]').forEach(img => { if (img.src) return; VIVIFB.fileURL(img.dataset.fileImg).then(u => { if (u) img.src = u; }).catch(() => {}); });
-  if (atBottom || CH.scrollDown){ box.scrollTop = box.scrollHeight; CH.scrollDown = false; }
+  if (CH.keepTop){ box.scrollTop = box.scrollHeight - oldH; CH.keepTop = false; } else if (atBottom || CH.scrollDown){ box.scrollTop = box.scrollHeight; CH.scrollDown = false; }
 }
 
 // ---------- open / create ----------
-function chOpen(cid, pending){ CH.open = cid; CH.pending = pending || null; CH.mobileList = false; CH.scrollDown = true; renderChat(); renderChatMsgs(); chMarkRead(); }
+function chOpen(cid, pending){ CH.lim = 60; CH.open = cid; CH.pending = pending || null; CH.mobileList = false; CH.scrollDown = true; renderChat(); renderChatMsgs(); chMarkRead(); }
 const ownerUid = () => Object.keys(CH.users).find(u => String((CH.users[u] || {}).email || '').toLowerCase() === String(VIVIFB.OWNER || '').toLowerCase());
 async function chDm(uid){ const ids = [me, uid].sort(), cid = 'dm_' + ids.join('_'); chOpen(cid, CH.chats.some(c => c.id === cid) ? null : {id: cid, type: 'dm', members: ids, createdBy: me}); }
 // the conversation under a payment request: accountants, the owner, who made it and the employee who asked for it
@@ -10271,6 +10281,7 @@ document.addEventListener('click', async e => {
     const name = ($('#ch-gname') || {}).value || sel.map(chName).join(', '); const cid = db.collection('chats').doc().id;
     try{ await db.doc('chats/' + cid).set({type: 'group', name: name.trim(), members: [me, ...sel], createdBy: me, createdAt: new Date().toISOString(), n: 0, read: {}}); chOpen(cid); }catch(err){ alert('Бүлэг үүсгэж чадсангүй.'); } return; }
   if (e.target.id === 'ch-back'){ CH.mobileList = true; renderChat(); return; }
+  if (e.target.id === 'ch-more'){ CH.lim += 120; CH.keepTop = true; renderChatMsgs(); return; }
   if (e.target.closest('#ch-send')){ if (CH.rec){ CH.rec.stop(); return; } return chSend(); }
   if (e.target.closest('#ch-mic')) return chMic();
 });
@@ -10288,7 +10299,7 @@ function chatBtn(r){ const c = CH.chats.find(x => x.id === 'req_' + r.id); retur
 // ----- upd182: menu bar order (dark bar: header + main menu, then the white sub-menu strip), request form fold for the owner -----
 function rqFold(fold){ const c = $('#req-form-card'), b = $('#rq-fold'); if (!c || !b) return; c.classList.toggle('collapsed', !!fold); b.textContent = fold ? '＋ Шинэ хүсэлт бичих' : '▲ Хураах'; }
 (function(){ const b = document.getElementById('rq-fold'); if (b) b.addEventListener('click', () => rqFold(!$('#req-form-card').classList.contains('collapsed'))); })();
-const NAV_GROUPS = [['fin', '💰 Санхүү', ['today', 'req', 'rqs', 'sup', 'bank', 'rev', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl', 'flow']],
+const NAV_GROUPS = [['fin', '💰 Санхүү', ['today', 'apr', 'req', 'rqs', 'sup', 'bank', 'rev', 'cash', 'bal', 'pay', 'contr']], ['rep', '📊 Тайлан', ['daily', 'anal', 'pl', 'flow']],
   ['hr', '👥 HR', ['hr']], ['chat', '💬 Чат', ['chat']], ['set', '⚙ Тохиргоо', ['set', 'data']]];
 const navGrpOf = t => (NAV_GROUPS.find(g => g[2].includes(t)) || NAV_GROUPS[0])[0];
 let NAV_G = '';
@@ -11822,7 +11833,7 @@ function ovrNotify(L){ if (!isOwner) return; try{ const bad = L.filter(o => o.s 
     try{ localStorage.setItem('vivi_ovr_seen', JSON.stringify(seen.concat(fresh.map(o => o.k)).slice(-200))); }catch(e){}
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(reg => { for (const o of fresh) reg.showNotification('⛔ VIVI: орлого батлагдаагүй буцаалт', {body: fmt0(o.due) + ' ₮ · ' + o.st + ' · баримт ' + o.no + (o.back && o.back.to ? ' → ' + o.back.to : ''), icon: 'icon-192.png', data: {link: '#aro'}}); }).catch(() => {}); }catch(e){} }
 function rcvRender(){ const B = id => document.querySelector(`nav.tabs button[data-tab="${id}"]`), can = rcvCan(), supB = B('sup');
-  for (const [t] of RCV_TABS){ const b = B(t); if (b) b.hidden = t === 'aro' ? !(isOwner || (window.ALLOWX || {}).rev) : t === 'arl' ? !(isOwner || (window.ALLOWX || {}).contr) : !can; }
+  for (const [t] of RCV_TABS){ const b = B(t); if (b) b.hidden = t === 'aro' ? !(isOwner || (window.ALLOWX || {}).rev) : t === 'arl' ? !(isOwner || (window.ALLOWX || {}).contr) : !can; if (b && typeof permOk === 'function' && !permOk(t)) b.hidden = true; }
   const vis = RCV_TABS.map(x => x[0]).find(t => pVis(t)); if (vis){ rcvNeed(); if (!RCV.need2){ RCV.need2 = true; try{ if (window.VIVI_NEED){ VIVI_NEED('rev'); VIVI_NEED('contr'); } }catch(e){} } }
   else if (!RCV.on){ if (!RCV.t0 && can && db) RCV.t0 = setTimeout(rcvNeed, 6000); return; }   // the counters of the menu appear a few seconds after the start, without opening it
   const all = rcvAll(); rcvBadge(all); if (!vis) return; const box = document.getElementById(vis + '-box'); if (!box || (box.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
@@ -11944,10 +11955,10 @@ function reconXl(wb, XS){ const run = (typeof pendingRun !== 'undefined' && pend
 
 { const _show = showTab; showTab = function(t){ if (t === 'cash') t = 'rev'; if (typeof permOk === 'function' && !permOk(t)){ const f = [...document.querySelectorAll('nav.tabs button')].find(b => !b.hidden && permOk(b.dataset.tab)); if (!f || f.dataset.tab === t) return; t = f.dataset.tab; } try{ perSwap(t); }catch(e){ console.warn('perswap', e); } _show(t); plSwSync(); NAV_G = navGrpOf(t); try{ localStorage.setItem('vivi-tab-' + NAV_G, t); }catch(e){} renderNav(); }; }
 function renderNav(){
-  const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')]; try{ permGate(btns); }catch(e){}
+  const bar = $('#nav-groups'); if (!bar) return; const btns = [...document.querySelectorAll('nav.tabs button')]; try{ permGate(btns); }catch(e){} try{ const ab = btns.find(b => b.dataset.tab === 'apr'); if (ab) ab.hidden = !isOwner; aprBadge(); }catch(e){}
   const cur = btns.find(b => b.getAttribute('aria-selected') === 'true'); if (!NAV_G) NAV_G = navGrpOf(cur ? cur.dataset.tab : 'req');
   const groups = NAV_GROUPS.map(([k, label, tabs]) => { const vis = btns.filter(b => !b.hidden && tabs.includes(b.dataset.tab));
-    const n = vis.reduce((a, b) => { const x = b.querySelector('.n'); return a + (x && !x.hidden ? (+String(x.textContent).replace(/\D/g, '') || 0) : 0); }, 0); return {k, label, vis, n}; }).filter(g => g.vis.length);
+    const n = vis.reduce((a, b) => { const x = b.querySelector('.n'); return a + (x && !x.hidden ? (x.dataset.own != null ? +x.dataset.own || 0 : +String(x.textContent).replace(/\D/g, '') || 0) : 0); }, 0); return {k, label, vis, n}; }).filter(g => g.vis.length);
   if (!groups.some(g => g.k === NAV_G) && groups[0]) NAV_G = groups[0].k;
   const html = groups.length > 1 ? groups.map(g => { const sp = g.label.indexOf(' '), ic = sp > 0 ? g.label.slice(0, sp) : '', tx = sp > 0 ? g.label.slice(sp + 1) : g.label; return `<button data-grp="${g.k}" aria-pressed="${g.k === NAV_G}"><span class="gi">${ic}</span> <span class="gl">${tx}</span>${g.n ? `<span class="n">${g.n}</span>` : ''}</button>`; }).join('') : '';
   if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = groups.length < 2;
@@ -11994,6 +12005,34 @@ const SECTIONS_WH = [['wh','Агуулах (LPP скан)'],['whedit','Агуу�
 const SECTIONS = [['req','Төлбөрийн хүсэлт'],['daily','Өдрийн тайлан'],['bank','Банкны гүйлгээ'],['rev','Орлого тулгалт'],['cash','Бэлэн мөнгө'],['bal','Дансны үлдэгдэл'],['pay','Цалин'],['pl','Дотоод тайлан']];
 const DEFAULT_PERMS = {daily:false, req:true, bank:true, rev:false, cash:true, bal:true, pay:false, pl:false, wh:false, whedit:false, rcv_fc:false, rcv_dr:false, rcv_ns:false, rcv_ht:false, inv:false, invadm:false, reqsub:false, contr:false, hr:false};
 const permsOf = e => ({...DEFAULT_PERMS, ...((ACCESS.perms || {})[e] || {})});
+// ===== upd236: «Зөвшөөрөх» — everything that waits for the owner in one list, and what he decided (archive) =====
+const APR = {a: '', z: '', k: ''};
+function aprPending(){ const out = {req: [], fix: [], pay: []};
+  try{ for (const r of S.requests || []){ if (r.replacedBy) continue; const s = reqStatus(r); if (s === 'pending' || s === 'hold') out.req.push(r); } }catch(e){}
+  try{ out.fix = FIX.list.filter(x => x.status === 'pending'); }catch(e){}
+  try{ out.pay = (PS.lists || []).filter(l => payStatus(l) === 'pending'); }catch(e){}
+  return out; }
+function aprArchive(){ const L = [], inR = d => { const x = String(d || '').slice(0, 10); return x >= APR.a && x <= APR.z; };
+  try{ const R = {}; for (const r of S.requests || []) R[r.id] = r; for (const [id, a] of Object.entries(S.approvals || {})){ if (!a || !a.at || !inR(a.at)) continue; const r = R[id] || {};
+      L.push({at: a.at, k: 'req', kn: 'Төлбөрийн хүсэлт', what: (a.payee || r.payee || '') + (r.note ? ' · ' + r.note : ''), amt: +a.amount || +r.amount || 0, dec: a.decision === 'approved' ? 'зөвшөөрсөн' : a.decision === 'rejected' ? 'татгалзсан' : a.decision || '', ok: a.decision === 'approved', note: (a.comment || '') + (a.ovWarn ? ' · ⚠ анхааруулгатай' : ''), who: r.createdBy ? nameOf(r.createdBy) : '', by: a.by ? nameOf(a.by) : '', id}); } }catch(e){}
+  try{ for (const x of FIX.list){ if (!x.dBy || !x.dAt || !inR(x.dAt)) continue; L.push({at: x.dAt, k: 'fix', kn: 'Орлого тулгалтын шийдвэр', what: (x.store || '') + ' ' + (x.d || '') + ' · ' + (FIX_ACT[x.act] || ['', x.act])[1] + (x.kas ? ' · ' + x.kas : '') + (x.note ? ' · ' + x.note : ''), amt: +x.amt || 0, dec: x.status === 'approved' ? 'баталсан' : 'буцаасан', ok: x.status === 'approved', note: x.dNote || '', who: nameOf(x.by), by: nameOf(x.dBy), id: x.id}); } }catch(e){}
+  try{ for (const l of PS.lists || []){ const d = (PS.decs || {})[l.id] || null; if (!d || !d.at || !inR(d.at)) continue; L.push({at: d.at, k: 'pay', kn: 'Цалингийн жагсаалт', what: perLabel(l) + ' · ' + (l.count || 0) + ' хүн', amt: +l.total || 0, dec: d.decision === 'approved' ? 'зөвшөөрсөн' : d.decision === 'rejected' ? 'татгалзсан' : d.decision || '', ok: d.decision === 'approved', note: d.comment || '', who: l.by ? nameOf(l.by) : '', by: d.by ? nameOf(d.by) : '', id: l.id}); } }catch(e){}
+  return L.filter(x => !APR.k || x.k === APR.k).sort((a, b) => String(b.at).localeCompare(String(a.at))); }
+function aprBadge(){ const b = document.querySelector('nav.tabs button[data-tab="apr"]'), e = document.getElementById('t-apr'); if (!b || !e) return; if (!isOwner) return; const P = aprPending(), n = P.req.length + P.fix.length + P.pay.length, tx = n ? String(n) : '';
+  e.dataset.own = String(P.fix.length); if (e.textContent !== tx || e.hidden !== !n){ e.textContent = tx; e.hidden = !n; } }
+function aprRender(){ const box = document.getElementById('apr-box'); if (!box || !pVis('apr')) return; if (!isOwner){ box.innerHTML = '<div class="card"><p class="note">Зөвхөн эзэмшигчид.</p></div>'; return; } if (!APR.a){ APR.z = today(); APR.a = addD(APR.z, -31); }
+  const P = aprPending(), A = aprArchive(), sig = JSON.stringify([P.req.map(r => r.id + reqStatus(r)), P.fix.map(x => x.id), P.pay.map(l => l.id), A.length, A[0] && A[0].at, APR.a, APR.z, APR.k]); if (sig === APR.sig && box.innerHTML) return; APR.sig = sig;
+  const sec = (t, n, body) => `<div class="card"><h2 style="margin:0 0 8px">${t} ${n ? `<span class="chip c-bad">${n}</span>` : '<span class="chip c-ok">✓ 0</span>'}</h2>${n ? body : '<p class="note" style="margin:0">Хүлээж буй зүйл алга.</p>'}</div>`;
+  box.innerHTML = `<div class="card" style="background:var(--sunk)"><h2 style="margin:0 0 4px">✅ Зөвшөөрөх — таны шийдвэр хүлээж буй бүх зүйл</h2><p class="note" style="margin:0">Төлбөрийн хүсэлт, ${fmt0(FIX.LIMIT)} ₮-өөс дээш зөрүү хаалт (кассчнаас суутгах г.м.), цалингийн жагсаалт — нэг дор. Доор таны шийдвэрлэсэн бүхний архив байна.</p></div>`
+    + sec('💳 Төлбөрийн хүсэлт', P.req.length, `<div class="tbl"><table><thead><tr><th>Огноо</th><th>Хүлээн авагч</th><th class="n">Дүн ₮</th><th>Тайлбар</th><th>Оруулсан</th><th>Төлөв</th><th></th></tr></thead><tbody>${P.req.map(r => `<tr><td class="mono" style="white-space:nowrap">${esc(fmtDT(r.resentAt || r.createdAt))}</td><td><b>${esc(r.payee || '')}</b></td><td class="n"><b>${fmt(r.amount)}</b></td><td class="note" style="white-space:normal">${esc(r.note || '')}${typeof ovrPos === 'function' && ovrPos(r) ? ' <span class="chip c-warn">илүү төлөлтийн буцаалт</span>' : ''}</td><td>${esc(nameOf(r.createdBy))}</td><td>${reqStatus(r) === 'hold' ? '<span class="chip c-warn">хүлээлгэсэн</span>' : '<span class="chip c-acc">шинэ</span>'}</td><td><button class="btn primary" type="button" data-apr-go="?req=${esc(r.id)}" style="padding:2px 10px">Нээх →</button></td></tr>`).join('')}</tbody></table></div>`)
+    + sec('🧾 Орлого тулгалтын шийдвэр', P.fix.length, `<div class="tbl"><table><thead><tr><th>Өдөр</th><th>Дэлгүүр</th><th>Шийдвэр</th><th class="n">Дүн ₮</th><th>Тайлбар</th><th>Оруулсан</th><th></th></tr></thead><tbody>${P.fix.map(x => `<tr><td class="mono">${esc(x.d || '')}</td><td>${esc(x.store || '')}</td><td>${(FIX_ACT[x.act] || ['', x.act]).join(' ')}${x.kas ? ' · <b>' + esc(x.kas) + '</b>' : ''}</td><td class="n"><b>${fmt(x.amt)}</b></td><td class="note" style="white-space:normal">${esc(x.note || '')}</td><td>${esc(nameOf(x.by))}<div class="note">${esc(fmtDT(x.at))}</div></td><td style="white-space:nowrap"><button class="btn primary" type="button" data-fix-dec="${esc(x.id)}|approved" style="padding:2px 10px">✓ Батлах</button> <button class="btn bad" type="button" data-fix-dec="${esc(x.id)}|rejected" style="padding:2px 10px">✗</button></td></tr>`).join('')}</tbody></table></div>`)
+    + sec('👥 Цалингийн жагсаалт', P.pay.length, `<div class="tbl"><table><thead><tr><th>Жагсаалт</th><th class="n">Хүн</th><th class="n">Дүн ₮</th><th></th></tr></thead><tbody>${P.pay.map(l => `<tr><td><b>${esc(perLabel(l))}</b></td><td class="n">${l.count || 0}</td><td class="n"><b>${fmt(l.total)}</b></td><td><button class="btn primary" type="button" data-apr-go="?tab=pay" style="padding:2px 10px">Нээх →</button></td></tr>`).join('')}</tbody></table></div>`)
+    + `<div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px"><h2 style="margin:0">🗄 Шийдвэрлэсэн — архив</h2><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="width:auto">Төрөл<select id="apr-k" style="width:auto"><option value="">Бүгд</option><option value="req"${APR.k === 'req' ? ' selected' : ''}>Төлбөрийн хүсэлт</option><option value="fix"${APR.k === 'fix' ? ' selected' : ''}>Орлого тулгалт</option><option value="pay"${APR.k === 'pay' ? ' selected' : ''}>Цалин</option></select></label><label class="f" style="width:auto">Эхлэх<input type="date" id="apr-a" value="${esc(APR.a)}" style="width:auto"></label><label class="f" style="width:auto">Дуусах<input type="date" id="apr-z" value="${esc(APR.z)}" style="width:auto"></label><button class="btn" type="button" id="apr-xl">📥 Excel</button></div></div>
+      <div class="note" style="margin-bottom:6px">${A.length} шийдвэр · зөвшөөрсөн ${fmt0(A.filter(x => x.ok).reduce((a, x) => a + x.amt, 0))} ₮</div>
+      <div class="tbl"><table><thead><tr><th>Хэзээ</th><th>Төрөл</th><th>Юу</th><th class="n">Дүн ₮</th><th>Шийдвэр</th><th>Тайлбар</th><th>Оруулсан</th><th>Шийдсэн</th></tr></thead><tbody id="apr-arch">${A.slice(0, 500).map(x => `<tr><td class="mono" style="white-space:nowrap">${esc(fmtDT(x.at))}</td><td>${esc(x.kn)}</td><td style="white-space:normal">${esc(x.what)}</td><td class="n">${fmt(x.amt)}</td><td><span class="chip ${x.ok ? 'c-ok' : 'c-bad'}">${esc(x.dec)}</span></td><td class="note" style="white-space:normal">${esc(x.note)}</td><td>${esc(x.who)}</td><td>${esc(x.by)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Энэ хугацаанд шийдвэр алга.</td></tr>'}</tbody></table></div></div>`; }
+document.addEventListener('click', e => { const g = e.target.closest('[data-apr-go]'); if (g){ if (window.VIVI_GO) VIVI_GO(g.dataset.aprGo); return; }
+  if (e.target.id === 'apr-xl'){ const X = window.XLSX, wb = X.utils.book_new(), A = aprArchive(), ws = X.utils.aoa_to_sheet([['Хэзээ', 'Төрөл', 'Юу', 'Дүн', 'Шийдвэр', 'Тайлбар', 'Оруулсан', 'Шийдсэн']].concat(A.map(x => [fmtDT(x.at), x.kn, x.what, x.amt, x.dec, x.note, x.who, x.by]))); ws['!cols'] = [18, 24, 60, 14, 14, 40, 20, 20].map(w => ({wch: w})); X.utils.book_append_sheet(wb, ws, 'Шийдвэр'); X.writeFile(wb, 'VIVI_shiidver_' + APR.a + '_' + APR.z + '.xlsx'); } });
+document.addEventListener('change', e => { if (e.target.id === 'apr-a' || e.target.id === 'apr-z' || e.target.id === 'apr-k'){ APR[e.target.id.slice(4)] = e.target.value; APR.sig = ''; aprRender(); } });
 // ===== upd231: rights per menu and submenu (like the VIVI POS panel) =====
 // config/access: emails (may sign in) · tabs[email] = {tab: true} (what the person sees and works in) · perms[email] (derived from tabs — the Firestore rules read these) · names · log
 const PT = [
@@ -12153,7 +12192,7 @@ else VIVIFB.start(async () => {
   else if (![...document.querySelectorAll('nav.tabs button')].some(b => !b.hidden)) gate('Агуулахын ажил <b>VIVI POS самбар</b> руу шилжсэн: <a href="https://munkhdorjvivi-beep.github.io/vivi-pos/panel.html">POS самбар нээх</a>', true);
   // ----- start: only what the first screen needs (requests, bank KPI, cash KPI, balances, chat); every other part loads when its tab is first opened -----
   const LZ = {}, need = k => { const f = LZ[k]; if (!f) return; delete LZ[k]; try{ const t0 = performance.now(); f(); PERF.lazy[k] = Math.round(performance.now() - t0); }catch(e){ console.warn('lazy', k, e); } };
-  const LZ_TAB = {today: [], req: [], sup: ['stmt'], bank: ['stmt'], rev: ['runs', 'daily', 'stmt', 'fix', 'data'], cash: ['runs', 'fix'], bal: ['runs', 'stmt', 'daily'], pay: ['pay', 'fix', 'data'], pl: ['pl', 'pay', 'runs', 'stmt', 'daily', 'data'],
+  const LZ_TAB = {apr: ['fix', 'pay'], today: [], req: [], sup: ['stmt'], bank: ['stmt'], rev: ['runs', 'daily', 'stmt', 'fix', 'data'], cash: ['runs', 'fix'], bal: ['runs', 'stmt', 'daily'], pay: ['pay', 'fix', 'data'], pl: ['pl', 'pay', 'runs', 'stmt', 'daily', 'data'],
     wh: ['wh'], rcv: ['wh'], inv: ['inv'], hr: ['hr', 'pay'], daily: ['daily', 'runs', 'stmt', 'snap', 'data'], anal: ['daily', 'snap'], rot: ['daily', 'snap'], data: ['data', 'daily', 'snap', 'runs', 'stmt'],
     flow: ['stmt', 'runs', 'daily', 'data', 'pl'], contr: ['stmt'], set: ['audit']};
   window.VIVI_NEED = t => (LZ_TAB[t] || []).forEach(need);
@@ -12161,6 +12200,9 @@ else VIVIFB.start(async () => {
   if (ALLOW.req) db.collection('reqdraft').onSnapshot(s => { RS.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(RS.list.map(x => x.createdBy)); render(); }, onErr);
   else if (ALLOW.reqsub) db.collection('reqdraft').where('createdBy', '==', me).onSnapshot(s => { RS.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
   chLoadUsers().then(render);
+  { let hidAt = 0, last = 0; const kick = () => { const now = Date.now(); if (now - last < 20000) return; last = now; try{ db.disableNetwork().then(() => db.enableNetwork()).then(() => render()).catch(() => {}); }catch(e){} };
+    document.addEventListener('visibilitychange', () => { if (document.hidden){ hidAt = Date.now(); return; } if (hidAt && Date.now() - hidAt > 15000) kick(); else render(); });
+    window.addEventListener('online', kick); window.addEventListener('pageshow', ev => { if (ev.persisted) kick(); }); }
   if (isOwner || ALLOW.daily) db.doc('config/findaily').onSnapshot(s => { FD = s.exists ? s.data() : {}; render(); }, onErr);   // upd180: server daily report status
   (isOwner ? db.collection('chats') : db.collection('chats').where('members', 'array-contains', me)).onSnapshot(s => { CH.chats = s.docs.map(d => ({id: d.id, ...d.data()})); CH.loaded = true; render(); }, onErr);
   if (ALLOW.contr || ALLOW.req) db.collection('contracts').onSnapshot(s => { CT.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
@@ -12254,17 +12296,23 @@ else VIVIFB.start(async () => {
     catch(err){ console.warn(err); alert('Мэдэгдэл асааж чадсангүй: ' + (err.code || err.message || '')); }
     finally{ $('#push-btn').disabled = false; }
   });
-  // deep link from a notification: ?req=ID or ?tab=bank
-  const qp = new URLSearchParams(location.search);
-  if (qp.get('tab')) showTab(qp.get('tab'));
-  if (qp.get('rec')){ showTab('req'); setRcMode('rec'); }
-  if (qp.get('req')){
-    showTab('req'); reqFilter = 'all'; $$('#req-filter button').forEach(x => x.setAttribute('aria-pressed', x.dataset.f === 'all'));
-    const want = qp.get('req'); let tries = 0;
-    const seek = () => { const el = document.querySelector(`[data-req="${CSS.escape(want)}"]`); if (el){ el.scrollIntoView({block:'center'}); el.style.outline = '2px solid var(--accent)'; setTimeout(() => el.style.outline = '', 4000); } else if (++tries < 20) setTimeout(seek, 300); };
-    setTimeout(seek, 300);
-  }
-  if (qp.toString()) history.replaceState(null, '', location.pathname);
+  // deep link from a notification: ?req=ID · ?tab=chat&c=CHAT · ?tab=bank … — at start, and later whenever a notification is tapped (message from the service worker)
+  const goLink = qp => { try{
+    if (qp.get('rec')){ showTab('req'); setRcMode('rec'); return; }
+    if (qp.get('req')){
+      showTab('req'); reqFilter = 'all'; $$('#req-filter button').forEach(x => x.setAttribute('aria-pressed', x.dataset.f === 'all')); render();
+      const want = qp.get('req'); let tries = 0;
+      window.REQ_HL = {id: want, until: Date.now() + 9000, done: false};
+      const seek = () => { if (!window.REQ_HL || window.REQ_HL.id !== want) return; const el = document.querySelector(`[data-req="${CSS.escape(want)}"]`); if (el){ window.VIVI_REQ_HL(); } else if (++tries < 30) setTimeout(seek, 300); };
+      setTimeout(seek, 250); return; }
+    const tab = qp.get('tab'), c = qp.get('c'); if (!tab) return;
+    if (tab === 'chat'){ showTab('chat'); if (c){ try{ chOpen(c); }catch(e){ CH.open = c; CH.mobileList = false; render(); } } return; }
+    if (tab === 'contr' && c){ try{ CT.open = c; }catch(e){} }
+    showTab(tab); }catch(e){ console.warn('link', e); } };
+  window.VIVI_GO = link => { try{ goLink(new URL(String(link), location.href).searchParams); }catch(e){} };
+  { const qp = new URLSearchParams(location.search); if ([...qp.keys()].length){ goLink(qp); try{ history.replaceState(null, '', location.pathname + location.hash); }catch(e){} } }
+  if (window.VIVI_GO_WAIT){ const l = window.VIVI_GO_WAIT; window.VIVI_GO_WAIT = null; setTimeout(() => VIVI_GO(l), 50); }
+  try{ if (isOwner) setTimeout(() => { try{ VIVI_NEED('apr'); }catch(e){} }, 3000); }catch(e){}
   if (isOwner){
     db.doc('config/notify').onSnapshot(d => { $('#nt-unapproved').checked = !!(d.exists && d.data().unapproved); }, onErr);
     $('#nt-unapproved').addEventListener('change', e => db.doc('config/notify').set({unapproved: e.target.checked}, {merge:true}).catch(onErr));
