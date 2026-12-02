@@ -347,6 +347,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
 #dr-custom[hidden],#pl-custom[hidden],#bank-custom[hidden]{display:inline-flex!important}
 #dr-range [data-f="custom"],#pl-range [data-f="custom"],#bank-range [data-f="custom"]{display:none}
 .xh-sub{color:var(--badge,#d7192f);font-weight:600}
+.hra-t td{padding:2px 3px}.hra-t input,.hra-t select{width:100%;min-width:96px}.hr-cnt td{border-top:1px solid var(--line)}
 .ct-vt td{padding:3px 4px}.ct-vt input{width:100%;min-width:110px}
 #ct-detail-in{position:sticky;left:0;min-width:0;max-width:100%}#ct-hist td{white-space:normal;vertical-align:top}#ct-hist td.mono,#ct-hist td.n{white-space:nowrap}#ct-hist td:nth-child(8){min-width:230px}#ct-detail-in .banner .btn{white-space:normal;text-align:left}
 #td-close-x{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);line-height:1.8}
@@ -420,7 +421,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd239</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd240</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -453,7 +454,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
     <button role="tab" data-tab="rqs" aria-selected="false">Хүсэлт гаргах</button>
     <button role="tab" data-tab="sup" aria-selected="false">🤝 Нийлүүлэгчийн тооцоо<span class="n" id="t-sup" hidden></span></button>
     <button role="tab" data-tab="contr" aria-selected="false">Гэрээ<span class="n" id="t-ct" hidden></span></button>
-    <button role="tab" data-tab="hr" aria-selected="false">HR</button>
+    <button role="tab" data-tab="hr" aria-selected="false">HR<span class="n" id="t-hr" hidden></span></button>
     <button role="tab" data-tab="chat" aria-selected="false">💬 Чат<span class="n" id="t-chat" hidden></span></button>
     <button role="tab" data-tab="set" aria-selected="false" id="tab-set" hidden>Тохиргоо</button>
     <button role="tab" data-tab="data" aria-selected="false">Өгөгдлийн төлөв</button>
@@ -1245,9 +1246,10 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
     <div id="hr-alert"></div>
     <div class="kpis" id="hr-kpis"></div>
     <div class="card">
-      <div class="filter chips" id="hr-tabs"><button data-t="emp" aria-pressed="true">👤 Ажилтнууд</button><button data-t="sch" aria-pressed="false">📅 Хуваарь, ирц</button><button data-t="lv" aria-pressed="false">🌴 Чөлөө, амралт</button><button data-t="rec" aria-pressed="false">🧲 Шинэ ажилтан, гарсан</button><button data-t="ord" aria-pressed="false">📜 Тушаал</button><button data-t="att" aria-pressed="false">⏱ Ирц (апп)</button></div>
+      <div class="filter chips" id="hr-tabs"><button data-t="emp" aria-pressed="true">👤 Ажилтнууд</button><button data-t="sch" aria-pressed="false">📅 Хуваарь, ирц</button><button data-t="lv" aria-pressed="false">🌴 Чөлөө, амралт</button><button data-t="ank" aria-pressed="false">📝 Анкет</button><button data-t="rec" aria-pressed="false">🧲 Сул орон тоо, гарсан</button><button data-t="ord" aria-pressed="false">📜 Тушаал</button><button data-t="att" aria-pressed="false">⏱ Ирц (апп)</button></div>
       <div class="filter chips" id="hr-org" style="margin-top:8px"></div>
       <div data-hr="ord" style="margin-top:10px" hidden><div id="hro-box"></div></div>
+      <div data-hr="ank" style="margin-top:10px" hidden><div id="hra-box"></div></div>
 
       <!-- employees -->
       <div data-hr="emp" style="margin-top:10px">
@@ -1271,6 +1273,13 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
           <div class="filter chips" id="hr-mode"><button data-m="plan" aria-pressed="true">Хуваарь</button><button data-m="att" aria-pressed="false">Ирц</button></div>
           <label class="f" style="width:auto">Тэмдэглэгээ<select id="hr-code" style="width:auto"></select></label>
         </div>
+        <div class="row" id="hr-sch-tools" style="gap:6px;flex-wrap:wrap;align-items:flex-end;margin:8px 0 2px">
+          <label class="f" style="width:auto">Хэнд<select id="hr-fill-who" style="width:auto"></select></label>
+          <label class="f" style="width:auto">Хэв маяг<select id="hr-fill-pat" style="width:auto"><option value="5">Да–Ба ажиллана (5/2)</option><option value="6">Да–Бя ажиллана (6/1)</option><option value="all">Өдөр бүр</option><option value="2/2">2 ажил / 2 амар</option><option value="3/3">3 ажил / 3 амар</option><option value="4/2">4 ажил / 2 амар</option><option value="5/2">5 ажил / 2 амар (ээлжээр)</option><option value="1/1">1 ажил / 1 амар</option></select></label>
+          <label class="f" style="width:auto" title="Ээлжийн хэв маяг эхлэх өдөр">Эхлэх өдөр<input id="hr-fill-d" type="number" min="1" max="31" value="1" data-nofmt style="width:64px"></label>
+          <label style="display:flex;gap:4px;align-items:center;font-weight:400"><input type="checkbox" id="hr-fill-over" style="width:auto"> дарж бичих</label>
+          <button class="btn primary" type="button" id="hr-fill-go">▦ Бөглөх</button><button class="btn" type="button" id="hr-fill-copy">⧉ Өмнөх сараас хуулах</button><button class="btn" type="button" id="hr-sch-xl">📥 Excel</button><span class="note" id="hr-fill-msg" style="white-space:normal"></span></div>
+        <p class="note" style="margin:4px 0" id="hr-sch-legend"></p>
         <p class="note" style="margin:6px 0" id="hr-sch-note"></p>
         <div class="tbl" style="overflow:auto"><table class="hr-grid"><thead id="hr-sch-head"></thead><tbody id="hr-sch-body"></tbody></table></div>
       </div>
@@ -1292,7 +1301,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <!-- the employee app: check-ins → the month for payroll; stores (printed QR + GPS); shift times -->
       <div data-hr="att" style="margin-top:10px" hidden>
         <h3 style="margin:4px 0 6px">💰 Сарын ирц — цалин бодоход</h3>
-        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="width:auto">Сар<input type="month" id="hr-att-m" style="width:auto"></label><button class="btn primary" type="button" id="hr-att-x">📥 Нягтланд Excel</button><span class="note" id="hr-att-pl"></span></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="width:auto">Сар<input type="month" id="hr-att-m" style="width:auto"></label><label class="f" style="width:auto">эсвэл: эхлэх<input type="date" id="hr-att-a" style="width:auto"></label><label class="f" style="width:auto">дуусах<input type="date" id="hr-att-z" style="width:auto"></label><button class="btn" type="button" id="hr-att-rx">Бүтэн сар</button><button class="btn primary" type="button" id="hr-att-x">📥 Нягтланд Excel</button><span class="note" id="hr-att-pl"></span></div>
         <div class="tbl" style="overflow:auto;max-height:520px;margin-top:6px"><table><thead><tr><th>Ажилтан</th><th class="n">Хуваарьт өдөр</th><th class="n">Ирсэн өдөр</th><th class="n">Ажилласан цаг</th><th class="n">Илүү цаг</th><th class="n">Хоцорсон (удаа / мин)</th><th class="n">Тасалсан</th><th class="n">Цалинтай чөлөө</th><th class="n">Өвчтэй</th><th class="n">Цалингүй</th><th class="n">Явахаа бүртгээгүй</th><th class="n">Цалингийн хүснэгтэд (зөрүү)</th></tr></thead><tbody id="hr-att-mon"></tbody></table></div>
         <h3 style="margin:16px 0 6px">📋 Өдрийн ирц</h3>
         <div class="row" style="gap:8px;align-items:flex-end"><label class="f" style="width:auto">Өдөр<input type="date" id="hr-att-d" style="width:auto"></label><span class="note">Мартсан, буруу бүртгэсэн бол ✏️ дарж засна (засвар нь тухайн өдрийн бүртгэлийг орлоно).</span></div>
@@ -4565,7 +4574,7 @@ function renderInner(){
   try{ renderChat(); }catch(e){ console.warn('chat', e); }
   try{ aprRender(); }catch(e){ console.warn('apr', e); }
   try{ window.VIVI_REQ_HL(); }catch(e){}
-  if (pVis('hr')) try{ renderHR(); }catch(e){ console.warn('hr', e); }
+  if (pVis('hr')) try{ renderHR(); }catch(e){ console.warn('hr', e); } else try{ hrBadges(); }catch(e){}
   if (pVis('pay')) try{ renderFixPay(); }catch(e){ console.warn('fixpay', e); }
   try{ renderNav(); }catch(e){ console.warn('nav', e); }
   if (pVis('daily')) try{ renderDaily(); }catch(e){ console.warn('daily', e); }
@@ -9268,8 +9277,8 @@ function renderHR(){
     + `<div class="kpi"><div class="l">👶 Декреттэй</div><div class="v">${cur.filter(e => e.status === 'maternity').length}</div><div class="s">${cur.filter(e => e.status === 'maternity').sort((a, b) => String(a.matTo).localeCompare(String(b.matTo))).slice(0, 3).map(e => esc(hrName(e)) + ' → ' + esc(e.matTo || '?')).join(' · ') || '—'}</div></div>`
     + `<div class="kpi"><div class="l">Өнөөдөр чөлөөтэй</div><div class="v">${nowOff.length}</div><div class="s">${nowOff.slice(0, 4).map(l => esc(hrName(hrById(l.emp)))).join(' · ') || '—'}</div></div>`
     + `<div class="kpi"><div class="l">${y} онд гарсан / орсон</div><div class="v">${hrEmps().filter(e => String(e.end || '').startsWith(y)).length} / ${hrEmps().filter(e => String(e.start || '').startsWith(y)).length}</div><div class="s">сул орон тоо: ${HR.rec.filter(v => v.status !== 'closed').reduce((s, v) => s + (+v.n || 1), 0)}</div></div>`;
-  $$('#hr-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === HR.t))); $$('[data-hr]').forEach(x => x.hidden = x.dataset.hr !== HR.t); hrOrgChips();
-  if (HR.t === 'emp') hrRenderEmp(); else if (HR.t === 'sch') hrRenderSch(); else if (HR.t === 'lv') hrRenderLv(); else if (HR.t === 'att') hrRenderAtt(); else if (HR.t === 'ord') hroRender(); else hrRenderRec();
+  $$('#hr-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === HR.t))); $$('[data-hr]').forEach(x => x.hidden = x.dataset.hr !== HR.t); hrOrgChips(); try{ hrBadges(); }catch(e){ console.warn(e); }
+  if (HR.t === 'emp') hrRenderEmp(); else if (HR.t === 'sch') hrRenderSch(); else if (HR.t === 'lv') hrRenderLv(); else if (HR.t === 'att') hrRenderAtt(); else if (HR.t === 'ord') hroRender(); else if (HR.t === 'ank') hraRender(); else hrRenderRec();
 }
 // ===== upd239: HR — ажил олгогч (компани / хувь хүн) ба тушаал: загвараар үүсгэх, дугаарлах, хэвлэх, бүртгэл; тушаал нь ажилтны картыг өөрөө шинэчилнэ =====
 const HRO = {list: [], cfg: {}, f: {a: '', z: '', type: '', q: '', st: ''}, dlg: null, sel: new Set(), err: ''};
@@ -9332,8 +9341,8 @@ const hroOv = html => { hroClose(true); const o = document.createElement('div');
 function hroClose(keep){ const o = document.getElementById('hro-dlg'); if (o) o.remove(); if (!keep) HRO.dlg = null; }
 const hroG = id => (document.getElementById(id) || {}).value || '';
 function hroFields(){ const f = {}; for (const k of Object.keys(HRO_FL)){ const el = document.getElementById('hro-f-' + k); if (el) f[k] = HRO_FL[k][1] === 'amt' ? (parseAmt(el.value) || 0) : el.value.trim(); } return f; }
-function hroDlg(empId, id){ const o = id ? HRO.list.find(x => x.id === id) : null, e = o ? (hrById(o.emp) || {}) : empId ? hrById(empId) : {}; if (empId && !e) return; if (!o && empId && !e.org){ alert('Эхлээд ажилтны картад «Ажил олгогч»-ийг сонгоно уу (компани эсвэл хувь хүн).'); return; }
-  HRO.dlg = {id: id || '', emp: o ? o.emp : (empId || '')}; const gen = !HRO.dlg.emp, type = o ? o.type : gen ? 'gen' : (e.start ? 'pay' : 'hire_trial'), org = o ? o.org : gen ? (HR.org && HR.org !== '-' ? HR.org : 'co') : e.org, ro = o && o.st === 'void';
+function hroDlg(empId, id, type0){ const o = id ? HRO.list.find(x => x.id === id) : null, e = o ? (hrById(o.emp) || {}) : empId ? hrById(empId) : {}; if (empId && !e) return; if (!o && empId && !e.org){ alert('Эхлээд ажилтны картад «Ажил олгогч»-ийг сонгоно уу (компани эсвэл хувь хүн).'); return; }
+  HRO.dlg = {id: id || '', emp: o ? o.emp : (empId || '')}; const gen = !HRO.dlg.emp, type = o ? o.type : gen ? 'gen' : type0 || (e.start ? 'pay' : 'hire_trial'), org = o ? o.org : gen ? (HR.org && HR.org !== '-' ? HR.org : 'co') : e.org, ro = o && o.st === 'void';
   hroOv(`<div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">${o ? 'Тушаал № ' + esc(o.no) : 'Шинэ тушаал'}${o && o.st === 'void' ? ' <span class="chip c-bad">хүчингүй</span>' : ''}</h2><button class="btn" type="button" id="hro-x">✕</button></div>
     <div class="note" style="margin:2px 0 10px">${gen ? 'Ерөнхий тушаал — ажилтанд хамаарахгүй' : esc((e.ovog ? e.ovog + ' ' : '') + (e.name || o && o.empName || '')) + ' · ' + esc(e.pos || '') + ' · ' + esc(e.unit || '')}</div>
     <div class="grid"><label class="f">Ажил олгогч<select id="hro-org" ${gen && !o ? '' : 'disabled'}>${hrOrgs().map(x => `<option value="${x.id}"${x.id === org ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
@@ -9409,9 +9418,10 @@ function hroSetDlg(){ if (!isOwner) return; const yy = today().slice(2, 4), last
     ${hrOrgs().map(o => `<div style="margin-top:10px"><b>${o.co ? '🏢 Компани' : '👤 Хувь хүн'}</b><div class="grid" style="margin-top:4px"><label class="f">Ажил олгогчийн нэр<input data-hos="${o.id}.name" value="${esc(o.name)}"></label><label class="f">Толгой — 1-р мөр<input data-hos="${o.id}.head1" value="${esc(o.head1)}"></label><label class="f">Толгой — 2-р мөр<input data-hos="${o.id}.head2" value="${esc(o.head2)}"></label><label class="f">Гарын үсэг — албан тушаал<input data-hos="${o.id}.signT" value="${esc(o.signT)}"></label><label class="f">Гарын үсэг — нэр<input data-hos="${o.id}.sign" value="${esc(o.sign)}"></label></div></div>`).join('')}
     <div style="margin-top:10px"><b>Тушаалд бичигдэх хүмүүс</b><div class="grid" style="margin-top:4px"><label class="f">Нягтлан — албан тушаал<input id="hos-accT" value="${v('accT')}"></label><label class="f">Нягтлан — нэр (Т.Оюунбилэг)<input id="hos-acc" value="${v('acc')}"></label><label class="f">Хүний нөөц — албан тушаал<input id="hos-hrT" value="${v('hrT')}"></label><label class="f">Хүний нөөц — нэр<input id="hos-hrn" value="${v('hrn')}"></label></div></div>
     <div style="margin-top:10px"><b>Дугаарлалт</b> <span class="note">«${yy}-NN» — компани, хувь хүн хоёрт нэг дараалал</span><div class="grid" style="margin-top:4px"><label class="f">20${yy} онд сүүлд олгосон дугаар<input id="hos-seq" inputmode="numeric" data-nofmt value="${last}"></label></div><div class="note">Дараагийн тушаал: ${yy}-${String(last + 1).padStart(2, '0')}. Цаасаар гаргасан сүүлийн дугаараа энд бичнэ.</div></div>
+    <div style="margin-top:10px"><b>Шинэ ажилтан</b><div class="grid" style="margin-top:4px"><label class="f">Хоолны мөнгө ₮ / ажилласан өдөр (анхны утга)<input id="hos-meal" inputmode="decimal" value="${numFmt(+HRO.cfg.meal || 10000)}"></label></div></div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" type="button" id="hos-save">Хадгалах</button><span class="note" id="hro-msg"></span></div>`); }
 async function hroSetSave(){ const orgs = {}; document.querySelectorAll('[data-hos]').forEach(i => { const [o, k] = i.dataset.hos.split('.'); (orgs[o] = orgs[o] || {})[k] = i.value.trim(); }); const yy = today().slice(2, 4);
-  try{ await db.doc('hrorder/_cfg').set({orgs, roles: {accT: hroG('hos-accT').trim(), acc: hroG('hos-acc').trim(), hrT: hroG('hos-hrT').trim(), hrn: hroG('hos-hrn').trim()}, seq: {...(HRO.cfg.seq || {}), [yy]: Math.max(0, parseInt(hroG('hos-seq'), 10) || 0)}, by: me, at: new Date().toISOString()}, {merge: true}); hroClose(); renderHR(); }catch(err){ const m = document.getElementById('hro-msg'); if (m) m.textContent = 'Хадгалж чадсангүй.'; } }
+  try{ await db.doc('hrorder/_cfg').set({orgs, roles: {accT: hroG('hos-accT').trim(), acc: hroG('hos-acc').trim(), hrT: hroG('hos-hrT').trim(), hrn: hroG('hos-hrn').trim()}, seq: {...(HRO.cfg.seq || {}), [yy]: Math.max(0, parseInt(hroG('hos-seq'), 10) || 0)}, meal: parseAmt(hroG('hos-meal')) || 0, by: me, at: new Date().toISOString()}, {merge: true}); hroClose(); renderHR(); }catch(err){ const m = document.getElementById('hro-msg'); if (m) m.textContent = 'Хадгалж чадсангүй.'; } }
 function hrOrgChips(){ const el = document.getElementById('hr-org'); if (!el) return; const cur = HR.emp.filter(e => e.status !== 'left'), none = cur.filter(e => !e.org).length;
   const h = `<button data-o="" aria-pressed="${!HR.org}">Бүгд <span class="note">${cur.length}</span></button>` + hrOrgs().map(o => `<button data-o="${o.id}" aria-pressed="${HR.org === o.id}">${o.co ? '🏢' : '👤'} ${esc(o.name)} <span class="note">${cur.filter(e => e.org === o.id).length}</span></button>`).join('') + (none ? `<button data-o="-" aria-pressed="${HR.org === '-'}" style="border-color:var(--bad)">⚠ Ажил олгогч сонгоогүй <b style="color:var(--bad)">${none}</b></button>` : ''); if (el._h !== h){ el._h = h; el.innerHTML = h; } }
 document.addEventListener('click', async e => { const t = e.target; if (!t.closest) return;
@@ -9426,6 +9436,111 @@ document.addEventListener('change', e => { const t = e.target; if (!t || !t.id &
   if (t.id === 'hro-a'){ HRO.f.a = t.value; hroRender(); } else if (t.id === 'hro-z'){ HRO.f.z = t.value; hroRender(); } else if (t.id === 'hro-ft'){ HRO.f.type = t.value; hroRender(); } else if (t.id === 'hro-fs'){ HRO.f.st = t.value; hroRender(); }
   else if (t.id === 'hro-type'){ hroFbox(null); hroGen(); } else if (t.id === 'hro-org'){ if (!HRO.dlg.id && HRO.dlg.emp) hroGen(); } else if (t.id === 'hro-apply') hroEfx(); else if (t.id && t.id.startsWith('hro-f-') && HRO.dlg && !HRO.dlg.id){ hroGen(); } });
 document.addEventListener('input', e => { if (e.target.id === 'hro-q'){ HRO.f.q = e.target.value; const tb = document.getElementById('hro-list'); if (tb) tb.innerHTML = hroRowsOf(hroFiltered()) || '<tr><td colspan="10" class="empty">Тушаал алга.</td></tr>'; } });
+
+// ===== upd240: HR — улаан тоо (badge), хуваарийг бөөнөөр бөглөх / хуулах / Excel, ажилд авах нэг цонх (ажил олгогч заавал), анкет =====
+function hrBadges(){ const AL = hrAlerts(), noOrg = HR.emp.filter(e => e.status !== 'left' && !e.org).length, c = {emp: AL.filter(a => a[2]).length + noOrg, lv: HR.lv.filter(l => l.status === 'pending').length, rec: HR.rec.reduce((s, v) => s + (v.status === 'closed' ? 0 : (v.cands || []).filter(x => x.stage === 'hired' && !x.emp).length), 0), ank: HRA.list.filter(a => a.st === 'new').length};
+  document.querySelectorAll('#hr-tabs button').forEach(b => { let s = b.querySelector('.n'); const n = c[b.dataset.t] || 0; if (!s){ s = document.createElement('span'); s.className = 'n'; s.style.cssText = 'background:var(--badge,#d7192f);color:#fff;font-weight:700;font-size:11.5px;border-radius:9px;padding:1px 6px;margin-left:6px'; b.appendChild(s); } s.textContent = n; s.hidden = !n; });
+  const t = document.getElementById('t-hr'), sum = Object.values(c).reduce((a, b) => a + b, 0); if (t){ t.textContent = sum; t.hidden = !sum; } }
+// ---------- schedule: fill a row / the whole store by a pattern, copy the previous month, counts per day, Excel ----------
+const hrSchId = (u, m) => (u + '_' + m).replace(/[\/.#$\[\]]/g, '_');
+function hrSchEmps(){ const m = HR.m, n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), ms = m + '-01', mz = m + '-' + String(n).padStart(2, '0'); return hrEmps().filter(e => e.unit === HR.sunit && (e.status !== 'left' || String(e.end || '') >= ms) && (!e.start || e.start <= mz)).sort((a, b) => String(a.name).localeCompare(String(b.name))); }
+const hrSchLock = (e, d) => (e.status === 'maternity' && (!e.matFrom || e.matFrom <= d) && (!e.matTo || e.matTo >= d)) || HR.lv.some(l => l.emp === e.id && l.status === 'approved' && l.a <= d && l.z >= d && !['fix', 'ot', 'swap'].includes(l.kind));
+function hrSchExtra(E, D, n){ const m = HR.m, who = document.getElementById('hr-fill-who'), tools = document.getElementById('hr-sch-tools'); if (tools) tools.hidden = HR.mode !== 'plan';
+  if (who){ const h = '<option value="">Салбарын бүх ажилтан</option>' + E.map(e => `<option value="${esc(e.id)}">${esc(hrName(e))}</option>`).join(''); if (who._h !== h){ const v = who.value; who._h = h; who.innerHTML = h; who.value = E.some(e => e.id === v) ? v : ''; } }
+  const C = HR.cfg, lg = document.getElementById('hr-sch-legend'); if (lg) lg.innerHTML = ['Б', 'Ө', 'О'].map(k => `<b>${k}</b> ${C[k] ? esc(C[k]) + (C[k + '_h'] ? ' · ' + esc(C[k + '_h']) + ' ц' : '') : '<span style="color:var(--bad)">цаг тохируулаагүй</span>'}`).join(' &nbsp; ') + ' <span class="note">— ээлжийн цагийг «⏱ Ирц (апп)» → Тохиргоо хэсэгт өөрчилнө</span>';
+  if (!E.length) return; const cnt = {Б: [], Ө: [], О: []}, tot = [];
+  for (let i = 0; i < n; i++){ const dd = String(i + 1).padStart(2, '0'), d = m + '-' + dd; let s = 0; for (const k of ['Б', 'Ө', 'О']) cnt[k][i] = 0; for (const e of E){ if (hrSchLock(e, d)) continue; const p = (((D.plan || {})[e.id]) || {})[dd] || ''; if (cnt[p]){ cnt[p][i]++; s++; } } tot[i] = s; }
+  const row = (lab, arr, bold) => `<tr class="hr-cnt"><td style="position:sticky;left:0;background:var(--surface,#fff);white-space:nowrap" class="note">${lab}</td>${arr.map(x => `<td class="hr-c note" style="cursor:default${bold && !x ? ';color:var(--bad);font-weight:700' : ''}">${x || (bold ? '0' : '')}</td>`).join('')}<td colspan="4"></td></tr>`;
+  document.getElementById('hr-sch-body').insertAdjacentHTML('beforeend', ['Б', 'Ө', 'О'].filter(k => cnt[k].some(Boolean)).map(k => row(k + ' ээлжид', cnt[k])).join('') + row('<b>Ажиллах хүн</b>', tot, true)); }
+async function hrSchWrite(plan, cnt, what){ const id = hrSchId(HR.sunit, HR.m), msg = document.getElementById('hr-fill-msg'); if (!cnt){ if (msg) msg.textContent = 'Бөглөх хоосон нүд алга («дарж бичих»-ийг чагталбал одоо байгааг сольно).'; return; }
+  const D = HR.sch[id] = HR.sch[id] || {plan: {}, att: {}}; D.plan = D.plan || {}; for (const [eid, days] of Object.entries(plan)) D.plan[eid] = {...(D.plan[eid] || {}), ...days}; hrRenderSch();
+  try{ await db.doc('hrsched/' + id).set({unit: HR.sunit, m: HR.m, plan, by: me, at: new Date().toISOString()}, {merge: true}); if (msg) msg.textContent = `✓ ${what}: ${cnt} нүд`; }catch(err){ if (msg) msg.textContent = 'Хадгалж чадсангүй: ' + (err.code || err.message); } }
+async function hrSchFill(){ const msg = document.getElementById('hr-fill-msg'), code = HR.code; if (HR.mode !== 'plan') return; if (!/^[БӨО]$/.test(code)){ if (msg) msg.textContent = 'Эхлээд «Тэмдэглэгээ»-нээс ээлжээ сонгоно уу (Б, Ө эсвэл О).'; return; }
+  const m = HR.m, n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), who = (document.getElementById('hr-fill-who') || {}).value || '', pat = (document.getElementById('hr-fill-pat') || {}).value || '5', st = Math.max(1, Math.min(31, parseInt((document.getElementById('hr-fill-d') || {}).value, 10) || 1)), over = (document.getElementById('hr-fill-over') || {}).checked;
+  const D = HR.sch[hrSchId(HR.sunit, m)] || {plan: {}}, rot = pat.match(/^(\d+)\/(\d+)/), plan = {}; let cnt = 0;
+  for (const e of hrSchEmps()){ if (who && e.id !== who) continue; const P = ((D.plan || {})[e.id]) || {};
+    for (let i = 1; i <= n; i++){ const dd = String(i).padStart(2, '0'), d = m + '-' + dd; if (hrSchLock(e, d) || (P[dd] && !over) || (rot && i < st) || (e.start && d < e.start) || (e.end && d > e.end)) continue; const w = hrDay(d).getUTCDay();
+      const on = rot ? ((i - st) % (+rot[1] + +rot[2])) < +rot[1] : pat === 'all' ? true : pat === '6' ? w !== 0 : w !== 0 && w !== 6; (plan[e.id] = plan[e.id] || {})[dd] = on ? code : '-'; cnt++; } }
+  await hrSchWrite(plan, cnt, 'бөглөлөө'); }
+async function hrSchCopy(){ const msg = document.getElementById('hr-fill-msg'), m = HR.m, pd = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 2, 1)), pm = pd.toISOString().slice(0, 7), over = (document.getElementById('hr-fill-over') || {}).checked, who = (document.getElementById('hr-fill-who') || {}).value || '';
+  let S; try{ const s = await db.doc('hrsched/' + hrSchId(HR.sunit, pm)).get(); S = s.exists ? s.data() : null; }catch(err){ S = null; } if (!S || !Object.keys(S.plan || {}).length){ if (msg) msg.textContent = `${pm} сард ${HR.sunit}-ийн хуваарь алга.`; return; }
+  const key = d => { const x = hrDay(d); return x.getUTCDay() + '|' + Math.floor((x.getUTCDate() - 1) / 7); }, n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), pn = new Date(Date.UTC(pd.getUTCFullYear(), pd.getUTCMonth() + 1, 0)).getUTCDate(), D = HR.sch[hrSchId(HR.sunit, m)] || {plan: {}}, plan = {}; let cnt = 0;
+  for (const e of hrSchEmps()){ if (who && e.id !== who) continue; const SP = (S.plan || {})[e.id]; if (!SP) continue; const map = {}; for (let i = 1; i <= pn; i++){ const dd = String(i).padStart(2, '0'); if (SP[dd]) map[key(pm + '-' + dd)] = SP[dd]; } const P = ((D.plan || {})[e.id]) || {};
+    for (let i = 1; i <= n; i++){ const dd = String(i).padStart(2, '0'), d = m + '-' + dd; if (hrSchLock(e, d) || (P[dd] && !over)) continue; const x = hrDay(d), v = map[key(d)] || map[x.getUTCDay() + '|' + (Math.floor((i - 1) / 7) - 1)]; if (!v) continue; (plan[e.id] = plan[e.id] || {})[dd] = v; cnt++; } }
+  await hrSchWrite(plan, cnt, `${pm} сараас хууллаа`); }
+function hrSchXl(){ const m = HR.m, n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), D = HR.sch[hrSchId(HR.sunit, m)] || {plan: {}, att: {}}, E = hrSchEmps(), WD = ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'], days = Array.from({length: n}, (_, i) => String(i + 1).padStart(2, '0'));
+  const head = ['Ажилтан', 'Албан тушаал'].concat(days.map(dd => +dd + ' ' + WD[hrDay(m + '-' + dd).getUTCDay()])).concat(['Ажлын өдөр', 'Цаг']), mk = key => [head].concat(E.map(e => { let w = 0, h = 0; const r = days.map(dd => { const d = m + '-' + dd, lock = hrSchLock(e, d), v = lock ? (e.status === 'maternity' ? 'Д' : 'Э') : (((D[key] || {})[e.id]) || {})[dd] || ''; if (key === 'plan' && /[БӨО]/.test(v)){ w++; h += +HR.cfg[v + '_h'] || 0; } if (key === 'att' && (v === '✓' || v === 'Х')) w++; return v; }); return [hrName(e), e.pos || ''].concat(r).concat([w, key === 'plan' ? h : '']); }));
+  const wb = XLSX.utils.book_new(); for (const [k, nm] of [['plan', 'Хуваарь'], ['att', 'Ирц']]){ const ws = XLSX.utils.aoa_to_sheet(mk(k)); ws['!cols'] = [{wch: 20}, {wch: 20}].concat(days.map(() => ({wch: 5}))).concat([{wch: 9}, {wch: 7}]); XLSX.utils.book_append_sheet(wb, ws, nm); } XLSX.writeFile(wb, `VIVI_huvaari_${HR.sunit}_${m}.xlsx`); }
+// ---------- hiring: one window (the employer is obligatory) — from a candidate and from a questionnaire ----------
+function hrHireDlg(src){ HRO.dlg = {hire: src}; const U = HR_UNITS.map(u => `<option${u === src.unit ? ' selected' : ''}>${esc(u)}</option>`).join('');
+  hroOv(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Ажилд авах</h2><button class="btn" type="button" id="hro-x">✕</button></div><div class="note" style="margin:2px 0 10px">${esc((src.ovog ? src.ovog + ' ' : '') + src.name)} · ${esc(src.phone || '')}</div>
+    <div class="grid"><label class="f">Ажил олгогч *<select id="hh-org"><option value="">— сонгох —</option>${hrOrgs().map(o => `<option value="${o.id}">${o.co ? '🏢' : '👤'} ${esc(o.name)}</option>`).join('')}</select></label><label class="f">Албан тушаал *<input id="hh-pos" value="${esc(src.pos || '')}"></label><label class="f">Салбар *<select id="hh-unit">${U}</select></label><label class="f">Ажилд орох өдөр *<input type="date" id="hh-start" value="${today()}"></label>
+      <label class="f">Үндсэн цалин ₮<input id="hh-sal" inputmode="decimal" value=""></label><label class="f">Хоолны мөнгө ₮ / ажилласан өдөр<input id="hh-meal" inputmode="decimal" value="${numFmt(+HRO.cfg.meal || 10000)}"></label><label class="f">Цалин авах данс<input id="hh-acc" data-nofmt value=""></label><label class="f">Данс эзэмшигчийн банк<input id="hh-bank" data-nofmt value="" placeholder="Хаан, Голомт…"></label></div>
+    <p class="note" style="white-space:normal;margin:8px 0">Хадгалахад ажилтны карт үүснэ. Дараа нь «Туршилтын хугацаатай ажилд томилох» тушаалын цонх нээгдэнэ — тушаал нь цалин, албан тушаалыг картад баталгаажуулна.</p>
+    <div class="row" style="gap:8px"><button class="btn primary" type="button" id="hh-save">Карт үүсгээд тушаал гаргах</button><span class="note" id="hro-msg"></span></div>`); }
+async function hrHireSave(){ const src = (HRO.dlg || {}).hire; if (!src) return; const g = id => (document.getElementById(id) || {}).value || '', msg = t => { const m = document.getElementById('hro-msg'); if (m) m.innerHTML = t; }, now = new Date().toISOString();
+  const org = g('hh-org'), pos = g('hh-pos').trim(), start = g('hh-start'); if (!org || !pos || !start){ msg('<b style="color:var(--bad)">Ажил олгогч, албан тушаал, ажилд орох өдрийг бөглөнө үү.</b>'); return; }
+  try{ msg('Хадгалж байна…'); const sal = parseAmt(g('hh-sal')) || 0, ref = await db.collection('hremp').add({name: src.name, ovog: src.ovog || '', reg: src.reg || '', phone: src.phone || '', pos, unit: g('hh-unit'), org, start, ct: 'Туршилтын хугацаа', status: 'active', lvDays: 15, salary: sal, meal: parseAmt(g('hh-meal')) || 0, acc: g('hh-acc').trim(), bank: g('hh-bank').trim(), ank: src.ank || '', note: src.note || '', docs: [], salHist: [], hist: [], by: me, at: now, createdBy: me, createdAt: now});
+    if (src.vac){ const v = HR.rec.find(x => x.id === src.vac); if (v){ const cands = v.cands.slice(); cands[src.i] = {...cands[src.i], emp: ref.id}; await db.doc('hrrec/' + v.id).set({cands}, {merge: true}); } }
+    if (src.ank) await db.doc('hrank/' + src.ank).set({st: 'hired', emp: ref.id, hiredBy: me, hiredAt: now}, {merge: true});
+    hroClose(); HR.t = 'emp'; HR.open = ref.id; HR.edit = false; HR.org = ''; renderHR(); let n = 0; const go = () => { if (hrById(ref.id)){ hroDlg(ref.id, '', 'hire_trial'); } else if (n++ < 20) setTimeout(go, 250); }; setTimeout(go, 300);
+  }catch(err){ console.warn(err); msg('<b style="color:var(--bad)">Хадгалж чадсангүй' + (err && err.code === 'permission-denied' ? ' — Firestore дүрэм шинэчлэгдээгүй.' : '.') + '</b>'); } }
+// ---------- анкет (ажилд орохыг хүсэгчийн анкет — цаасан загвараар) ----------
+const HRA = {list: [], open: '', f: {a: '', z: '', st: '', q: ''}, err: ''};
+const HRA_ST = {new: ['Шинэ', 'c-warn'], int: ['Ярилцлага', 'c-acc'], hired: ['Ажилд авсан', 'c-ok'], no: ['Татгалзсан', 'c-grey']};
+const HRA_F1 = [['job', 'Сонирхож буй ажлын байр', 'wide'], ['urag', 'Ургийн овог'], ['ovog', 'Эцэг, эхийн нэр *'], ['name', 'Өөрийн нэр *'], ['sex', 'Хүйс', 'sel:|Эмэгтэй|Эрэгтэй'], ['born', 'Төрсөн огноо', 'date'], ['bornAt', 'Төрсөн аймаг, хот'], ['reg', 'Регистрийн дугаар'], ['phone', 'Утас (гар) *'], ['email', 'И-мэйл'], ['fb', 'FB'], ['ig', 'Instagram'], ['addr', 'Гэрийн албан хаяг (паспортын)', 'wide'], ['addr2', 'Одоо амьдарч буй хаяг', 'wide'], ['em1', 'Яаралтай үед холбогдох дугаар'], ['em1w', 'Таны хэн болох'], ['em2', 'Яаралтай үед холбогдох 2-р дугаар'], ['em2w', 'Таны хэн болох']];
+const HRA_LV = 'sel:|сайн|дунд|муу', HRA_PC = 'sel:|Бүрэн эзэмшсэн|Хэрэглээний түвшинд|Анхан шатны';
+const HRA_T = [['fam', 'II. Гэр бүлийн байдал (зөвхөн ам бүлд байгаа хүмүүс)', [['Таны юу болох'], ['Овог, нэр'], ['Регистрийн дугаар'], ['Одоо ажиллаж буй байгууллага, албан тушаал'], ['Утас']], 4],
+  ['edu', 'III. Боловсрол (бүх шатны сургууль, курс дамжаа)', [['Хаана, ямар сургууль'], ['Элссэн'], ['Төгссөн'], ['Эзэмшсэн мэргэжил'], ['Боловсрол'], ['Зэрэг, цол'], ['Голч']], 3],
+  ['lang', 'IV. Гадаад хэлний мэдлэг', [['Хэл'], ['Ярьсныг ойлгох', HRA_LV], ['Өөрөө ярих', HRA_LV], ['Уншиж ойлгох', HRA_LV], ['Бичиж орчуулах', HRA_LV], ['TOEFL'], ['IELTS']], 2],
+  ['work', 'V. Ажлын туршлага', [['Байгууллагын нэр'], ['Албан тушаал'], ['Чиг үүрэг (хийж байсан ажил)'], ['Орсон'], ['Гарсан'], ['Цалин'], ['Гарсан шалтгаан']], 3],
+  ['ref', 'VI. Тодорхойлолт гаргах хүн', [['Нэр'], ['Хаана юу хийдэг'], ['Утас']], 2],
+  ['pc', 'VII. Компьютерийн мэдлэг', [['Программ'], ['Түвшин', HRA_PC]], 0, ['Microsoft Word', 'Microsoft Excel', 'Microsoft Access', 'Microsoft Project', 'Microsoft PowerPoint', 'Page Maker', 'Photoshop', 'Corel Draw', '']],
+  ['art', 'IX. Урлаг, спортын авьяас', [['Төрөл'], ['Хэдэн жил хичээллэсэн'], ['Зэрэг цол'], ['Шагнал'], ['Шагнагдсан он']], 2]];
+const HRA_F2 = [['plus', 'VIII. Таны давуу тал', 'area'], ['minus', 'Таны сул тал', 'area'], ['other', 'Үндсэн мэргэжлээсээ гадна өөр ямар чиглэлийн ажил хийх сонирхолтой вэ?', 'area'], ['health', 'Эрүүл мэндийн байдал, суурь өвчтэй эсэх', 'area'], ['salMin', 'Хүсч буй цалин — доод ₮', 'amt'], ['salMax', 'дээд ₮', 'amt'], ['canStart', 'Ажилд орох боломжтой хугацаа'], ['signed', 'Анкет бөглөсөн огноо', 'date']];
+const hraName = a => { const d = a.d || {}; return ((d.ovog ? d.ovog + ' ' : '') + (d.name || '')).trim() || '—'; };
+const hraAge = b => { if (!b) return ''; const t = today(); let y = +t.slice(0, 4) - +b.slice(0, 4); if (t.slice(5) < b.slice(5)) y--; return y >= 0 && y < 120 ? y : ''; };
+function hraInp(k, lab, tp, v, ro){ const dis = ro ? ' disabled' : '', at = `data-ha="${k}"`; tp = tp || ''; if (tp.startsWith('sel:')) return `<label class="f">${lab}<select ${at}${dis}>${tp.slice(4).split('|').map(o => `<option${o === (v || '') ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  if (tp === 'area') return `<label class="f full">${lab}<textarea ${at} rows="2"${dis}>${esc(v || '')}</textarea></label>`; return `<label class="f${tp === 'wide' ? ' full' : ''}">${lab}<input ${at} ${tp === 'date' ? 'type="date"' : tp === 'amt' ? 'inputmode="decimal"' : 'data-nofmt'} value="${esc(tp === 'amt' && v ? numFmt(v) : v || '')}"${dis}></label>`; }
+function hraTbl(T, rows, ro){ const [k, title, cols, min, fixed] = T; let R = (rows && rows.length ? rows : []).map(r => r.slice()); if (fixed){ const sv = R, fx = fixed.filter(Boolean); R = fx.map(p => [p, (sv.find(r => r[0] === p) || [])[1] || '']).concat(sv.filter(r => !fx.includes(r[0]))); if (!ro) R.push(['', '']); } while (R.length < (min || 0)) R.push(cols.map(() => ''));
+  return `<div class="full" style="margin-top:10px"><b>${title}</b><div class="tbl" style="margin-top:4px;overflow:auto"><table class="hra-t" data-hat="${k}"><tbody><tr>${cols.map(c => `<td class="note" style="font-weight:700">${c[0]}</td>`).join('')}</tr>${R.map(r => `<tr>${cols.map((c, j) => `<td>${c[1] ? `<select${ro ? ' disabled' : ''}>${c[1].slice(4).split('|').map(o => `<option${o === (r[j] || '') ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input data-nofmt value="${esc(r[j] || '')}"${ro ? ' disabled' : ''}${fixed && j === 0 && fixed.includes(r[0]) && r[0] ? ' readonly' : ''}${fixed && j === 0 && !r[0] ? ' placeholder="бусад программ…"' : ''}>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${fixed || ro ? '' : `<button class="btn" type="button" data-hat-add="${k}" style="margin-top:4px;padding:2px 10px">＋ мөр</button>`}</div>`; }
+function hraRender(){ const box = document.getElementById('hra-box'); if (!box) return; const ae = document.activeElement; if (ae && box.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  const F = HRA.f, q = F.q.toLowerCase(), L = HRA.list.filter(a => (!F.st || a.st === F.st) && (!F.a || String(a.at).slice(0, 10) >= F.a) && (!F.z || String(a.at).slice(0, 10) <= F.z) && (!q || [hraName(a), (a.d || {}).phone, (a.d || {}).job, (a.d || {}).reg].join(' ').toLowerCase().includes(q))).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const a = HRA.open === 'new' ? {id: 'new', st: 'new', d: {signed: today()}, t: {}} : HRA.list.find(x => x.id === HRA.open), ro = a && a.st === 'hired', d = a ? a.d || {} : {};
+  box.innerHTML = `${HRA.err ? `<div class="banner bad">${esc(HRA.err)}</div>` : ''}<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="width:auto">Эхлэх<input type="date" id="hra-a" value="${esc(F.a)}"></label><label class="f" style="width:auto">Дуусах<input type="date" id="hra-z" value="${esc(F.z)}"></label><label class="f" style="width:auto">Төлөв<select id="hra-fs" style="width:auto"><option value="">Бүгд</option>${Object.entries(HRA_ST).map(([k, v]) => `<option value="${k}"${F.st === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></label><label class="f" style="width:auto">Хайх<input id="hra-q" value="${esc(F.q)}" placeholder="нэр, утас, ажлын байр…" style="width:180px"></label><button class="btn primary" type="button" id="hra-new">＋ Шинэ анкет</button><button class="btn" type="button" id="hra-xl">📥 Excel</button></div>
+    <div class="tbl" style="margin-top:8px;max-height:420px;overflow:auto"><table><thead><tr><th>Нэр</th><th>Утас</th><th>Сонирхож буй ажлын байр</th><th>Нас</th><th>Хүсч буй цалин</th><th>Бүртгэсэн</th><th>Төлөв</th><th></th></tr></thead><tbody id="hra-list">${L.map(x => { const e = x.d || {}, s = HRA_ST[x.st] || HRA_ST.new; return `<tr data-hra="${esc(x.id)}"${x.id === HRA.open ? ' style="background:var(--sunk)"' : ''}><td><b>${esc(hraName(x))}</b><div class="note">${esc(e.reg || '')}</div></td><td class="mono">${esc(e.phone || '')}</td><td>${esc(e.job || '')}</td><td class="n">${hraAge(e.born)}</td><td class="n">${e.salMin || e.salMax ? fmt(e.salMin || 0) + ' – ' + fmt(e.salMax || 0) : ''}</td><td class="mono">${esc(String(x.at || '').slice(0, 10))}<div class="note">${esc(nameOf(x.by))}</div></td><td><span class="chip ${s[1]}">${s[0]}</span></td><td><button class="btn" type="button" data-hra-open="${esc(x.id)}" style="padding:2px 10px">Нээх</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Анкет алга. «＋ Шинэ анкет» дарж цаасан анкетыг оруулна.</td></tr>'}</tbody></table></div>
+    ${a ? `<div class="card" id="hra-card" style="margin-top:12px;padding:14px 16px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${a.id === 'new' ? 'Шинэ анкет' : esc(hraName(a))} ${a.id !== 'new' ? `<span class="chip ${(HRA_ST[a.st] || HRA_ST.new)[1]}">${(HRA_ST[a.st] || HRA_ST.new)[0]}</span>` : ''}</h3><div class="row" style="gap:6px;flex-wrap:wrap">${ro ? '' : '<button class="btn primary" type="button" id="hra-save">Хадгалах</button>'}${a.id !== 'new' && !ro ? `<button class="btn" type="button" data-hra-st="int">Ярилцлагад</button><button class="btn" type="button" data-hra-st="no">Татгалзсан</button><button class="btn primary" type="button" id="hra-hire">✓ Ажилд авах</button>` : ''}${a.id !== 'new' ? '<button class="btn" type="button" id="hra-print">🖨 Хэвлэх</button>' : ''}${a.emp ? `<a href="#" data-hr-open="${esc(a.emp)}" class="btn">Ажилтны карт →</a>` : ''}${a.id !== 'new' && isOwner ? '<button class="btn bad" type="button" id="hra-del">Устгах</button>' : ''}<button class="btn" type="button" id="hra-x">✕</button></div></div>
+      <span class="note" id="hra-msg"></span><div class="grid" style="margin-top:8px"><div class="full"><b>I. Товч танилцуулга</b></div>${HRA_F1.map(([k, l, tp]) => hraInp(k, l, tp, d[k], ro)).join('')}${HRA_T.map(T => hraTbl(T, ((a.t || {})[T[0]] || []).map(r => r.c || r), ro)).join('')}<div class="full" style="margin-top:10px"></div>${HRA_F2.map(([k, l, tp]) => hraInp(k, l, tp, d[k], ro)).join('')}</div>
+      ${(a.hist || []).length ? `<div class="note" style="margin-top:8px">Түүх: ${a.hist.map(h => esc(String(h.at).slice(0, 16).replace('T', ' ')) + ' ' + esc(nameOf(h.by)) + (h.what ? ' — ' + esc(h.what) : '')).join(' · ')}</div>` : ''}</div>` : ''}`; }
+function hraRead(){ const c = document.getElementById('hra-card'), d = {}, t = {}; if (!c) return null; c.querySelectorAll('[data-ha]').forEach(i => { const k = i.dataset.ha, f = HRA_F1.concat(HRA_F2).find(x => x[0] === k); d[k] = f && f[2] === 'amt' ? (parseAmt(i.value) || 0) : i.value.trim(); });
+  c.querySelectorAll('[data-hat]').forEach(tb => { t[tb.dataset.hat] = [...tb.querySelectorAll('tr')].slice(1).map(tr => [...tr.querySelectorAll('input,select')].map(i => i.value.trim())).filter(r => r.some((v, j) => v && !(tb.dataset.hat === 'pc' && j === 0))); }); return {d, t}; }
+async function hraSave(extra, what){ const R = hraRead(), msg = t => { const m = document.getElementById('hra-msg'); if (m) m.innerHTML = t; }; if (!R || !db) return false; if (!R.d.name || !R.d.ovog || !R.d.phone){ msg('<b style="color:var(--bad)">Эцэг/эхийн нэр, өөрийн нэр, утсыг заавал бөглөнө.</b>'); return false; }
+  const now = new Date().toISOString(), cur = HRA.list.find(x => x.id === HRA.open), flat = Object.fromEntries(Object.entries(R.t).map(([k, rows]) => [k, rows.map(r => ({c: r}))]));
+  try{ if (cur) await db.doc('hrank/' + cur.id).update({d: R.d, t: flat, ...(extra || {}), hist: (cur.hist || []).concat([{at: now, by: me, what: what || 'зассан'}]).slice(-30)}); else { const ref = await db.collection('hrank').add({st: 'new', d: R.d, t: flat, by: me, at: now, hist: []}); HRA.open = ref.id; }
+    if (document.activeElement) document.activeElement.blur(); msg('✓ хадгаллаа'); renderHR(); return true; }catch(err){ console.warn('hrank', err); msg('<b style="color:var(--bad)">Хадгалж чадсангүй' + (err && err.code === 'permission-denied' ? ' — Firestore дүрэм шинэчлэгдээгүй (firestore.rules).' : '.') + '</b>'); return false; } }
+function hraPrint(a){ const d = a.d || {}, e2 = s => esc(s == null ? '' : String(s)), fld = (l, v) => `<div class="f"><span>${e2(l.replace(' *', ''))}:</span> <b>${e2(v)}</b></div>`;
+  const html = `<!doctype html><html lang="mn"><head><meta charset="utf-8"><title>Анкет — ${e2(hraName(a))}</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;font-size:10pt;color:#000}h1{font-size:13pt;text-align:center;margin:0 0 4mm}h2{font-size:10.5pt;margin:4mm 0 1.5mm}.g{display:grid;grid-template-columns:1fr 1fr;gap:1mm 6mm}.f span{color:#444}.w{grid-column:1/-1}table{width:100%;border-collapse:collapse}td,th{border:1px solid #000;padding:1mm 1.5mm;text-align:left;font-size:9pt;height:6mm}.top{text-align:right;font-size:9pt}</style></head><body><div class="top">${e2((hrOrgs()[0] || {}).name || '')}</div><h1>АЖИЛД ОРОХЫГ ХҮСЭГЧИЙН АНКЕТ</h1>
+    <h2>I. Товч танилцуулга</h2><div class="g">${HRA_F1.map(([k, l, tp]) => `<div class="${tp === 'wide' ? 'w' : ''}">${fld(l, k === 'born' && d.born ? d.born + ' (' + hraAge(d.born) + ' нас)' : d[k])}</div>`).join('')}</div>
+    ${HRA_T.map(([k, title, cols, min, fixed]) => { const R = ((a.t || {})[k] || []).map(r => r.c || r); return `<h2>${e2(title)}</h2><table><tr>${cols.map(c => `<th>${e2(c[0])}</th>`).join('')}</tr>${(R.length ? R : [cols.map(() => '')]).map(r => `<tr>${cols.map((c, j) => `<td>${e2(r[j])}</td>`).join('')}</tr>`).join('')}</table>`; }).join('')}
+    <h2>Бусад</h2><div class="g">${HRA_F2.map(([k, l, tp]) => `<div class="${tp === 'area' ? 'w' : ''}">${fld(l, tp === 'amt' && d[k] ? fmt(d[k]) + ' ₮' : d[k])}</div>`).join('')}</div><p style="margin-top:10mm">Анкетыг үнэн зөв бөглөсөн хүний гарын үсэг: ..............................</p></body></html>`;
+  window.__HRA_PRINT = html; let w = null; try{ w = window.open('', '_blank'); }catch(e){} if (w && w.document){ w.document.open(); w.document.write(html); w.document.close(); setTimeout(() => { try{ w.focus(); w.print(); }catch(e){} }, 400); } }
+function hraXl(){ const vis = new Set([...document.querySelectorAll('#hra-list tr[data-hra]')].filter(tr => tr.style.display !== 'none').map(tr => tr.dataset.hra)), L = HRA.list.filter(a => vis.has(a.id)), F = HRA_F1.concat(HRA_F2);
+  const aoa = [['Төлөв', 'Бүртгэсэн огноо', 'Бүртгэсэн'].concat(F.map(f => f[1].replace(' *', ''))).concat(HRA_T.map(T => T[1]))].concat(L.map(a => [(HRA_ST[a.st] || HRA_ST.new)[0], String(a.at || '').slice(0, 10), nameOf(a.by)].concat(F.map(f => (a.d || {})[f[0]] || '')).concat(HRA_T.map(T => ((a.t || {})[T[0]] || []).map(r => (r.c || r).filter(Boolean).join(', ')).join(' | ')))));
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map(() => ({wch: 18})); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Анкет'); XLSX.writeFile(wb, `VIVI_anket_${HRA.f.a || 'ehnees'}_${HRA.f.z || today()}.xlsx`); }
+document.addEventListener('click', async e => { const t = e.target; if (!t.closest) return;
+  if (t.id === 'hr-fill-go'){ hrSchFill(); return; } if (t.id === 'hr-fill-copy'){ hrSchCopy(); return; } if (t.id === 'hr-sch-xl'){ try{ hrSchXl(); }catch(err){ console.warn(err); alert('Excel татаж чадсангүй.'); } return; } if (t.id === 'hh-save'){ hrHireSave(); return; }
+  if (!t.closest('#hra-box')) return; const cur = HRA.list.find(x => x.id === HRA.open);
+  if (t.id === 'hra-new'){ HRA.open = 'new'; hraRender(); const c = document.getElementById('hra-card'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); return; } if (t.id === 'hra-x'){ HRA.open = ''; hraRender(); return; } if (t.id === 'hra-save'){ hraSave(); return; } if (t.id === 'hra-xl'){ try{ hraXl(); }catch(err){ console.warn(err); alert('Excel татаж чадсангүй.'); } return; }
+  const op = t.closest('[data-hra-open]'); if (op){ HRA.open = op.dataset.hraOpen; hraRender(); const c = document.getElementById('hra-card'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  const ad = t.closest('[data-hat-add]'); if (ad){ const tb = document.querySelector(`#hra-card [data-hat="${ad.dataset.hatAdd}"] tbody`), last = tb && tb.lastElementChild; if (last){ const tr = last.cloneNode(true); tr.querySelectorAll('input').forEach(i => { i.value = ''; }); tr.querySelectorAll('select').forEach(s => { s.selectedIndex = 0; }); tb.appendChild(tr); } return; }
+  if (!cur) return; const st = t.closest('[data-hra-st]'); if (st){ await hraSave({st: st.dataset.hraSt}, 'төлөв: ' + HRA_ST[st.dataset.hraSt][0]); return; }
+  if (t.id === 'hra-print'){ hraPrint(cur); return; } if (t.id === 'hra-del'){ if (!isOwner || !confirm(`${hraName(cur)}-ийн анкетыг бүр мөсөн устгах уу?`)) return; try{ await db.doc('hrank/' + cur.id).delete(); HRA.open = ''; renderHR(); }catch(err){ alert('Устгаж чадсангүй.'); } return; }
+  if (t.id === 'hra-hire'){ if (!(await hraSave())) return; const a = HRA.list.find(x => x.id === HRA.open) || cur, d = hraRead().d; hrHireDlg({name: d.name, ovog: d.ovog, reg: d.reg, phone: d.phone, pos: d.job, unit: '', ank: a.id, note: ''}); return; } });
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.id) return; if (t.id === 'hra-a'){ HRA.f.a = t.value; hraRender(); } else if (t.id === 'hra-z'){ HRA.f.z = t.value; hraRender(); } else if (t.id === 'hra-fs'){ HRA.f.st = t.value; hraRender(); } });
+document.addEventListener('input', e => { if (e.target.id === 'hra-q'){ HRA.f.q = e.target.value; clearTimeout(HRA._q); HRA._q = setTimeout(() => { const el = document.getElementById('hra-q'), pos = el && el.selectionStart; if (el) el.blur(); hraRender(); const n = document.getElementById('hra-q'); if (n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(_){} } }, 350); } });
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.id) return; if (t.id === 'hr-att-m'){ HR.attA = ''; HR.attZ = ''; } else if (t.id === 'hr-att-a' || t.id === 'hr-att-z'){ HR[t.id === 'hr-att-a' ? 'attA' : 'attZ'] = t.value; if (HR.attA && HR.attZ && HR.attZ < HR.attA) HR.attZ = HR.attA; if (HR.attA && HR.attZ && hrDiff(HR.attZ, HR.attA) > 61) HR.attZ = shiftDay(HR.attA, 61); if (HR.attZ) HR.attM = HR.attZ.slice(0, 7); hrRenderAtt(); } }, true);
+document.addEventListener('click', e => { if (e.target.id === 'hr-att-rx'){ HR.attA = ''; HR.attZ = ''; hrRenderAtt(); } });
+const hrRangeDays = (a, z) => { const out = []; for (let d = a, i = 0; d <= z && i < 70; d = shiftDay(d, 1), i++) out.push(d); return out; };
 
 // ---------- employees ----------
 function hrRenderEmp(){
@@ -9453,7 +9568,7 @@ function hrRenderCard(){
     <div class="grid" style="margin-top:8px">
       ${inp('ovog', 'Овог')}${inp('name', 'Нэр *')}${inp('reg', 'Регистрийн дугаар')}${inp('phone', 'Утас', 'tel')}${inp('pos', 'Албан тушаал')}${sel('unit', 'Салбар', HR_UNITS)}${sel('org', 'Ажил олгогч *', [['', '— сонгох —']].concat(hrOrgs().map(o => [o.id, (o.co ? '🏢 ' : '👤 ') + o.name])))}
       ${inp('start', 'Ажилд орсон', 'date')}${sel('ct', 'Гэрээний төрөл', [''].concat(HR_CT))}${inp('ctTo', 'Гэрээ дуусах', 'date')}${inp('trialTo', 'Туршилт дуусах', 'date')}
-      ${inp('appEmail', '📱 Ирцийн апп — Gmail', 'email', 'placeholder="ажилтны Gmail"')}${inp('salary', 'Үндсэн цалин ₮', 'text', 'inputmode="decimal"')}${inp('lvDays', 'Ээлжийн амралт (ажлын өдөр / жил)', 'number')}
+      ${inp('appEmail', '📱 Ирцийн апп — Gmail', 'email', 'placeholder="ажилтны Gmail"')}${inp('salary', 'Үндсэн цалин ₮', 'text', 'inputmode="decimal"')}${inp('meal', 'Хоолны мөнгө ₮ / ажилласан өдөр', 'text', 'inputmode="decimal"')}${inp('acc', 'Цалин авах данс', 'text', 'data-nofmt')}${inp('bank', 'Банк', 'text', 'data-nofmt')}${inp('lvDays', 'Ээлжийн амралт (ажлын өдөр / жил)', 'number')}
       ${sel('status', 'Төлөв', Object.entries(HR_ST).map(([k, x]) => [k, x[0]]))}
       <div class="full" data-hr-mat ${e.status === 'maternity' ? '' : 'hidden'}><div class="row" style="gap:8px;flex-wrap:wrap">${inp('matFrom', '👶 Декрет эхэлсэн', 'date')}${inp('matTo', '👶 Декрет дуусах (ажилд гарах)', 'date')}</div></div>
       <div class="full" data-hr-left ${e.status === 'left' ? '' : 'hidden'}><div class="row" style="gap:8px;flex-wrap:wrap">${inp('end', 'Гарсан огноо', 'date')}${sel('endWhy', 'Шалтгаан', ['', 'Өөрийн хүсэлтээр', 'Гэрээ дууссан', 'Ажил олгогчийн санаачилгаар', 'Сахилгын шийтгэл', 'Бусад'])}</div></div>
@@ -9478,7 +9593,7 @@ async function hrSave(){
   const o = {}; $$('#hr-card [data-hf]').forEach(x => { o[x.dataset.hf] = x.value.trim(); });
   if (!o.name){ $('#hr-msg').textContent = 'Нэр оруулна уу.'; return; }
   if (!o.org){ $('#hr-msg').innerHTML = '<b style="color:var(--bad)">«Ажил олгогч»-ийг сонгоно уу — компани эсвэл хувь хүн.</b>'; const x = document.querySelector('#hr-card [data-hf="org"]'); if (x){ x.style.outline = '2px solid var(--bad)'; x.focus(); } return; }
-  o.salary = o.salary === '' ? '' : parseAmt(o.salary) || 0; o.lvDays = +o.lvDays || 15;
+  o.salary = o.salary === '' ? '' : parseAmt(o.salary) || 0; o.meal = o.meal === '' || o.meal == null ? '' : parseAmt(o.meal) || 0; o.lvDays = +o.lvDays || 15;
   const old = HR.open === 'new' ? null : hrById(HR.open), now = new Date().toISOString();
   const salHist = (old && old.salHist || []).slice(); if (o.salary !== '' && (!old || +old.salary !== +o.salary)) salHist.push({from: today(), amt: o.salary, by: me});
   const hist = old ? (old.hist || []).concat([{at: now, by: me, was: Object.fromEntries(Object.keys(o).filter(k => String(old[k] ?? '') !== String(o[k] ?? '')).map(k => [k, old[k] ?? '']))}]).slice(-30) : [];
@@ -9507,18 +9622,19 @@ function hrRenderSch(){
   if (!HR.sch[id] && db && !HR['_l' + id]){ HR['_l' + id] = true; db.doc('hrsched/' + id).onSnapshot(d => { HR.sch[id] = d.exists ? d.data() : {plan: {}, att: {}}; if (HR.t === 'sch') hrRenderSch(); }, e => console.warn(e)); }
   const ms = m + '-01', me_ = m + '-' + String(n).padStart(2, '0');
   const E = hrEmps().filter(e => e.unit === u && (e.status !== 'left' || String(e.end || '') >= ms) && (!e.start || e.start <= me_)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  $('#hr-sch-note').innerHTML = HR.mode === 'plan' ? 'Нүдэн дээр дарахад сонгосон тэмдэглэгээ (дээр) тавигдана. Батлагдсан чөлөө автоматаар <b>Э</b> гэж харагдана. Декреттэй ажилтан хуваарьт орохгүй.' : 'Ирц: өдөр бүр ирсэн (✓), хоцорсон (Х), тасалсан (Т), өвчтэй (Ш). Хуваарьт ажлын өдөр байсан ч ирц тэмдэглээгүй бол саарал.';
-  $('#hr-sch-head').innerHTML = `<tr><th style="position:sticky;left:0;background:var(--surface,#fff);z-index:1">Ажилтан</th>${Array.from({length: n}, (_, i) => { const d = m + '-' + String(i + 1).padStart(2, '0'), w = hrDay(d).getUTCDay(); return `<th class="hr-d${w === 0 || w === 6 ? ' we' : ''}${d === t ? ' td' : ''}">${i + 1}<br><span>${WD[w]}</span></th>`; }).join('')}<th class="n">Ажлын</th><th class="n">Х</th><th class="n">Т</th></tr>`;
-  $('#hr-sch-body').innerHTML = E.length ? E.map(e => { const P = (D.plan || {})[e.id] || {}, A = (D.att || {})[e.id] || {}; let w = 0, late = 0, abs = 0;
+  $('#hr-sch-note').innerHTML = HR.mode === 'plan' ? 'Нүдэн дээр дарахад сонгосон тэмдэглэгээ (дээр) тавигдана. Олон нүдийг нэг дор бөглөхөд дээрх «▦ Бөглөх»-ийг ашиглана. Батлагдсан чөлөө автоматаар <b>Э</b>, декрет <b>Д</b> гэж харагдана (өөрчлөхгүй).' : 'Ирц: өдөр бүр ирсэн (✓), хоцорсон (Х), тасалсан (Т), өвчтэй (Ш). Хуваарьт ажлын өдөр байсан ч ирц тэмдэглээгүй бол саарал.';
+  $('#hr-sch-head').innerHTML = `<tr><th style="position:sticky;left:0;background:var(--surface,#fff);z-index:1">Ажилтан</th>${Array.from({length: n}, (_, i) => { const d = m + '-' + String(i + 1).padStart(2, '0'), w = hrDay(d).getUTCDay(); return `<th class="hr-d${w === 0 || w === 6 ? ' we' : ''}${d === t ? ' td' : ''}">${i + 1}<br><span>${WD[w]}</span></th>`; }).join('')}<th class="n">Ажлын</th><th class="n">Цаг</th><th class="n">Х</th><th class="n">Т</th></tr>`;
+  $('#hr-sch-body').innerHTML = E.length ? E.map(e => { const P = (D.plan || {})[e.id] || {}, A = (D.att || {})[e.id] || {}; let w = 0, late = 0, abs = 0, hrs = 0;
     const cells = Array.from({length: n}, (_, i) => { const dd = String(i + 1).padStart(2, '0'), d = m + '-' + dd, lv = HR.lv.find(l => l.emp === e.id && l.status === 'approved' && l.a <= d && l.z >= d);
       const mat = e.status === 'maternity' && (!e.matFrom || e.matFrom <= d) && (!e.matTo || e.matTo >= d);
       const ap = !A[dd] && HR.att.length ? hrAttDay(e, d) : null, ai = ap && ap.I;
-      const p = mat ? 'Д' : lv ? 'Э' : P[dd] || '', a = A[dd] || (ai ? (ap.late ? 'Х' : '✓') : ''); if (/[БӨО]/.test(p)) w++; if (a === 'Х') late++; if (a === 'Т') abs++;
+      const p = mat ? 'Д' : lv ? 'Э' : P[dd] || '', a = A[dd] || (ai ? (ap.late ? 'Х' : '✓') : ''); if (/[БӨО]/.test(p)){ w++; hrs += +HR.cfg[p + '_h'] || 0; } if (a === 'Х') late++; if (a === 'Т') abs++;
       const show = HR.mode === 'plan' ? p : (a || (lv ? 'Э' : mat ? 'Д' : ''));
       const cls = mat ? 'hr-mat' : lv ? 'hr-lv' : HR.mode === 'att' ? ({'✓': 'hr-ok', 'Х': 'hr-late', 'Т': 'hr-abs', 'Ш': 'hr-sick', 'Э': 'hr-lv'}[a] || (/[БӨО]/.test(p) && d < t ? 'hr-miss' : '')) : (p === '-' ? 'hr-off' : p ? 'hr-on' : '');
       return `<td class="hr-c ${cls}" data-hr-cell="${esc(e.id)}|${dd}"${mat || lv ? ' data-lock="1"' : ''} title="${esc(hrName(e))} ${d}${HR.mode === 'att' && p ? ' · хуваарь: ' + p : ''}">${esc(show)}</td>`; }).join('');
-    return `<tr><td style="position:sticky;left:0;background:var(--surface,#fff);white-space:nowrap">${esc(hrName(e))}<div class="note">${esc(e.pos || '')}</div></td>${cells}<td class="n">${w}</td><td class="n">${late || ''}</td><td class="n">${abs || ''}</td></tr>`; }).join('')
-    : `<tr><td colspan="${n + 4}" class="empty">${esc(u)}-д ажилтан бүртгээгүй.</td></tr>`;
+    return `<tr><td style="position:sticky;left:0;background:var(--surface,#fff);white-space:nowrap">${esc(hrName(e))}<div class="note">${esc(e.pos || '')}</div></td>${cells}<td class="n">${w}</td><td class="n">${hrs || ''}</td><td class="n">${late || ''}</td><td class="n">${abs || ''}</td></tr>`; }).join('')
+    : `<tr><td colspan="${n + 5}" class="empty">${esc(u)}-д ажилтан бүртгээгүй.</td></tr>`;
+  try{ hrSchExtra(E, D, n); }catch(err){ console.warn(err); }
 }
 async function hrCell(el){
   if (el.dataset.lock) return; const [eid, dd] = el.dataset.hrCell.split('|'), id = (HR.sunit + '_' + HR.m).replace(/[\/.#$\[\]]/g, '_'), key = HR.mode === 'plan' ? 'plan' : 'att';
@@ -9577,8 +9693,8 @@ function hrAttDay(e, d){
 const hrMonthDays = m => { const n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(); return Array.from({length: n}, (_, i) => m + '-' + String(i + 1).padStart(2, '0')); };
 const hrPayList = m => (PS.lists || []).filter(l => l.per === m).sort((a, b) => (a.kind === 'final' ? 0 : 1) - (b.kind === 'final' ? 0 : 1))[0];
 // the month for payroll: one row per employee
-function hrPayRows(m){
-  const t = today(), PL = hrPayList(m), A = hrAttOf(m), days = hrMonthDays(m);
+function hrPayRows(m, a, z){
+  const rg = !!(a && z), t = today(), PL = hrPayList(m), A = hrAttOf(rg ? '' : m), days = rg ? hrRangeDays(a, z) : hrMonthDays(m);
   const emps = hrEmps().filter(e => e.status !== 'left' || (e.end && e.end >= m + '-01') || Object.keys(A).some(k => k.startsWith(e.id + '|')));
   return emps.map(e => { const R = {e, plan: 0, came: 0, w: 0, ot: 0, late: 0, lateMin: 0, early: 0, abs: 0, noOut: 0, fix: 0, lvPaid: 0, lvSick: 0, lvUnp: 0, mat: 0, absD: []};
     const hasPlan = days.some(d => /[БӨО]/.test(hrPlanOf(e.id, e.unit, d)));
@@ -9591,9 +9707,9 @@ function hrPayRows(m){
     return R; }).filter(R => R.plan || R.came || R.e.status === 'active').sort((a, b) => String(a.e.unit + hrName(a.e)).localeCompare(b.e.unit + hrName(b.e)));
 }
 function hrRenderAtt(){
-  if (!HR.attD) HR.attD = today(); if (!HR.attM) HR.attM = today().slice(0, 7); $('#hr-att-d').value = HR.attD; $('#hr-att-m').value = HR.attM;
+  if (!HR.attD) HR.attD = today(); if (!HR.attM) HR.attM = today().slice(0, 7); $('#hr-att-d').value = HR.attD; $('#hr-att-m').value = HR.attM; { const a = $('#hr-att-a'), z = $('#hr-att-z'); if (a && document.activeElement !== a) a.value = HR.attA || ''; if (z && document.activeElement !== z) z.value = HR.attZ || ''; }
   for (const k of ['Б', 'Ө', 'О', 'Б_h', 'Ө_h', 'О_h', 'grace', 'brk']){ const x = $('#hr-cfg-' + k); if (x && document.activeElement !== x) x.value = HR.cfg[k] != null && HR.cfg[k] !== '' ? HR.cfg[k] : k === 'grace' ? '10' : ''; }
-  for (const u of new Set(HR.emp.filter(e => e.status !== 'left').map(e => e.unit))){ hrSchLoad(u, HR.attD.slice(0, 7)); hrSchLoad(u, HR.attM); }
+  for (const u of new Set(HR.emp.filter(e => e.status !== 'left').map(e => e.unit))){ hrSchLoad(u, HR.attD.slice(0, 7)); hrSchLoad(u, HR.attM); if (HR.attA) hrSchLoad(u, HR.attA.slice(0, 7)); }
   // the day
   const d = HR.attD, act = hrEmps().filter(e => e.status !== 'left' || hrAttOf(d.slice(0, 7))[e.id + '|' + d]);
   const rows = act.map(e => { const D = hrAttDay(e, d), plan = /[БӨО]/.test(D.p);
@@ -9602,7 +9718,7 @@ function hrRenderAtt(){
     .sort((a, b) => a[0] - b[0] || String(a[1].unit).localeCompare(String(b[1].unit))).map(x => x[2]).join('');
   $('#hr-att-day').innerHTML = rows || '<tr><td colspan="8" class="empty">—</td></tr>';
   // the month for payroll
-  const PR = hrPayRows(HR.attM), PL = hrPayList(HR.attM);
+  const PR = hrPayRows(HR.attM, HR.attA, HR.attZ), PL = hrPayList(HR.attM);
   $('#hr-att-pl').innerHTML = PL ? `Цалингийн хүснэгт (${esc(PL.kind === 'final' ? 'сүүл цалин' : 'урьдчилгаа')}) байна — «Ажилласан цаг»-ийг харьцуулав.` : 'Энэ сарын цалингийн хүснэгт системд ороогүй — орсны дараа «Ажилласан цаг»-ийг автоматаар харьцуулна.';
   $('#hr-att-mon').innerHTML = PR.map(R => { const df = R.payW != null ? Math.round(R.payW - R.w / 60) : null;
     return `<tr><td>${esc(hrName(R.e))}<div class="note">${esc(R.e.unit || '')}${R.e.payKey ? ' · ' + esc(R.e.payKey) : ''}</div></td><td class="n">${R.plan || ''}</td><td class="n">${R.came || ''}</td><td class="n"><b>${hrH(R.w)}</b></td><td class="n">${hrH(R.ot)}</td>
@@ -9624,12 +9740,12 @@ async function hrAttFix(e, d){
   await db.doc('hratt/' + id).set({manual: true, off: false, emp: e.id, name: hrName(e), unit: e.unit || '', email: '', type: 'fix', d, at: new Date(d + 'T00:00:00+08:00').toISOString(), in: v.trim() === '0' ? '' : tm(m[1], m[2]), out: v.trim() === '0' ? '' : tm(m[3], m[4]), why, by: me, mAt: new Date().toISOString()});
 }
 function hrPayXlsx(){
-  if (typeof XLSX === 'undefined') return; const m = HR.attM, PR = hrPayRows(m), wb = XLSX.utils.book_new();
+  if (typeof XLSX === 'undefined') return; const m = HR.attM, PR = hrPayRows(m, HR.attA, HR.attZ), wb = XLSX.utils.book_new();
   const A = [['Ажилтны код', 'Овог', 'Нэр', 'Албан тушаал', 'Салбар', 'Хуваарьт өдөр', 'Ирсэн өдөр', 'Ажилласан цаг', 'Илүү цаг', 'Хоцорсон удаа', 'Хоцролт (мин)', 'Эрт явсан удаа', 'Тасалсан өдөр', 'Цалинтай чөлөө / ээлжийн амралт (өдөр)', 'Өвчтэй (өдөр)', 'Цалингүй чөлөө (өдөр)', 'Декрет (өдөр)', 'Явахаа бүртгээгүй', 'HR зассан өдөр', 'Цалингийн хүснэгтийн ажилласан цаг']]
     .concat(PR.map(R => [R.e.payKey || '', R.e.ovog || '', R.e.name || '', R.e.pos || '', R.e.unit || '', R.plan, R.came, +(R.w / 60).toFixed(2), +(R.ot / 60).toFixed(2), R.late, R.lateMin, R.early, R.abs, R.lvPaid, R.lvSick, R.lvUnp, R.mat, R.noOut, R.fix, R.payW == null ? '' : R.payW]));
   const ws = XLSX.utils.aoa_to_sheet(A); ws['!cols'] = A[0].map((h, i) => ({wch: i < 5 ? 16 : 12})); XLSX.utils.book_append_sheet(wb, ws, 'Цалингийн ирц');
   const det = [['Ажилтан', 'Салбар', 'Өдөр', 'Ээлж', 'Ирсэн', 'Явсан', 'Ажилласан цаг', 'Хоцролт (мин)', 'Эрт явсан (мин)', 'Илүү цаг', 'Тэмдэглэл']];
-  for (const R of PR) for (const d of hrMonthDays(m)){ const D = hrAttDay(R.e, d); if (!D.I && !D.U && !/[БӨО]/.test(D.p) && !D.lv) continue;
+  for (const R of PR) for (const d of (HR.attA && HR.attZ ? hrRangeDays(HR.attA, HR.attZ) : hrMonthDays(m))){ const D = hrAttDay(R.e, d); if (!D.I && !D.U && !/[БӨО]/.test(D.p) && !D.lv) continue;
     det.push([hrName(R.e), R.e.unit || '', d, D.p, D.I, D.U, D.w ? +(D.w / 60).toFixed(2) : '', D.late || '', D.early || '', D.ot ? +(D.ot / 60).toFixed(2) : '', [D.fx ? 'HR зассан: ' + (D.fx.why || '') : '', D.lv ? (D.lv === 'mat' ? 'декрет' : (HR_LV.find(x => x[0] === D.lv) || ['', D.lv])[1]) : '', !D.I && /[БӨО]/.test(D.p) && !D.lv && d < today() ? 'тасалсан' : ''].filter(Boolean).join('; ')]); }
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'Өдөр бүрээр');
   XLSX.writeFile(wb, 'VIVI_tsalingiin_irts_' + m + '.xlsx');
@@ -9683,8 +9799,7 @@ document.addEventListener('click', async e => {
   const cc = e.target.closest('[data-hr-cand]'); if (cc){ const v = HR.rec.find(x => x.id === cc.dataset.hrCand); if (!v) return; const name = prompt('Горилогчийн нэр:'); if (!name) return; const phone = prompt('Утас:') || '', note = prompt('Тэмдэглэл (туршлага, хаанаас ирсэн…):') || '';
     await db.doc('hrrec/' + v.id).set({cands: (v.cands || []).concat([{name, phone, note, stage: 'new', at: new Date().toISOString()}])}, {merge: true}); return; }
   const hi = e.target.closest('[data-hr-hire]'); if (hi){ const [vid, i] = hi.dataset.hrHire.split('|'), v = HR.rec.find(x => x.id === vid); if (!v) return; const c = v.cands[+i], now = new Date().toISOString();
-    const r = db.collection('hremp').doc(); await r.set({name: c.name, ovog: '', phone: c.phone || '', pos: v.title, unit: v.unit, start: today(), ct: 'Туршилтын хугацаа', trialTo: shiftDay(today(), 90), status: 'active', lvDays: 15, note: c.note || '', docs: [], salHist: [], hist: [], by: me, at: now, createdBy: me, createdAt: now});
-    const cands = v.cands.slice(); cands[+i] = {...c, emp: r.id}; await db.doc('hrrec/' + vid).set({cands}, {merge: true}); HR.open = r.id; HR.edit = true; HR.t = 'emp'; renderHR(); return; }
+    hrHireDlg({name: c.name, ovog: '', phone: c.phone || '', pos: v.title, unit: v.unit, vac: v.id, i: +i, note: c.note || ''}); return; }
 });
 document.addEventListener('change', async e => {
   const t = e.target; if (!t.closest || !t.closest('[data-panel="hr"]')) return;
@@ -12374,7 +12489,7 @@ const PT = [
     ['anal', 'Борлуулалтын шинжилгээ', 'шинжилгээ, харьцуулалт'],
     ['pl', 'Дотоод тайлан', 'ашиг алдагдал, зардлын ангилал'],
     ['flow', 'Мөнгөн урсгал', 'долоо хоногийн мөнгөн урсгал']]],
-  ['hr', '👥 HR', 'ажилтан, хуваарь, чөлөө', [['hr', 'HR', 'ажилтны карт, тушаал, хуваарь, чөлөө']]],
+  ['hr', '👥 HR', 'ажилтан, хуваарь, чөлөө', [['hr', 'HR', 'ажилтны карт, анкет, тушаал, хуваарь, чөлөө']]],
   ['set', '⚙ Бусад', 'чат бүх хэрэглэгчид нээлттэй', [['data', 'Өгөгдлийн төлөв', 'аль өдрийн тайлан, хуулга орсон / дутуу («Өдрийн тайлан» эсвэл «Орлого тулгалт»-тай хамт ажиллана)']]]];
 const PT_KEYS = [].concat(...PT.map(g => g[3].map(x => x[0]))), PT_SET = new Set(PT_KEYS), PT_LBL = Object.fromEntries([].concat(...PT.map(g => g[3].map(x => [x[0], g[1].replace(/^\S+\s/, '') + ' → ' + x[1]]))));
 const PT_RV = ['rev', 'rvst', 'rvnc', 'rvca', 'rvpo', 'rvki', 'rvse'], PT_AR = ['arw', 'arc', 'ark', 'arp', 'aro'];
@@ -12505,6 +12620,7 @@ else VIVIFB.start(async () => {
     wh: ['wh'], rcv: ['wh'], inv: ['inv'], hr: ['hr', 'pay'], daily: ['daily', 'runs', 'stmt', 'snap', 'data'], anal: ['daily', 'snap'], rot: ['daily', 'snap'], data: ['data', 'daily', 'snap', 'runs', 'stmt'],
     flow: ['stmt', 'runs', 'daily', 'data', 'pl'], contr: ['stmt'], set: ['audit']};
   window.VIVI_NEED = t => (LZ_TAB[t] || []).forEach(need);
+  setTimeout(() => { try{ if (ALLOW.hr && innerWidth >= 700) need('hr'); }catch(e){ console.warn(e); } }, 6000);
   if (ALLOW.req) db.collection('requests').onSnapshot(s => { S.requests = s.docs.map(d => ({id:d.id, ...d.data()})); resolveNames(S.requests.map(r => r.createdBy)); render(); }, onErr);
   if (ALLOW.req) db.collection('reqdraft').onSnapshot(s => { RS.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(RS.list.map(x => x.createdBy)); render(); }, onErr);
   else if (ALLOW.reqsub) db.collection('reqdraft').where('createdBy', '==', me).onSnapshot(s => { RS.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
@@ -12520,7 +12636,8 @@ else VIVIFB.start(async () => {
   db.doc('config/recon').onSnapshot(s => { RCS.cfg = s.exists ? s.data() : null; rcApplyCfg(); RCT.draft = null; RCT.html = ''; if (!document.getElementById('rcs-card') || !document.getElementById('rcs-card').contains(document.activeElement)){ RCS.draft = null; RCS.html = ''; } render(); }, e => console.warn('config/recon', e));
   LZ.fix = () => { if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.doc('config/revfix').onSnapshot(s => { const v = s.exists ? +s.data().limit : NaN; if (isFinite(v) && v >= 0) FIX.LIMIT = v; render(); }, onErr);
     if (ALLOW.rev || ALLOW.cash || ALLOW.pay) db.collection('revfix').onSnapshot(s => { FIX.list = s.docs.map(d => ({id: d.id, ...d.data()})); resolveNames(FIX.list.map(x => x.by)); render(); }, onErr); };
-  LZ.hr = () => { if (ALLOW.hr){ db.collection('hrorder').onSnapshot(s => { HRO.err = ''; HRO.cfg = {}; HRO.list = []; s.docs.forEach(d => { if (d.id === '_cfg') HRO.cfg = d.data(); else HRO.list.push({id: d.id, ...d.data()}); }); render(); }, e => { console.warn('hrorder', e); HRO.err = e && e.code === 'permission-denied' ? 'Тушаалын бүртгэл нээгдсэнгүй — Firestore дүрэм (firestore.rules) шинэчлэгдээгүй байна.' : 'Тушаалын бүртгэл уншиж чадсангүй.'; render(); });
+  LZ.hr = () => { if (ALLOW.hr){ db.collection('hrank').onSnapshot(s => { HRA.err = ''; HRA.list = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, e => { console.warn('hrank', e); HRA.err = e && e.code === 'permission-denied' ? 'Анкетын бүртгэл нээгдсэнгүй — Firestore дүрэм (firestore.rules) шинэчлэгдээгүй байна.' : 'Анкет уншиж чадсангүй.'; render(); });
+    db.collection('hrorder').onSnapshot(s => { HRO.err = ''; HRO.cfg = {}; HRO.list = []; s.docs.forEach(d => { if (d.id === '_cfg') HRO.cfg = d.data(); else HRO.list.push({id: d.id, ...d.data()}); }); render(); }, e => { console.warn('hrorder', e); HRO.err = e && e.code === 'permission-denied' ? 'Тушаалын бүртгэл нээгдсэнгүй — Firestore дүрэм (firestore.rules) шинэчлэгдээгүй байна.' : 'Тушаалын бүртгэл уншиж чадсангүй.'; render(); });
     db.collection('hremp').onSnapshot(s => { HR.emp = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr); db.collection('hrleave').onSnapshot(s => { HR.lv = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr); db.collection('hrrec').onSnapshot(s => { HR.rec = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, onErr);
     db.collection('hratt').where('at', '>=', new Date(Date.now() - 75 * 864e5).toISOString()).onSnapshot(s => { HR.att = s.docs.map(d => d.data()); HR.att._v = Date.now(); render(); }, onErr);
     db.collection('hrsites').onSnapshot(s => { HR.sites = {}; HR.cfg = {}; s.docs.forEach(d => { if (d.id === '_cfg') HR.cfg = d.data(); else HR.sites[d.id] = {id: d.id, ...d.data()}; }); render(); }, onErr); } };
