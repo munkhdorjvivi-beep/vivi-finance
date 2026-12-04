@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd243</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd244</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -597,7 +597,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
     <div class="card" id="arch-card"><h2 style="margin:0 0 6px">📚 Хуулгын архив</h2><div id="arch-box"></div></div>
     <div class="card" id="rev-arch-card">
       <h2 style="margin:0 0 6px">Хяналт харах — дурын хугацаа</h2>
-      <div class="row" style="align-items:flex-end;gap:8px;flex-wrap:wrap"><label class="f" style="width:auto">Эхлэх<input type="date" id="rev-v0" style="width:auto"></label><label class="f" style="width:auto">Дуусах<input type="date" id="rev-v1" style="width:auto"></label><button class="btn primary" id="rev-view">Харах</button><span class="note" id="rev-view-msg"></span></div>
+      <div class="row" style="align-items:flex-end;gap:8px;flex-wrap:wrap"><label class="f" style="width:auto">Эхлэх<input type="date" id="rev-v0" style="width:auto"></label><label class="f" style="width:auto">Дуусах<input type="date" id="rev-v1" style="width:auto"></label><button class="btn primary" id="rev-view">Харуулах</button><span class="note" id="rev-view-msg"></span></div>
       <p class="note" style="margin:6px 0 0">Өмнө оруулсан бүх банкны хуулга, мерчант хуулга, «Өдрийн тайлан»-гийн POS өгөгдлөөс сонгосон хугацааны хяналтыг шууд тооцоолно — Excel татах, хадгалах боломжтой. Хуулга дутуу өдрийг доорх «Хуулга шалгах»-д харуулна.</p>
       <details style="margin-top:8px"><summary class="note" style="cursor:pointer">Хадгалсан хяналтууд (жагсаалт)</summary>
         <div class="row" style="margin-top:6px"><select id="rev-run" style="width:auto;min-width:320px"></select><button class="btn bad" id="rev-run-del" hidden>Устгах</button></div>
@@ -4967,7 +4967,9 @@ function revDefaults(){
   if (a.slice(8) === '01' && +z.slice(8) <= 3 && z.slice(0, 7) > a.slice(0, 7)) z = addD(z.slice(0, 8) + '01', -1);
   $('#rev-d0').value = a; $('#rev-d1').value = z < a ? a : z; $('#rev-v0').value = $('#rev-d0').value; $('#rev-v1').value = $('#rev-d1').value;
 }
-['#rev-d0', '#rev-d1'].forEach(s => $(s).addEventListener('change', () => { revPerTouched = true; runRev().catch(err => { console.error('rev', err); $('#cash-save').disabled = true; $('#cash-msg').textContent = '⚠️ Тооцоолоход алдаа гарлаа: ' + String(err && (err.message || err)).slice(0, 200); }); }));
+let revChT = null, revChBusy = false;
+['#rev-d0', '#rev-d1'].forEach(s => $(s).addEventListener('change', () => { revPerTouched = true; clearTimeout(revChT); revChT = setTimeout(revChRun, 60); }));
+function revChRun(){ if (revChBusy){ clearTimeout(revChT); revChT = setTimeout(revChRun, 300); return; } revChBusy = true; runRev().finally(() => { revChBusy = false; }).catch(err => { console.error('rev', err); $('#cash-save').disabled = true; $('#cash-msg').textContent = '⚠️ Тооцоолоход алдаа гарлаа: ' + String(err && (err.message || err)).slice(0, 200); }); }
 // one file per bank account / merchant: statements uploaded at different times (and kept with the saved controls) joined without duplicates
 function mergeFiles(list){
   const out = [], B = {}, M = {};
@@ -4988,7 +4990,7 @@ function mergeFiles(list){
 const RAW_CACHE = {};
 async function rangeRaw(a, z){
   const L = (S.runs || []).filter(r => r.rawN && r.d0 <= addD(z, 1) && r.d1 >= addD(a, -1)), out = [];
-  for (const r of L){ const k = r.id + '|' + r.rawN + '|' + (r.savedAt || ''); try{ RAW_CACHE[k] = RAW_CACHE[k] || await loadRaw(r.rawN, r.id); out.push(...RAW_CACHE[k]); }catch(e){ console.warn('raw', r.id, e); } }
+  for (const r of L){ const k = r.id + '|' + r.rawN + '|' + (r.savedAt || ''); try{ RAW_CACHE[k] = RAW_CACHE[k] || await loadRaw(r.rawN, r.id); out.push(...RAW_CACHE[k]); { const K = Object.keys(RAW_CACHE), keep = new Set(L.map(q => q.id + '|' + q.rawN + '|' + (q.savedAt || ''))); for (const o of K) if (K.length > 8 && !keep.has(o)){ delete RAW_CACHE[o]; K.length--; } } }catch(e){ console.warn('raw', r.id, e); } }
   let nA = 0; try{ if (ARCH.loaded){ const A = await archFiles(a, z); nA = A.length; out.push(...A); } }catch(e){ console.warn('arch', e); }
   return {files: out, runs: L.length, arch: nA};
 }
@@ -12078,7 +12080,8 @@ function blDetail(o, X){ const f = o.f, d = o.d, T = (h, b) => `<div class="tbl"
 // ===== upd242: «Тэнцэл» — the tiles are active: a click opens the list behind the number (whole date range), every row opens its day =====
 const BL_KP = ['acc', 'in', 'out', 'acc', 'other', 'none', 'way', 'days'];
 // ===== upd243: every date range has its «Харуулах» button; loading is shown in a window in the middle of the screen =====
-const RNG = [['rx-a', 'rx-z'], ['bank-from', 'bank-to'], ['rev-d0', 'rev-d1'], ['rev-v0', 'rev-v1'], ['dr-pos-a', 'dr-pos-z'], ['dr-from', 'dr-to'], ['an-a', 'an-z'], ['an-a0', 'an-z0'], ['pl-from', 'pl-to'], ['pr-from', 'pr-to'], ['rt-a', 'rt-b'], ['rt-pr-a', 'rt-pr-z'], ['sb-a', 'sb-z'], ['fl-from', 'fl-to'], ['hr-att-a', 'hr-att-z'], ['ct-ha', 'ct-hz'], ['hro-a', 'hro-z'], ['hra-a', 'hra-z'], ['kt-a', 'kt-z'], ['ded-a', 'ded-z'], ['bl-a', 'bl-z'], ['apr-a', 'apr-z'], ['pm-a', 'pm-z']];
+const RNG = [['rx-a', 'rx-z'], ['bank-from', 'bank-to'], ['rev-d0', 'rev-d1'], ['an-a', 'an-z'], ['an-a0', 'an-z0'], ['rt-a', 'rt-b'], ['rt-pr-a', 'rt-pr-z'], ['sb-a', 'sb-z'], ['hr-att-a', 'hr-att-z'], ['ct-ha', 'ct-hz'], ['hro-a', 'hro-z'], ['hra-a', 'hra-z'], ['kt-a', 'kt-z'], ['ded-a', 'ded-z'], ['bl-a', 'bl-z'], ['apr-a', 'apr-z'], ['pm-a', 'pm-z']];
+const RNG_OWN = ['rev-view', 'dr-apply', 'pl-apply', 'pr-apply', 'fl-apply'];   // the range of these screens is confirmed by the button they always had
 const BUSY = {n: 0, t0: 0, tm: null, poll: 0};
 function busyShow(txt){ let o = document.getElementById('vv-busy'); if (!o){ o = document.createElement('div'); o.id = 'vv-busy'; o.innerHTML = '<div class="vv-busy-card"><div class="vv-busy-spin"></div><div><b id="vv-busy-t"></b><div class="note" style="margin-top:2px">Түр хүлээнэ үү</div></div></div>'; o.addEventListener('click', () => { BUSY.off = true; busyHide(true); }); document.body.appendChild(o); }
   document.getElementById('vv-busy-t').textContent = txt || 'Мэдээлэл ачаалж байна…'; if (o.hidden !== false || !BUSY.t0) BUSY.t0 = Date.now(); o.hidden = false; }
@@ -12094,10 +12097,12 @@ function busyWatch(force){ BUSY.poll = 28; BUSY.off = false; if (!BUSY.iv) BUSY.
 document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; const g = t.closest('[data-rng]');
   if (g){ busyWatch(true); const ids = g.dataset.rng.split(','), box = g.parentNode; const els = ids[0] === '@rcv' ? [...(g.closest('.row, .filter, div') || box).querySelectorAll('[data-rcv-d]')] : ids.map(i => document.getElementById(i)).filter(Boolean); g.classList.remove('rng-dirty');
     setTimeout(() => { for (const el of els){ if (document.activeElement === el) el.blur(); el.dispatchEvent(new Event('change', {bubbles: true})); } }, 30); return; }
+  const og = t.closest('.rng-go'); if (og){ og.classList.remove('rng-dirty'); busyWatch(true); return; }
   if (t.closest('button, [role="tab"], [role="button"], a, tr[data-bl-d], .kpi')) busyWatch(false); }, true);
 document.addEventListener('input', e => { const t = e.target; if (!t || t.type !== 'date') return; const h = t.closest('label') || t, row = h.parentNode, b = row && row.querySelector('.rng-go'); if (b) b.classList.add('rng-dirty'); });
-document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || e.target.type !== 'date') return; const h = e.target.closest('label') || e.target, b = h.parentNode && h.parentNode.querySelector('.rng-go'); if (b){ e.preventDefault(); b.click(); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || e.target.type !== 'date') return; const h = e.target.closest('label') || e.target, b = h.parentNode && h.parentNode.querySelector('.rng-go'); if (b && (b.dataset.rng || b.id === 'rev-view')){ e.preventDefault(); b.click(); } });
 function rngScan(){ const mk = (z, key) => { const h = z.closest('label') || z, row = h.parentNode; if (!row || row.querySelector('.rng-go')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary rng-go'; b.dataset.rng = key; b.textContent = 'Харуулах'; b.title = 'Сонгосон хугацааг харуулах'; h.insertAdjacentElement('afterend', b); };
+  for (const id of RNG_OWN){ const ob = document.getElementById(id); if (ob && !ob.classList.contains('rng-go')) ob.classList.add('rng-go'); }
   for (const [a, z] of RNG){ const ez = document.getElementById(z); if (ez && document.getElementById(a) && ez.offsetParent !== null) mk(ez, a + ',' + z); }
   document.querySelectorAll('[data-rcv-d="z"]').forEach(z => { if (z.offsetParent !== null) mk(z, '@rcv'); }); }
 setInterval(() => { try{ rngScan(); }catch(e){} }, 1000); document.addEventListener('click', () => setTimeout(() => { try{ rngScan(); }catch(e){} }, 80));
