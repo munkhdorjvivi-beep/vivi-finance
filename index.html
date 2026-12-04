@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd246</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd247</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1951,7 +1951,10 @@ const VIVI = (() => {
     '70215579': {st: 'Драгон', acc: '5403962410', bank: 'Khan', name: 'DRAGON VIVI 3'}, '70215580': {st: 'Драгон', acc: '5403962410', bank: 'Khan', name: 'DRAGON VIVI 2'}, '70215581': {st: 'Драгон', acc: '5403962410', bank: 'Khan', name: 'DRAGON VIVI 1'},
     '14162992': {st: 'Нийслэл', acc: '1735156519', bank: 'Golomt', mid: '000009735894008'}, '15172992': {st: 'Нийслэл', acc: '1735156519', bank: 'Golomt', mid: '000009735894008'}, '70215578': {st: 'Нийслэл', acc: '5403962454', bank: 'Khan', name: 'SUNDAY VIVI'}};
   const MID_ST = {'000009735894057': 'Food city', '000009735894008': 'Нийслэл'};   // Golomt merchant → shop (both settle to 1735156519)
-  const termNoSt = (no, d) => { const T = TERM_NO[no]; if (!T) return ''; return T.name === 'SUNDAY VIVI' && d && d < NS_FROM ? 'Дархан / Сандэй плаза' : T.st; };
+  const termCfgSt = (no, d) => { try{ return (d && RECON.termSt(RECON.CFG, no, d)) || ''; }catch(e){ return ''; } };
+  const termNoSt = (no, d) => { const c = termCfgSt(no, d); if (c) return c; const T = TERM_NO[no]; if (!T) return ''; return T.name === 'SUNDAY VIVI' && d && d < NS_FROM ? 'Дархан / Сандэй плаза' : T.st; };
+  // Golomt settles per merchant: the shop of a merchant on a day = the shop its terminals stood in that day
+  const midSt = (mid, d) => { for (const [no, T] of Object.entries(TERM_NO)) if (T.mid === mid){ const c = termCfgSt(no, d); if (c) return c; } return MID_ST[mid] || ''; };
   const termSt = (term, d) => term === 'SUNDAY VIVI' && d && d >= NS_FROM ? 'Нийслэл' : TERM_STORE[term];
   const CASH_ACC = {'5403962396':'Food city','5403962410':'Драгон','5403962454':'Дархан / Сандэй плаза','5174134484':'Е март баянгол-3 давхар'};
   const NONCASH_FORMS = new Set(['ХААН банк ПОС','Хаан шилжүүлэг','Голомт банк','QPay','Social Pay','Худалдаа хөгжлийн банк']);
@@ -2191,7 +2194,7 @@ const VIVI = (() => {
     let m = t.desc.match(/(\d\d)\/(\d\d)\/(\d{4}) SETTLEMENT - (.*)$/);
     if (m){ const term = m[4].trim(), sd = mk(+m[3],+m[2],+m[1]); return {ch:'pos', store: termSt(term, sd) || accSt(t.acc, sd) || '?', sd, g: t.cr/0.995, term}; }
     m = t.desc.match(/хаалт:\s*(\d+):(\d{4})(\d\d)(\d\d)/i);
-    if (m){ const mid = m[1].padStart(15, '0'), sd = mk(+m[2],+m[3],+m[4]); return {ch:'pos', store: MID_ST[mid] || accSt(t.acc, sd) || '?', sd, g: Math.round(t.cr/0.99*100)/100, term:'Golomt', mid}; }   // Golomt merchant fee 1 % (Khan SETTLEMENT 0.5 %)
+    if (m){ const mid = m[1].padStart(15, '0'), sd = mk(+m[2],+m[3],+m[4]); return {ch:'pos', store: midSt(mid, sd) || accSt(t.acc, sd) || '?', sd, g: Math.round(t.cr/0.99*100)/100, term:'Golomt', mid}; }   // Golomt merchant fee 1 % (Khan SETTLEMENT 0.5 %)
     if (/картын хаалт/.test(s)) return {ch:'pos', store:'Эрдэнэт салбар', sd: iso(t.dt), g: t.cr, term:'TDB'};
     if (isCashDeposit(t) && cashStore(t)) return {ch:'cash', store: cashStore(t)};
     if (/qpay/.test(s)) return ACC_STORE[t.acc] ? {ch:'qpay', store: accSt(t.acc, iso(t.dt)), sd: iso(t.dt), g: grossQPay(t)} : {ch:'other'};
@@ -2297,15 +2300,15 @@ const VIVI = (() => {
     // which bank × shop × day the merchant statements cover (a Khan report lists its terminals; Golomt is one file per merchant)
     const cov = {}, termsIn = new Set(); for (const f of mf){ const [a, z] = f.per || [f.rows.reduce((m2, r) => r.d < m2 ? r.d : m2, '9'), f.rows.reduce((m2, r) => r.d > m2 ? r.d : m2, '0')];
       for (const t of f.terms || []) termsIn.add(t); for (const r of f.rows) termsIn.add(r.term);
-      const sts = new Set((f.terms || []).map(t => termNoSt(t, a)).concat(f.mid ? [MID_ST[f.mid]] : []).concat(f.rows.map(r => r.st)).filter(Boolean));
+      const sts = new Set((f.terms || []).map(t => termNoSt(t, a)).concat((f.terms || []).map(t => termNoSt(t, z))).concat(f.mid ? [midSt(f.mid, a), midSt(f.mid, z)] : []).concat(f.rows.map(r => termNoSt(r.term, r.d) || r.st)).filter(Boolean));
       for (const st of sts) (cov[f.bank + '|' + st] = cov[f.bank + '|' + st] || []).push([a, z]); }
     const covered = (bk, st, d) => (cov[bk + '|' + st] || []).some(([a, z]) => d >= a && d <= z);
     // terminals of a shop whose statements were not given (their payments cannot be checked)
-    const missT = {}; for (const [no, T] of Object.entries(TERM_NO)) if (!termsIn.has(no) && cov[T.bank + '|' + T.st]) (missT[T.bank + '|' + T.st] = missT[T.bank + '|' + T.st] || []).push(no + (T.name ? ' ' + T.name : ''));
-    const unknownT = [...new Set(mf.flatMap(f => f.rows.map(r => r.term)))].filter(t => !TERM_NO[t]).map(t => { const r = mf.flatMap(f => f.rows).find(x => x.term === t); return t + (r && r.st ? ' → ' + r.st : ' → ?'); });
+    const missT = {}; for (const [no, T] of Object.entries(TERM_NO)){ const st = termNoSt(no, d1) || T.st; if (!termsIn.has(no) && cov[T.bank + '|' + st]) (missT[T.bank + '|' + st] = missT[T.bank + '|' + st] || []).push(no + (T.name ? ' ' + T.name : '')); }
+    const unknownT = [...new Set(mf.flatMap(f => f.rows.map(r => r.term)))].filter(t => !TERM_NO[t] && !termCfgSt(t, d1)).map(t => { const r = mf.flatMap(f => f.rows).find(x => x.term === t); return t + (r && r.st ? ' → ' + r.st : ' → ?'); });
     // terminal payments (successful, refunds cancel the payment they reverse)
     const seen = new Set(), T = [], F = [];
-    for (const f of mf) for (const r of f.rows){ if (r.d < d0 || r.d > d1) continue; const k = r.bank + r.term + r.d + r.t + r.amt + r.card + r.appr + r.ok + r.refund; if (seen.has(k)) continue; seen.add(k); (r.ok ? T : F).push({...r}); }
+    for (const f of mf) for (const r of f.rows){ if (r.d < d0 || r.d > d1) continue; const k = r.bank + r.term + r.d + r.t + r.amt + r.card + r.appr + r.ok + r.refund; if (seen.has(k)) continue; seen.add(k); (r.ok ? T : F).push({...r, st: termNoSt(r.term, r.d) || r.st || (r.mid ? midSt(r.mid, r.d) : '')}); }
     for (const x of T.filter(x => x.refund && !x.amt)){ const o = T.find(y => y.amt && !y.void && y.card === x.card && y.d === x.d && Math.abs(y.amt + x.refund) <= 1); if (o){ o.void = true; x.of = o; } }
     const TT = T.filter(x => x.amt && !x.void);
     // POS payments that should be on a terminal: card forms, the day covered by the statement of that bank
