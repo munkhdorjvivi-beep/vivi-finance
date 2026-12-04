@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd249</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd250</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -4690,10 +4690,11 @@ $('#rev-view').addEventListener('click', async () => {
     window.REV_UP = false; parsedFiles.length = 0; parsedFiles.push(...F.filter(f => f.type !== 'smart' || f.file !== 'Өдрийн тайлан')); revPerTouched = true; $('#rev-per-row').hidden = false; $('#rev-d0').value = a; $('#rev-d1').value = z;
     $('#cash-filelist').innerHTML = `<div><span class="chip c-acc">↺</span> Хадгалсан хуулга: ${F.filter(f => f.type === 'bank').length} данс${F.some(f => f.type === 'merchant') ? ', ' + F.filter(f => f.type === 'merchant').length + ' мерчант файл' : ''} (${RR.runs} хяналт${RR.arch ? ' + архив' : ''}аас)</div>`;
     msg.textContent = 'Тооцоолж байна…'; REV_PRE = {a, z, fail: RR.fail || []}; await runRev(); REV_PRE = null; const bad = (RR.fail || []).length ? ' ⚠ Уншигдаагүй хуулга: ' + [...new Set(RR.fail)].slice(0, 6).join(', ') + ' — энэ хэсгийн мөнгө «дутуу» харагдаж болно, дахин «Харуулах» дарна уу.' : '';
-    if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах, «Үр дүнг хадгалах» боломжтой.` + bad; }
+    const mem = isOwner && performance && performance.memory ? ' · ой ' + Math.round(performance.memory.usedJSHeapSize / 1e6) + ' MB' + (RR.skipped ? ', архиваас ' + RR.skipped + ' хяналт' : '') : '';
+    if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах, «Үр дүнг хадгалах» боломжтой.` + bad + mem; }
     else msg.textContent = $('#cash-msg').textContent + bad; }
   catch(err){ console.error(err); msg.textContent = '⚠️ ' + String(err && (err.message || err)).slice(0, 160); }
-  finally{ REV_PRE = null; pfA(); btn.disabled = false; }
+  finally{ REV_PRE = null; pfA(); btn.disabled = false; setTimeout(() => vvBc('done'), 4000); }
 });
 $('#rev-run-del').addEventListener('click', async () => {
   const r = selectedRun(); if (!r || r.id === 'latest' || !confirm(`${r.d0} – ${r.d1} хяналтыг устгах уу?`)) return;
@@ -5003,23 +5004,32 @@ function mergeFiles(list){
 }
 // statements and merchant files kept with saved controls that touch [a, z+1]
 const RAW_CACHE = {};
+function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd250'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
+try{ const o = JSON.parse(localStorage.getItem('vv_bc') || 'null'); if (o && o.s && o.s !== 'done' && Date.now() - o.at < 7 * 864e5) window.VV_BCMSG = `⚠ Өмнөх «Харуулах» (${o.a} – ${o.z}) дуусаагүй тасарсан. Сүүлийн алхам: ${o.s} · санах ой ${o.m} / ${o.lim} MB · ${o.v || ''}. Энэ мөрийг зургаар илгээнэ үү.`; localStorage.removeItem('vv_bc'); }catch(e){}
+let RR_CACHE = null;
 async function rangeRaw(a, z){
-  const L = (S.runs || []).filter(r => r.rawN && r.d0 <= addD(z, 1) && r.d1 >= addD(a, -1)), out = [], fail = [];
-  // of a saved control only the days around [a, z] are kept in memory (its statements often hold the whole month)
-  const w0 = addD(a, -10), w1 = addD(z, Math.max(14, (+RECON.CFG.cashDays || 4) + 8)), dayOf = (f, r) => f.type === 'bank' ? isoU(+new Date(r.dt)) : String(r.d || '');
+  const L0 = (S.runs || []).filter(r => r.rawN && r.d0 <= addD(z, 1) && r.d1 >= addD(a, -1));
+  // a control whose statements the archive already holds (marked by the owner's session) is not downloaded again
+  const L = L0.filter(r => !(ARCH.loaded && r.arch && r.arch.at === (r.savedAt || '') && !r.arch.other)).sort((p, q) => String(q.savedAt || '').localeCompare(String(p.savedAt || '')));
+  const sig = [a, z, ARCH.loaded ? ARCH.idx.map(x => x.id + (x.at || '')).join(',') : '-', L.map(r => r.id + '|' + r.rawN + '|' + (r.savedAt || '')).join(',')].join('#');
+  if (RR_CACHE && RR_CACHE.sig === sig) return RR_CACHE.res;
+  RR_CACHE = null; for (const k of Object.keys(RAW_CACHE)) delete RAW_CACHE[k];
+  const fail = [], w0 = addD(a, -10), w1 = addD(z, Math.max(14, (+RECON.CFG.cashDays || 4) + 8)), dayOf = (f, r) => f.type === 'bank' ? isoU(+new Date(r.dt)) : String(r.d || '');
   const trim = F => F.map(f => f.type === 'bank' || f.type === 'merchant' ? {...f, rows: f.rows.filter(r => { const d = dayOf(f, r); return d >= w0 && d <= w1; })} : f);
-  const one = async r => { const k = r.id + '|' + r.rawN + '|' + (r.savedAt || '') + '|' + w0 + '|' + w1; try{ if (!RAW_CACHE[k]) RAW_CACHE[k] = trim(await loadRaw(r.rawN, r.id)); return RAW_CACHE[k]; }catch(e){ console.warn('raw', r.id, e); fail.push('хяналт ' + r.d0 + '–' + r.d1); return []; } };
-  const pool = async () => { const res = new Array(L.length); let i = 0; const w = async () => { while (i < L.length){ const k = i++; res[k] = await one(L[k]); } }; await Promise.all([w(), w(), w()]); return res; };
-  const pA = ARCH.loaded ? archFiles(a, z).catch(e => { console.warn('arch', e); fail.push('архив'); return []; }) : Promise.resolve([]);
-  const [RW, A] = await Promise.all([pool(), pA]); for (const F of RW) out.push(...F); out.push(...A); for (const x of (ARCH.fail || [])) fail.push('архив ' + x);
-  { const keep = new Set(L.map(r => r.id + '|' + r.rawN + '|' + (r.savedAt || '') + '|' + w0 + '|' + w1)), K = Object.keys(RAW_CACHE); let n = K.length; for (const o of K) if (n > 12 && !keep.has(o)){ delete RAW_CACHE[o]; n--; } }
-  return {files: out, runs: L.length, arch: A.length, fail};
+  let out = [], nA = 0; const seenF = new Set(), sigF = f => [f.type, f.file || '', f.label || '', (f.rows || []).length, JSON.stringify((f.rows || [])[0] || ''), JSON.stringify((f.rows || [])[(f.rows || []).length - 1] || '')].join('|');
+  // every control is merged into one set as soon as it is read: the same rows of thirty controls are kept once, not thirty times
+  const take = F => { const N = []; for (const f of F){ if (f.type !== 'bank' && f.type !== 'merchant'){ const k = sigF(f); if (seenF.has(k)) continue; seenF.add(k); } N.push(f); } out = mergeFiles(out.concat(N)); };
+  vvBc('1 архив уншиж байна', a, z);
+  if (ARCH.loaded){ try{ const A = await archFiles(a, z); nA = A.length; vvBc('2 архив уншсан: ' + A.length + ' файл, ' + A.reduce((n, f) => n + f.rows.length, 0) + ' мөр'); take(A); for (const x of (ARCH.fail || [])) fail.push('архив ' + x); }catch(e){ console.warn('arch', e); fail.push('архив'); } }
+  let i = 0; const w = async () => { while (i < L.length){ const r = L[i++]; vvBc('3 хадгалсан хяналт ' + i + '/' + L.length + ' (' + r.d0 + ', ' + r.rawN + ' хэсэг)'); try{ take(trim(await loadRaw(r.rawN, r.id))); }catch(e){ console.warn('raw', r.id, e); fail.push('хяналт ' + r.d0 + '–' + r.d1); } } };
+  await Promise.all([w(), w()]); try{ RAW_STR.clear(); }catch(e){} vvBc('4 хуулга нэгтгэсэн: ' + out.reduce((n, f) => n + (f.rows || []).length, 0) + ' мөр');
+  const res = {files: out, runs: L.length, arch: nA, fail, skipped: L0.length - L.length}; RR_CACHE = {sig, res}; return res;
 }
 let REV_PRE = null;   // «Харуулах» has just loaded and merged the statements of this period: the calculation does not load them again
 async function runRev(){
   if (!parsedFiles.length) return;
   const d0 = $('#rev-d0').value, d1 = $('#rev-d1').value, r = stmtRange();
-  await Promise.all([loadKas(d0, d1), loadRcpt(d0, d1), loadPcash(d0, shiftDay(d1, 8))]);
+  vvBc('5 POS баримт уншиж байна', d0, d1); await Promise.all([loadKas(d0, d1), loadRcpt(d0, d1), loadPcash(d0, shiftDay(d1, 8))]); vvBc('6 POS баримт уншсан');
   $('#rev-per-note').innerHTML = r ? `Хуулга: ${r[0]} – ${r[1]}. ${r[1] <= d1 ? `<span style="color:var(--bad)">Хуулга ${addD(d1, 1)}-ний өдрийг агуулаагүй — ${d1}-ний карт, QPay, бэлэн мөнгө банкинд дутуу харагдана.</span>` : 'Карт, QPay, бэлэн мөнгө дараа өдөр нь банкинд ордог тул хуулга хяналтын сүүлийн өдрөөс нэг өдөр илүү байна.'}` : '';
   // the files uploaded now + everything kept with the saved controls of this period (statements of other accounts, merchant files)
   const pre = REV_PRE && REV_PRE.a === d0 && REV_PRE.z === d1 && !window.REV_UP ? REV_PRE : null; REV_PRE = null;
@@ -5030,9 +5040,10 @@ async function runRev(){
   { const nb = lastFiles.filter(f => f.type === 'bank').length, nm = lastFiles.filter(f => f.type === 'merchant').length, ub = parsedFiles.filter(f => f.type === 'bank' || f.type === 'merchant').length;
     if (RR.runs && nb + nm > ub) $('#cash-filelist').insertAdjacentHTML('beforeend', `<div class="auto"><span class="chip c-acc">＋</span> Өмнө оруулсан хуулгаас (${RR.runs} хадгалсан хяналт): нийт ${nb} дансны хуулга${nm ? ', ' + nm + ' мерчант файл' : ''}</div>`); }
   if (fromDaily){ lastFiles.unshift(fromDaily); $('#cash-filelist').insertAdjacentHTML('beforeend', `<div class="auto"><span class="chip c-ok">✓</span> ${esc(fromDaily.label)} · ${fromDaily.rows.length} мөр</div>`); }
-  const m = VIVI.build(lastFiles, {d0, d1});
+  vvBc('7 тооцоолж байна: ' + lastFiles.reduce((n, f) => n + (f.rows || []).length, 0) + ' мөр'); const m = VIVI.build(lastFiles, {d0, d1}); vvBc('8 тооцоолсон, дэлгэц зурж байна');
   if (m.error){ $('#cash-msg').textContent = parsedFiles.some(f => f.type === 'bank') ? (window.REV_DAILY === false ? 'POS «Борлуулалтын жагсаалт /төлбөрийн хэлбэрээр/» тайланг хуулгатай хамт оруулна уу.' : 'Хуулгын хугацаанд «Өдрийн тайлан»-д төлбөрийн хэлбэрийн өгөгдөл алга — тухайн өдрүүдийн POS тайланг «Өдрийн тайлан»-д оруулна уу.') : 'Банкны хуулгаа оруулна уу.'; return; }
   const CHK = stmtCheck(lastFiles, m.d0, m.d1); $('#cash-check').innerHTML = stmtCheckHTML(CHK);
+  delete DETC.pending;
   pendingRun = {calcV: CALC_V, spRec: (m.spRec || []).slice(0, 400), check: CHK, d0: m.d0, d1: m.d1, summary: m.summary, rows: m.cash.map(g => ({store:g.store, days:g.days, first:g.first, smart:Math.round(g.smart), dep:Math.round(g.dep), diff:Math.round(g.diff), depDates:g.depDates, status:g.status, how:g.how})), forms: m.forms, waterfall: m.waterfall, kas: m.kas ? {cashiers: m.kas.cashiers, errors: m.kas.errors.slice(0, 400), unres: m.kas.unres.slice(0, 200),  cov: m.kas.cov || null} : null, explain: trimExp(m.explain), recon: trimRecon(m.recon), card: trimCard(m.card), accs: parsedFiles.filter(p => p.type === 'bank').map(p => p.label)};
   $('#cash-save').disabled = false; $('#cash-msg').textContent = 'Тооцоолсон. Хадгалбал нягтлан тайлбар бичих боломжтой болно.';
   render();
@@ -5052,7 +5063,7 @@ async function freshSmart(files, d0, d1){
   if (typeof DR !== 'undefined' && DR.kas) for (const d of Object.keys(DR.kas)) if (DR.kas[d] == null) delete DR.kas[d];   // re-ask the days that had nothing
   if (typeof DR !== 'undefined' && DR.rc) for (const d of Object.keys(DR.rc)) if (DR.rc[d] == null) delete DR.rc[d];
   if (typeof DR !== 'undefined' && DR.pc) for (const d of Object.keys(DR.pc)) if (DR.pc[d] == null || d >= shiftDay(today(), -10)) delete DR.pc[d];
-  await Promise.all([loadKas(d0, d1), loadRcpt(d0, d1), loadPcash(d0, shiftDay(d1, 8))]); const sm = dailySmartFile(out, d0, d1);
+  vvBc('5 POS баримт уншиж байна', d0, d1); await Promise.all([loadKas(d0, d1), loadRcpt(d0, d1), loadPcash(d0, shiftDay(d1, 8))]); vvBc('6 POS баримт уншсан'); const sm = dailySmartFile(out, d0, d1);
   return sm ? out.concat(sm) : files;
 }
 // recompute and store the cashier analysis of a saved run
@@ -5108,6 +5119,7 @@ const DETC = {};
 async function detailModel(run){
   const k = run === pendingRun ? 'pending' : (run.id || 'x'); if (DETC[k]) return DETC[k];
   const files = run === pendingRun ? lastFiles : await freshSmart(await loadRaw(run.rawN, run.id), run.d0, run.d1);
+  for (const o of Object.keys(DETC)) if (Object.keys(DETC).length >= 3) delete DETC[o];
   return DETC[k] = VIVI.build(files, {d0: run.d0, d1: run.d1, detail: true});
 }
 function detailHTML(m, key, ch){
@@ -10768,7 +10780,7 @@ const RV = {mode: 'day', sel: '', html: '', cellHtml: '', store: '', stHtml: ''}
   const dt = $('#rv-dates'); for (const id of ['#rev-v0', '#rev-v1']){ const lab = $(id).closest('label'); if (lab) dt.appendChild(lab); }
   { const lb = document.createElement('label'); lb.className = 'f'; lb.style.width = 'auto'; lb.innerHTML = 'Дэлгүүр<select id="rv-store" style="width:auto;min-width:150px"><option value="">Бүх дэлгүүр</option></select>'; dt.appendChild(lb);
     lb.querySelector('select').addEventListener('change', e => { RV.store = e.target.value; RV.sel = ''; try{ if (typeof RCN !== 'undefined') RCN.html = null; }catch(x){} render(); }); }
-  dt.appendChild($('#rev-view')); const vm = $('#rev-view-msg'); if (vm) dt.appendChild(vm);
+  dt.appendChild($('#rev-view')); const vm = $('#rev-view-msg'); if (vm) dt.appendChild(vm); if (vm && !vm.textContent && window.VV_BCMSG){ vm.textContent = window.VV_BCMSG; window.VV_BCMSG = ''; }
   $('#rv-xl').appendChild($('#rev-xlsx'));
   // step 1: both drops side by side, the statement check list right under them
   const up = $('#cash-upload'), d1 = $('#drop'), d2 = $('#drop-mer'); if (up && d1 && d2){ const w = document.createElement('div'); w.className = 'rv-drops'; d1.before(w); w.appendChild(d1); w.appendChild(d2);
@@ -11702,8 +11714,8 @@ async function archFiles(a, z){ const y0 = addD(a, -1).slice(0, 7), y1 = addD(z,
 // one click for the history: copy the statements of every saved control into the archive
 const archBfKey = r => r.id + '|' + r.rawN + '|' + (r.savedAt || '');
 function archBfDone(){ try{ return new Set(JSON.parse(localStorage.getItem('vv_archbf') || '[]')); }catch(e){ return new Set(); } }
-async function archBackfill(auto){ if (!isOwner || ARCH.busy) return; const done = archBfDone(), R = (S.runs || []).filter(r => r.rawN && !(auto && done.has(archBfKey(r)))).sort((a, b) => String(a.d0).localeCompare(String(b.d0))); if (!R.length) return; ARCH.busy = true; let add = 0, k = 0;
-  try{ for (const r of R){ k++; ARCH.note = `Хуулж байна… ${k}/${R.length} (${r.d0} – ${r.d1})`; if (!auto) renderStArch(); try{ const f0 = ARCH.sfail || 0; add += await archSave(await loadRaw(r.rawN, r.id), 'хяналт ' + r.d0 + '–' + r.d1); if ((ARCH.sfail || 0) === f0){ done.add(archBfKey(r)); try{ localStorage.setItem('vv_archbf', JSON.stringify([...done].slice(-800))); }catch(e){} } }catch(e){ console.warn('backfill', r.id, e); } if (auto) await new Promise(q => setTimeout(q, 400)); }
+async function archBackfill(auto){ if (!isOwner || ARCH.busy) return; const done = archBfDone(), R = (S.runs || []).filter(r => r.rawN && !(auto && (done.has(archBfKey(r)) && r.arch && r.arch.at === (r.savedAt || '')))).sort((a, b) => String(a.d0).localeCompare(String(b.d0))); if (!R.length) return; ARCH.busy = true; let add = 0, k = 0;
+  try{ for (const r of R){ k++; ARCH.note = `Хуулж байна… ${k}/${R.length} (${r.d0} – ${r.d1})`; if (!auto) renderStArch(); try{ const f0 = ARCH.sfail || 0, F = await loadRaw(r.rawN, r.id); add += await archSave(F, 'хяналт ' + r.d0 + '–' + r.d1); if ((ARCH.sfail || 0) === f0){ done.add(archBfKey(r)); try{ if (ARCH.loaded && !(r.arch && r.arch.at === (r.savedAt || ''))) await db.doc('cashruns/' + r.id).update({arch: {at: r.savedAt || '', other: F.filter(f => f.type !== 'bank' && f.type !== 'merchant').length}}); }catch(e){ console.warn('arch mark', e); } try{ localStorage.setItem('vv_archbf', JSON.stringify([...done].slice(-800))); }catch(e){} } }catch(e){ console.warn('backfill', r.id, e); } if (auto) await new Promise(q => setTimeout(q, 400)); }
     ARCH.note = `✓ ${R.length} хяналтаас ${fmt0(add)} шинэ мөр архивт орлоо.`; }
   finally{ ARCH.busy = false; renderStArch(); } }
 function renderStArch(){ const box = document.getElementById('arch-box'); if (!box) return; const card = document.getElementById('arch-card'); if (card) card.hidden = !(ARCH.loaded && (ARCH.idx.length || isOwner));
