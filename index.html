@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd248</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd249</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1630,6 +1630,7 @@ const RECON = (() => {
   };
   const R = n => Math.round(+n || 0), pad = n => String(n).padStart(2, '0');
   const sec = t => { const m = String(t || '').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? +m[1] * 3600 + +m[2] * 60 + (+m[3] || 0) : null; };
+  const aAt = (cfg, acc, d) => { const A = cfg.acc[acc]; if (!A || !A.v) return A || null; return A.v.find(x => (!x.from || d >= x.from) && (!x.to || d <= x.to)) || null; };
   const termSt = (cfg, no, d) => { const L = cfg.term[String(no)]; if (!L) return ''; const x = L.find(v => (!v.from || d >= v.from) && (!v.to || d <= v.to)); return x ? x.st : ''; };
   // POS payment form → group
   function group(form, bank){ const f = String(form || '').toLowerCase(), b = String(bank || '').toLowerCase();
@@ -1676,11 +1677,17 @@ const RECON = (() => {
       B.push({i: bid++, src: 'term', g: 'card', st: st || '?', d: r.d, s: sec(r.t), t: r.t, amt: R(r.amt), raw: R(r.amt), bank: r.bank || '', term: String(r.term || ''), appr: r.appr || '', card: r.card || '', desc: '', m: null}); }
     const iso = dt => { const x = dt instanceof Date ? dt : new Date(dt); return isNaN(x) ? ['', ''] : [x.toISOString().slice(0, 10), x.toISOString().slice(11, 19)]; };   // statement times are kept as «local time written as UTC»
     const cover = {};                                       // account → day → {n, last}
-    for (const t of bankRows || []){ const A = cfg.acc[t.acc]; if (!A) continue; const [d, tm] = iso(t.dt); if (!d) continue;
+    for (const t of bankRows || []){ if (!cfg.acc[t.acc]) continue; const [d, tm] = iso(t.dt); if (!d) continue; const A = aAt(cfg, t.acc, d);
       const cv = (cover[t.acc] = cover[t.acc] || {}); const c = cv[d] = cv[d] || {n: 0, last: 0}; c.n++; c.last = Math.max(c.last, sec(tm) || 0);
-      if (!inR(d)) continue; const c2 = credit(cfg, t); if (!c2 || (c2.k !== 'qpay' && c2.k !== 'transfer')) continue;
+      if (!inR(d) || !A) continue; const c2 = credit(cfg, t); if (!c2 || (c2.k !== 'qpay' && c2.k !== 'transfer')) continue;
       B.push({i: bid++, src: 'acc', g: 'qt', kind: c2.k, st: A.st, d, s: sec(tm), t: tm, amt: R(c2.g), raw: R(t.cr), est: !!c2.est, acc: t.acc, cp: t.cp || '', desc: String(t.desc || ''), m: null}); }
     Object.keys(unkTerm).forEach(k => warn.push({k: 'term', term: k, n: unkTerm[k]}));
+    const MC = opt && Array.isArray(opt.mcov) ? opt.mcov.map(e => ({bank: e.bank || '', mid: e.mid || '', terms: new Set((e.terms || []).map(String)), pers: e.pers || []})) : null, seenT = new Set();
+    if (MC){ const midT = {}; for (const e of MC) if (e.mid){ const o = midT[e.bank + '|' + e.mid] = midT[e.bank + '|' + e.mid] || new Set(); e.terms.forEach(t => o.add(t)); }
+      for (const e of MC){ if (e.mid) midT[e.bank + '|' + e.mid].forEach(t => e.terms.add(t)); e.terms.forEach(t => seenT.add(t)); } }
+    const cardCovC = {}, cardCov = (st, d) => { if (!MC) return true; const k = st + '|' + d; if (k in cardCovC) return cardCovC[k]; let conf = 0, seen = 0, ok = true;
+      for (const t in cfg.term){ if (termSt(cfg, t, d) !== st) continue; conf++; if (!seenT.has(t)) continue; seen++; if (!MC.some(e => e.terms.has(t) && e.pers.some(p => d >= p[0] && d <= p[1]))){ ok = false; break; } }
+      return cardCovC[k] = !conf ? true : !seen ? false : ok; };
 
     // ---- 5.1 statement completeness: a day that stops early or has far fewer rows than usual ----
     const gaps = {};                                        // account → {day: reason}
@@ -1691,7 +1698,7 @@ const RECON = (() => {
         if (prev.length < 3) return;
         if (c.n < 0.3 * pa && !isLast) (gaps[acc] = gaps[acc] || {})[d] = 'цөөн гүйлгээ (' + c.n + ', дундаж ' + Math.round(pa) + ')';
         else if (medLast >= 18 * 3600 && c.last < medLast - 5 * 3600 && !isLast) (gaps[acc] = gaps[acc] || {})[d] = 'хуулга ' + pad(Math.floor(c.last / 3600)) + ':' + pad(Math.floor(c.last % 3600 / 60)) + '-д тасарсан'; }); }
-    const gapDay = (st, d) => Object.keys(gaps).some(a => cfg.acc[a].st === st && gaps[a][d]);
+    const gapDay = (st, d) => Object.keys(gaps).some(a => gaps[a][d] && (aAt(cfg, a, d) || {}).st === st);
 
     // ---- matching passes ----
     const eq = (a, b) => Math.abs(a - b) <= 1, dts = (p, b) => (p.s == null || b.s == null) ? null : b.s - p.s;
@@ -1762,13 +1769,13 @@ const RECON = (() => {
     // 5.8 a refund paid by card or by transfer: did the money really go back to the customer? card → the terminal's reversal; transfer / QPay → an outgoing transfer of a shop account
     const rfBank = {}; { const TR = (term || []).filter(r => +r.refund && r.ok !== false).map(r => ({st: termSt(cfg, r.term, r.d) || '?', d: r.d, amt: Math.abs(R(r.refund)), term: String(r.term || ''), used: false}));
       const DW = (bankRows || []).filter(t => t.dr > 0 && cfg.acc[t.acc]).map(t => ({d: iso(t.dt)[0], amt: R(t.dr), acc: t.acc, used: false})), termDays = {}; for (const r of term || []){ const st = termSt(cfg, r.term, r.d); if (st && (!termDays[st] || r.d > termDays[st])) termDays[st] = r.d; }
-      const lastDay = st => { let m = ''; for (const a in cover) if (cfg.acc[a].st === st || cfg.acc[a].st === '*') for (const d in cover[a]) if (d > m) m = d; return m; };
+      const lastDay = st => { let m = ''; for (const a in cover) for (const d in cover[a]){ if (d <= m) continue; const A = aAt(cfg, a, d); if (A && (A.st === st || A.st === '*')) m = d; } return m; };
       const add = (u, st2, tx, amt) => { const o = rfBank[u] = rfBank[u] || {s: 'ok', tx: [], open: 0}; if (st2 === 'none' || (st2 === 'wait' && o.s === 'ok')) o.s = st2; if (st2 !== 'ok') o.open += amt; o.tx.push(tx); };
       for (const p of P){ if (!p.u || p.typ !== 'r' || !(p.amt < 0) || (p.g !== 'card' && p.g !== 'qt')) continue; const amt = -p.amt, nd = n => new Date(Date.parse(p.d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
         if (p.g === 'card'){ if (p.ru && P.some(q => q.u === p.ru && q.m && q.m.k === 'RT' && q.m.v && q.amt === amt)){ add(p.u, 'ok', 'карт: борлуулалт терминал дээр цуцлагдсан (мөнгө хөдлөөгүй)', amt); continue; }
           const x = TR.find(r => !r.used && r.st === p.st && r.d >= p.d && r.d <= nd(3) && Math.abs(r.amt - amt) <= 1); if (x){ x.used = true; add(p.u, 'ok', 'карт: терминалын буцаалт ' + x.d + ' · ' + x.term, amt); }
           else add(p.u, (termDays[p.st] || '') > p.d ? 'none' : 'wait', 'карт ' + amt + ' ₮: терминалын буцаалт ' + ((termDays[p.st] || '') > p.d ? 'олдсонгүй' : '— тайлан хүрээгүй'), amt); }
-        else { const x = DW.filter(t => !t.used && t.d >= p.d && t.d <= nd(7) && Math.abs(t.amt - amt) <= 1).sort((x, y) => ((cfg.acc[y.acc].st === p.st ? 1 : 0) - (cfg.acc[x.acc].st === p.st ? 1 : 0)) || x.d.localeCompare(y.d))[0];
+        else { const x = DW.filter(t => !t.used && t.d >= p.d && t.d <= nd(7) && Math.abs(t.amt - amt) <= 1).sort((x, y) => (((aAt(cfg, y.acc, y.d) || {}).st === p.st ? 1 : 0) - ((aAt(cfg, x.acc, x.d) || {}).st === p.st ? 1 : 0)) || x.d.localeCompare(y.d))[0];
           if (x){ x.used = true; add(p.u, 'ok', 'шилжүүлэг: ' + x.d + ' · ' + x.acc, amt); } else add(p.u, lastDay(p.st) > p.d ? 'none' : 'wait', 'шилжүүлэг ' + amt + ' ₮: орлогын дансны хуулгад ' + (lastDay(p.st) > p.d ? 'гарсан гүйлгээ олдсонгүй' : '— хуулга хүрээгүй'), amt); } } }
     // ---- day × shop × group totals (bank − POS) ----
     const cells = {}; const cell = (st, d) => cells[st + '|' + d] || (cells[st + '|' + d] = {st, d, pos: {card: 0, qt: 0, cash: 0, credit: 0, swap: 0, ret: 0}, bank: {card: 0, qt: 0}, nP: 0, nB: 0});
@@ -1794,6 +1801,7 @@ const RECON = (() => {
       if (p.m || !(p.amt > 0) || (p.g !== 'card' && p.g !== 'qt')) continue;
       const diff = c.bank[p.g] - c.pos[p.g];
       if (gapDay(p.st, p.d) && p.g === 'qt') rows.push(Object.assign(base, {cat: 'Т', diff: -p.amt, why: 'хуулга дутуу — дахин оруулах'}));
+      else if (p.g === 'card' && !cardCov(p.st, p.d)) rows.push(Object.assign(base, {cat: 'Т', diff: -p.amt, why: 'терминалын (мерчант) хуулга энэ өдрөөр алга — оруулах'}));
       else if (diff <= -cfg.tol) rows.push(Object.assign(base, {cat: (freeP[p.st + '|' + p.d] || []).length >= cfg.bulk ? 'Б' : 'А', diff: -p.amt, why: 'банк/терминалд олдсонгүй' + (p.hint ? ' · ' + p.hint : '')}));
       else if (opt && opt.all) rows.push(Object.assign(base, {cat: '', pass: '', diff: 0, why: 'хосгүй, өдрийн дүн таарсан'}));
     }
@@ -1805,8 +1813,8 @@ const RECON = (() => {
     const cash = (() => { const pd = opt && opt.parseDates, prev = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
       const dayN = (a, b) => a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 864e5) : 0;
       const posC = {}; for (const p of P) if (p.g === 'cash'){ const k = p.st + '|' + p.d; posC[k] = (posC[k] || 0) + p.amt; }
-      const last = {}, deps = [], cashSt = new Set(Object.values(cfg.acc).filter(v => v.k.includes('cash')).map(v => v.st));
-      for (const t of bankRows || []){ const A = cfg.acc[t.acc]; if (!A || !A.k.includes('cash')) continue; const [d, tm] = iso(t.dt); if (!d) continue; if (!last[A.st] || d > last[A.st]) last[A.st] = d;
+      const last = {}, deps = [], cashSt = new Set([].concat(...Object.values(cfg.acc).map(v => [v].concat(v.v || []))).filter(v => v.k.includes('cash')).map(v => v.st));
+      for (const t of bankRows || []){ if (!cfg.acc[t.acc]) continue; const [d, tm] = iso(t.dt); if (!d) continue; const A = aAt(cfg, t.acc, d); if (!A || !A.k.includes('cash')) continue; if (!last[A.st] || d > last[A.st]) last[A.st] = d;
         const c2 = credit(cfg, t); if (!c2 || c2.k !== 'cash') continue; const head = String(t.desc || '').split(/ХААНААС/i)[0], atm = /atm/i.test(head);
         let days = !atm && pd ? (pd(head, d) || []).filter(x => x <= d) : [], how = 'утгын огноогоор'; if (!days.length){ days = [prev(d)]; how = atm ? 'ATM — өмнөх өдөр' : 'огноогүй — өмнөх өдөр'; }
         let parts = null; if (days.length > 1){ const am = (head.match(/\d{1,3}(?:,\d{3})+/g) || []).map(x => +x.replace(/,/g, '')), md = [...head.matchAll(/(\d{1,2})\/(\d{1,2})/g)].map(m => { const x = days.find(v => +v.slice(5, 7) === +m[1] && +v.slice(8) === +m[2]); return x || ''; });
@@ -1816,7 +1824,7 @@ const RECON = (() => {
       for (const D of pcLive) for (const r of D.r){ const near = x => Math.abs(sec(x.t) - (D.bat && D.bat.slice(0, 10) === x.d ? sec(D.bat.slice(11)) : 12 * 3600));
         const C = deps.filter(x => !x.pd && (r.acct ? x.acc === r.acct : x.st === D.st) && (Math.abs(x.cr - r.amt) <= 1 || Math.abs(x.cr + x.fee - r.amt) <= 1) && Math.abs(dayN(D.bd || D.d, x.d)) <= 1)
           .sort((a, b) => Math.abs(dayN(D.bd || D.d, a.d)) - Math.abs(dayN(D.bd || D.d, b.d)) || near(a) - near(b));
-        const x = C[0]; if (!x) continue; x.pd = D.id; r.bt = x.t; r.bd = x.d; r.bacc = x.acc; x.st = cfg.acc[x.acc] ? cfg.acc[x.acc].st : x.st;
+        const x = C[0]; if (!x) continue; x.pd = D.id; r.bt = x.t; r.bd = x.d; r.bacc = x.acc; { const xa = aAt(cfg, x.acc, x.d); x.st = xa ? xa.st : x.st; }
         const dd = D.days.filter(v => v <= x.d); if (dd.length){ x.days = dd; x.parts = null; x.dated = true; x.how = 'POS тушаалт' + (r.m === 'atm' ? ' · ATM' : ' · касс'); } }
       { const cov = new Set(), K = (x, v) => x.st + '|' + v; for (const x of deps) if (x.dated) x.days.forEach(v => cov.add(K(x, v)));
         for (const x of deps.slice().sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t))){ if (x.dated) continue; const back = []; let v = x.d; for (let i = 0; i < 5; i++){ v = prev(v); back.push(v); }
@@ -1869,7 +1877,7 @@ const RECON = (() => {
     // money on the collecting account from outside that no receipt explains
     const loose = B.filter(b => b.st === '*' && !b.m).map(b => ({d: b.d, t: b.t, amt: b.raw, acc: b.acc, cp: b.cp, desc: b.desc}));
     // ---- day status ----
-    const daysOut = Object.values(cells).map(c => { const dc = c.bank.card - c.pos.card, dq = c.bank.qt - c.pos.qt, tol = cfg.tol, gap = gapDay(c.st, c.d);
+    const daysOut = Object.values(cells).map(c => { const dc = c.bank.card - c.pos.card, dq = c.bank.qt - c.pos.qt, tol = cfg.tol, gap = gapDay(c.st, c.d) || (dc <= -tol && !cardCov(c.st, c.d));
       const np = (c.bank.card >= tol && !(c.pos.card > 0)) || (c.bank.qt >= tol && !(c.pos.qt > 0));
       const stt = gap ? 'gap' : np ? 'nopos' : Math.abs(dc) < tol && Math.abs(dq) < tol ? 'ok' : (dc * dq < 0 && Math.abs(dc + dq) < tol) ? 'swap' : 'bad';
       return {st: c.st, d: c.d, pos: c.pos, bank: c.bank, dCard: dc, dQt: dq, status: stt}; }).sort((a, b) => a.st.localeCompare(b.st) || a.d.localeCompare(b.d));
@@ -1880,7 +1888,7 @@ const RECON = (() => {
   }
   const CFG0 = JSON.parse(JSON.stringify(CFG));            // the built-in settings; the owner's settings (config/recon) replace them
   function setCfg(o){ const d = JSON.parse(JSON.stringify(CFG0)); for (const k of Object.keys(CFG)) delete CFG[k]; Object.assign(CFG, d); if (!o || o.reset) return CFG;
-    if (o.acc && Object.keys(o.acc).length){ CFG.acc = {}; for (const a in o.acc){ const v = o.acc[a]; if (v && v.st) CFG.acc[String(a)] = {st: String(v.st), k: Array.isArray(v.k) ? v.k.slice() : []}; } }
+    if (o.acc && Object.keys(o.acc).length){ CFG.acc = {}; for (const a in o.acc){ const v = o.acc[a]; if (v && v.st){ CFG.acc[String(a)] = {st: String(v.st), k: Array.isArray(v.k) ? v.k.slice() : []}; const V = (Array.isArray(v.v) ? v.v : []).filter(x => x && x.st).map(x => ({st: String(x.st), k: Array.isArray(x.k) ? x.k.slice() : [], ...(x.from ? {from: x.from} : {}), ...(x.to ? {to: x.to} : {})})); if (V.length) CFG.acc[String(a)].v = V; } } }
     if (o.term && Object.keys(o.term).length){ CFG.term = {}; for (const t in o.term){ const L = (Array.isArray(o.term[t]) ? o.term[t] : [o.term[t]]).filter(v => v && v.st).map(v => ({st: String(v.st), ...(v.from ? {from: v.from} : {}), ...(v.to ? {to: v.to} : {})})); if (L.length) CFG.term[String(t)] = L; } }
     for (const k of ['tol', 'rowTol', 'cashFee', 'qpayFee', 'cashDays', 'atmRest', 'pairMin', 'pairTol', 'taskH']) if (isFinite(+o[k]) && +o[k] >= 0 && o[k] !== '' && o[k] != null) CFG[k] = +o[k]; if (!(CFG.qpayFee < 0.2)) CFG.qpayFee = CFG0.qpayFee; return CFG; }
   // ---------- posrcpt (VIVI POS → one row per receipt): payment rows for the matching + the control lists ----------
@@ -1935,7 +1943,7 @@ const RECON = (() => {
           r: (r.r || []).map(v => ({amt: R(v[0]), m: v[1] || '', acct: String(v[2] || '').replace(/\D/g, ''), ref: v[3] || '', key: v[4] || '', n: +v[5] || 0})), rest: R(r.rest), rto: r.rto || '', url: r.url || '',
           cx: r.s === 'cancelled' && !r.x ? ['цуцалсан ' + ubT(r.ca), r.cb || '', r.cr || ''].filter(Boolean).join(' · ') : r.x ? ['устгасан ' + ubT(r.xa), r.xb || '', r.xr || ''].filter(Boolean).join(' · ') : ''}; } }
     return {shifts: Object.values(S), deps: Object.values(D)}; }
-  return {CFG, setCfg, group, credit, termSt, run, rcpt, rcJoin, pcash};
+  return {CFG, setCfg, group, credit, termSt, aAt, run, rcpt, rcJoin, pcash};
 })();
 
 const VIVI = (() => {
@@ -2298,10 +2306,10 @@ const VIVI = (() => {
   function cardModel(smart, mf, bank, d0, d1){
     if (!mf.length) return null;
     // which bank × shop × day the merchant statements cover (a Khan report lists its terminals; Golomt is one file per merchant)
-    const cov = {}, termsIn = new Set(); for (const f of mf){ const [a, z] = f.per || [f.rows.reduce((m2, r) => r.d < m2 ? r.d : m2, '9'), f.rows.reduce((m2, r) => r.d > m2 ? r.d : m2, '0')];
-      for (const t of f.terms || []) termsIn.add(t); for (const r of f.rows) termsIn.add(r.term);
+    const cov = {}, termsIn = new Set(); for (const f of mf){ for (const t of f.terms || []) termsIn.add(t); for (const r of f.rows) termsIn.add(r.term);
+     for (const [a, z] of (f.pers && f.pers.length ? f.pers : [f.per || [f.rows.reduce((m2, r) => r.d < m2 ? r.d : m2, '9'), f.rows.reduce((m2, r) => r.d > m2 ? r.d : m2, '0')]])){
       const sts = new Set((f.terms || []).map(t => termNoSt(t, a)).concat((f.terms || []).map(t => termNoSt(t, z))).concat(f.mid ? [midSt(f.mid, a), midSt(f.mid, z)] : []).concat(f.rows.map(r => termNoSt(r.term, r.d) || r.st)).filter(Boolean));
-      for (const st of sts) (cov[f.bank + '|' + st] = cov[f.bank + '|' + st] || []).push([a, z]); }
+      for (const st of sts) (cov[f.bank + '|' + st] = cov[f.bank + '|' + st] || []).push([a, z]); } }
     const covered = (bk, st, d) => (cov[bk + '|' + st] || []).some(([a, z]) => d >= a && d <= z);
     // terminals of a shop whose statements were not given (their payments cannot be checked)
     const missT = {}; for (const [no, T] of Object.entries(TERM_NO)){ const st = termNoSt(no, d1) || T.st; if (!termsIn.has(no) && cov[T.bank + '|' + st]) (missT[T.bank + '|' + st] = missT[T.bank + '|' + st] || []).push(no + (T.name ? ' ' + T.name : '')); }
@@ -2442,7 +2450,8 @@ const VIVI = (() => {
       kas.cov = {days: all.size, withKas: wk.size, miss: [...all].filter(d => !wk.has(d)).sort()}; }
     const explain = explainDiffs({d0, d1, forms, smart, bank, ncBankRows, cash, W, kas});
     const card = cardModel(smart, files.filter(f => f.type === 'merchant'), bank, d0, d1);
-    let recon = null; const rcF = files.find(f => f.type === 'smart' && f.rc); try{ recon = RECON.run(smart, [].concat(...files.filter(f => f.type === 'merchant').map(f => f.rows || [])), bank, {d0, d1, cfg: {own: [...OWN]}, parseDates, wpay: rcF ? rcF.rc.wpay : [], pcash: (files.find(f => f.type === 'smart' && f.pc) || {}).pc || null, ovreq: typeof window !== 'undefined' && typeof window.RECON_OVREQ === 'function' ? window.RECON_OVREQ() : [], items: [].concat(...files.filter(f => f.type === 'items').map(f => f.rows || [])), refunds: [].concat(...files.filter(f => f.type === 'refund').map(f => f.rows || []))}); if (recon && rcF) recon.rc = RECON.rcJoin(rcF.rc, recon); }catch(e){ if (typeof console !== 'undefined') console.warn('recon', e); }
+    const mcov = files.filter(f => f.type === 'merchant' && !f.failed).map(f => { const ds = (f.rows || []).map(r => r.d).filter(Boolean).sort(); return {bank: f.bank || '', mid: f.mid || '', terms: [...new Set((f.terms || []).concat((f.rows || []).map(r => r.term)).map(String))], pers: f.pers && f.pers.length ? f.pers : f.per ? [f.per] : ds.length ? [[ds[0], ds[ds.length - 1]]] : []}; });
+    let recon = null; const rcF = files.find(f => f.type === 'smart' && f.rc); try{ recon = RECON.run(smart, [].concat(...files.filter(f => f.type === 'merchant').map(f => f.rows || [])), bank, {d0, d1, mcov, cfg: {own: [...OWN]}, parseDates, wpay: rcF ? rcF.rc.wpay : [], pcash: (files.find(f => f.type === 'smart' && f.pc) || {}).pc || null, ovreq: typeof window !== 'undefined' && typeof window.RECON_OVREQ === 'function' ? window.RECON_OVREQ() : [], items: [].concat(...files.filter(f => f.type === 'items').map(f => f.rows || [])), refunds: [].concat(...files.filter(f => f.type === 'refund').map(f => f.rows || []))}); if (recon && rcF) recon.rc = RECON.rcJoin(rcF.rc, recon); }catch(e){ if (typeof console !== 'undefined') console.warn('recon', e); }
     return {recon, card, d0, d1, summary, cash, noncash, deposits: allDeps, totals, forms, waterfall: W, kas, explain, nSmart: smart.length, nBank: bank.length, detail: FD, ledger: LED, spRec};
   }
   // ---------- why the forms differ: every day × store × form difference gets a reason ----------
@@ -4975,6 +4984,8 @@ let revChT = null, revChBusy = false;
 ['#rev-d0', '#rev-d1'].forEach(s => $(s).addEventListener('change', () => { revPerTouched = true; clearTimeout(revChT); revChT = setTimeout(revChRun, 60); }));
 function revChRun(){ if (revChBusy){ clearTimeout(revChT); revChT = setTimeout(revChRun, 300); return; } revChBusy = true; runRev().finally(() => { revChBusy = false; }).catch(err => { console.error('rev', err); $('#cash-save').disabled = true; $('#cash-msg').textContent = '⚠️ Тооцоолоход алдаа гарлаа: ' + String(err && (err.message || err)).slice(0, 200); }); }
 // one file per bank account / merchant: statements uploaded at different times (and kept with the saved controls) joined without duplicates
+function persAdd(L, P){ const A = (L || []).concat(P || []).filter(p => p && p[0] && p[1]).map(p => [p[0], p[1]]).sort((a, b) => a[0].localeCompare(b[0])), out = []; for (const p of A){ const q = out[out.length - 1]; if (q && p[0] <= addD(q[1], 1)){ if (p[1] > q[1]) q[1] = p[1]; } else out.push(p); } return out; }
+const persOf = f => f.pers && f.pers.length ? f.pers : f.per ? [f.per] : (() => { const ds = (f.rows || []).map(r => r.d).filter(Boolean).sort(); return ds.length ? [[ds[0], ds[ds.length - 1]]] : []; })();
 function mergeFiles(list){
   const out = [], B = {}, M = {};
   for (const f of list){
@@ -4983,11 +4994,11 @@ function mergeFiles(list){
       for (const t of f.rows){ const kk = `${+new Date(t.dt)}|${t.cr}|${t.dr}|${t.desc}`; if (!o._k.has(kk)){ o._k.add(kk); o.rows.push(t); } } }
     else if (f.type === 'merchant'){ const k = f.bank + '|' + (f.mid || '') + '|' + (f.failed ? 'f' : 's'); const o = M[k] = M[k] || {...f, rows: [], _k: new Set(), terms: [], per: f.per ? f.per.slice() : null}; if (!out.includes(o)) out.push(o);
       if (f.per){ o.per = o.per ? [[o.per[0], f.per[0]].sort()[0], [o.per[1], f.per[1]].sort()[1]] : f.per.slice(); }
-      o.terms = [...new Set(o.terms.concat(f.terms || []))];
+      o.terms = [...new Set(o.terms.concat(f.terms || []))]; o.pers = persAdd(o._p ? o.pers : [], persOf(f)); o._p = 1;
       for (const r of f.rows){ const kk = [r.term, r.d, r.t, r.amt, r.card, r.appr, r.ok, r.refund].join('|'); if (!o._k.has(kk)){ o._k.add(kk); o.rows.push(r); } } }
     else if (f.type === 'smart' && f.file === 'Өдрийн тайлан') continue;   // rebuilt from the daily reports every time
     else out.push(f); }
-  for (const o of out) delete o._k;
+  for (const o of out){ delete o._k; delete o._p; }
   return out;
 }
 // statements and merchant files kept with saved controls that touch [a, z+1]
@@ -5177,7 +5188,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 19;
+const CALC_V = 20;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
@@ -11561,14 +11572,14 @@ document.addEventListener('click', e => { const b = e.target.closest('.pl-sw but
 // ---- 1) settings (owner): accounts, terminals with validity, thresholds — config/recon ----
 const RCS = {cfg: null, html: '', draft: null};
 function rcsDraft(){ const C = RECON.CFG; return {tol: C.tol, rowTol: C.rowTol, cashDays: C.cashDays, atmRest: C.atmRest, pairMin: C.pairMin, pairTol: C.pairTol, taskH: C.taskH, cashFee: C.cashFee, qpayFee: Math.round(C.qpayFee * 1000) / 10,
-  acc: Object.entries(C.acc).map(([a, v]) => ({a, st: v.st, qt: v.k.includes('qt'), cash: v.k.includes('cash'), card: v.k.includes('card')})),
+  acc: [].concat(...Object.entries(C.acc).map(([a, v]) => (v.v && v.v.length ? v.v : [v]).map(x => ({a, st: x.st, qt: x.k.includes('qt'), cash: x.k.includes('cash'), card: x.k.includes('card'), from: x.from || '', to: x.to || ''})))),
   term: [].concat(...Object.entries(C.term).map(([t, L]) => L.map(v => ({t, st: v.st, from: v.from || '', to: v.to || ''}))))}; }
 function renderRcSet(){ try{ renderCtSet(); }catch(e){ console.warn('cts', e); } const anchor = document.getElementById('rl-card'); if (!anchor) return; let c = document.getElementById('rcs-card'); if (!c){ c = document.createElement('div'); c.className = 'card'; c.id = 'rcs-card'; anchor.after(c); } c.hidden = !isOwner; if (!isOwner || c.offsetParent === null && RCS.html) return;
   if (c.contains(document.activeElement) && RCS.html) return; const D = RCS.draft = RCS.draft || rcsDraft(), stores = [...new Set(D.acc.map(x => x.st).concat(D.term.map(x => x.st)))].filter(Boolean);
   const h = `<h2 style="margin:0 0 6px">Орлого тулгалтын тохиргоо</h2><p class="note" style="margin:0 0 10px">Данс → дэлгүүр, терминал → дэлгүүр (хугацаатай), босгууд. Шинэ терминал, данс нэмэхэд программ шинэчлэх шаардлагагүй. Дэлгүүр «*» = төвлөрүүлэх данс. Хадгалсны дараа хяналтыг дахин тооцоолно («Хяналт харах»).${RCS.cfg && RCS.cfg.at ? ' Сүүлд: ' + esc(fmtDT(RCS.cfg.at)) + ' · ' + esc(nameOf(RCS.cfg.by)) : ' Одоо анхны утгаар ажиллаж байна.'}</p>
     <datalist id="rcs-st">${stores.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px"><label class="f" style="width:auto">Өдөр/хэлбэрийн босго ₮<input data-rcs="tol" inputmode="numeric" value="${D.tol}" style="width:110px"></label><label class="f" style="width:auto">Мөрийн бага зөрүү ₮<input data-rcs="rowTol" inputmode="numeric" value="${D.rowTol}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаалтын шимтгэл ₮<input data-rcs="cashFee" inputmode="numeric" value="${D.cashFee}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаах хугацаа (хоног)<input data-rcs="cashDays" inputmode="numeric" value="${D.cashDays}" style="width:80px"></label><label class="f" style="width:auto">ATM аваагүй мөнгөний дээд хэмжээ ₮<input data-rcs="atmRest" inputmode="numeric" value="${D.atmRest}" style="width:110px"></label><label class="f" style="width:auto">QPay шимтгэл %<input data-rcs="qpayFee" inputmode="decimal" value="${D.qpayFee}" style="width:80px"></label><label class="f" style="width:auto">«Магадгүй хос»: дүнгийн зөрүү ₮ хүртэл<input data-rcs="pairTol" inputmode="numeric" value="${D.pairTol}" style="width:110px"></label><label class="f" style="width:auto">«Магадгүй хос»: цагийн зөрүү (минут) хүртэл<input data-rcs="pairMin" inputmode="numeric" value="${D.pairMin}" style="width:80px"></label><label class="f" style="width:auto">Кассын асуудалд хариулах хугацаа (цаг)<input data-rcs="taskH" inputmode="numeric" value="${D.taskH}" style="width:80px"></label></div>
-    <h3 style="margin:8px 0 4px;font-size:14.5px">Данс</h3><div class="tbl"><table><thead><tr><th>Данс</th><th>Дэлгүүр</th><th>QPay / шилжүүлэг</th><th>Бэлэн тушаалт</th><th>Картын хаалт</th><th></th></tr></thead><tbody>${D.acc.map((x, i) => `<tr><td><input data-rcs-a="${i}|a" value="${esc(x.a)}" style="width:150px"></td><td><input data-rcs-a="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td>${['qt', 'cash', 'card'].map(k => `<td><input type="checkbox" data-rcs-a="${i}|${k}" ${x[k] ? 'checked' : ''} style="width:auto"></td>`).join('')}<td><button class="btn" type="button" data-rcs-del="a|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="a" style="margin-top:6px">+ Данс</button>
+    <h3 style="margin:8px 0 4px;font-size:14.5px">Данс</h3><div class="tbl"><table><thead><tr><th>Данс</th><th>Дэлгүүр</th><th>QPay / шилжүүлэг</th><th>Бэлэн тушаалт</th><th>Картын хаалт</th><th>Эхлэх</th><th>Дуусах</th><th></th></tr></thead><tbody>${D.acc.map((x, i) => `<tr><td><input data-rcs-a="${i}|a" value="${esc(x.a)}" style="width:150px"></td><td><input data-rcs-a="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td>${['qt', 'cash', 'card'].map(k => `<td><input type="checkbox" data-rcs-a="${i}|${k}" ${x[k] ? 'checked' : ''} style="width:auto"></td>`).join('')}<td><input type="date" data-rcs-a="${i}|from" value="${esc(x.from || '')}" style="width:auto"></td><td><input type="date" data-rcs-a="${i}|to" value="${esc(x.to || '')}" style="width:auto"></td><td><button class="btn" type="button" data-rcs-del="a|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="a" style="margin-top:6px">+ Данс</button><p class="note" style="margin:6px 0 0">Данс өөр дэлгүүрт шилжвэл тэр дансаар шинэ мөр нэмж, хуучин мөрд «Дуусах», шинэ мөрд «Эхлэх» огноог заана — өмнөх хугацаа хуучин дэлгүүртээ үлдэнэ. <b>QPay / шилжүүлэг</b>: хэрэглэгчээс орсон мөнгө дансны аль ч төрөлд тухайн дэлгүүрийн орлогод тооцогдоно; тэмдэглэсэн дансны хуулга бүрэн эсэхийг систем шалгана. <b>Бэлэн тушаалт</b>: зөвхөн тэмдэглэсэн дансны тушаалтыг бэлэн мөнгөний тулгалтад тооцно. <b>Картын хаалт</b>: картын мөнгө энэ дансанд ордгийг заана (картын тулгалт терминалын хуулгаар хийгдэнэ).</p>
     <h3 style="margin:12px 0 4px;font-size:14.5px">Терминал</h3><p class="note" style="margin:0 0 4px">Терминалыг зөвхөн «Орлого тулгалт» → «Тохиргоо» → «⚙ Терминал → дэлгүүр» хэсэгт өөрчилнө (түүхтэй). Доорх нь одоо мөрдөж буй жагсаалт — зөвхөн харах.</p><div class="tbl"><table><thead><tr><th>Терминал №</th><th>Дэлгүүр</th><th>Эхлэх</th><th>Дуусах</th><th></th></tr></thead><tbody>${D.term.map((x, i) => `<tr><td class="mono">${esc(x.t)}</td><td>${esc(x.st)}</td><td class="mono">${esc(x.from || '—')}</td><td class="mono">${esc(x.to || '—')}</td><td></td></tr>`).join('')}</tbody></table></div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" type="button" id="rcs-save">Хадгалах</button><button class="btn" type="button" id="rcs-reset">Анхны утга руу буцаах</button><span class="note" id="rcs-msg">${RCS.note && Date.now() - RCS.note.at < 8000 ? esc(RCS.note.t) : ''}</span></div>`;
   if (RCS.html !== h){ RCS.html = h; c.innerHTML = h; } }
@@ -11577,11 +11588,14 @@ function rcsRead(){ const D = RCS.draft; if (!D) return; const c = document.getE
   c.querySelectorAll('[data-rcs-t]').forEach(i => { const [k, f] = i.dataset.rcsT.split('|'); if (D.term[k]) D.term[k][f] = i.value.trim(); }); }
 document.addEventListener('click', async e => { const c = e.target.closest('#rcs-card'); if (!c || !isOwner) return; const msg = t => { RCS.note = {t, at: Date.now()}; const m = document.getElementById('rcs-msg'); if (m) m.textContent = t; };
   const ad = e.target.closest('[data-rcs-add]'), dl = e.target.closest('[data-rcs-del]');
-  if (ad){ rcsRead(); if (ad.dataset.rcsAdd === 'a') RCS.draft.acc.push({a: '', st: '', qt: true, cash: false, card: false}); else RCS.draft.term.push({t: '', st: '', from: '', to: ''}); RCS.html = ''; document.activeElement.blur(); renderRcSet(); return; }
+  if (ad){ rcsRead(); if (ad.dataset.rcsAdd === 'a') RCS.draft.acc.push({a: '', st: '', qt: true, cash: false, card: false, from: '', to: ''}); else RCS.draft.term.push({t: '', st: '', from: '', to: ''}); RCS.html = ''; document.activeElement.blur(); renderRcSet(); return; }
   if (dl){ rcsRead(); const [k, i] = dl.dataset.rcsDel.split('|'); (k === 'a' ? RCS.draft.acc : RCS.draft.term).splice(+i, 1); RCS.html = ''; document.activeElement.blur(); renderRcSet(); return; }
   if (e.target.closest('#rcs-reset')){ if (!confirm('Анхны (программд бичсэн) тохиргоо руу буцаах уу?')) return; try{ await db.doc('config/recon').set({reset: true, by: me, at: new Date().toISOString()}); RCS.draft = null; RCS.html = ''; msg('✓ Буцаалаа.'); }catch(err){ msg('Хадгалж чадсангүй.'); } return; }
   if (e.target.closest('#rcs-save')){ rcsRead(); const D = RCS.draft, acc = {}, term = {};
-    for (const x of D.acc){ const a = String(x.a).replace(/\D/g, ''); if (!a && !x.st) continue; if (!a || !x.st){ msg('Данс бүрт дугаар, дэлгүүр хэрэгтэй.'); return; } acc[a] = {st: x.st, k: ['qt', 'cash', 'card'].filter(k => x[k])}; }
+    { const G = {}; for (const x of D.acc){ const a = String(x.a).replace(/\D/g, ''); if (!a && !x.st) continue; if (!a || !x.st){ msg('Данс бүрт дугаар, дэлгүүр хэрэгтэй.'); return; } if (x.from && x.to && x.to < x.from){ msg('Данс ' + a + ': дуусах огноо эхлэхээс өмнө байна.'); return; }
+        for (const y of (G[a] || [])) if ((y.from || '0') <= (x.to || '9') && (x.from || '0') <= (y.to || '9')){ msg('Данс ' + a + ': хугацаа давхцаж байна (' + y.st + ' / ' + x.st + ') — «Эхлэх», «Дуусах» огноог заана уу.'); return; }
+        const v = {st: x.st, k: ['qt', 'cash', 'card'].filter(k => x[k])}; if (x.from) v.from = x.from; if (x.to) v.to = x.to; (G[a] = G[a] || []).push(v); }
+      const td = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10); for (const a in G){ const L = G[a].sort((p, q) => (p.from || '0').localeCompare(q.from || '0')), cur = L.find(v => (!v.from || td >= v.from) && (!v.to || td <= v.to)) || L[L.length - 1]; acc[a] = L.length === 1 && !L[0].from && !L[0].to ? {st: L[0].st, k: L[0].k} : {st: cur.st, k: cur.k, v: L}; } }
     for (const x of D.term){ const t = String(x.t).replace(/\s/g, ''); if (!t && !x.st) continue; if (!t || !x.st){ msg('Терминал бүрт дугаар, дэлгүүр хэрэгтэй.'); return; } if (x.from && x.to && x.to < x.from){ msg('Терминал ' + t + ': дуусах огноо эхлэхээс өмнө байна.'); return; } const v = {st: x.st}; if (x.from) v.from = x.from; if (x.to) v.to = x.to; (term[t] = term[t] || []).push(v); }
     if (!Object.keys(acc).length){ msg('Дор хаяж нэг данс хэрэгтэй.'); return; }
     try{ await db.doc('config/recon').set({acc, term, tol: D.tol, rowTol: D.rowTol, cashDays: D.cashDays, atmRest: D.atmRest, pairMin: D.pairMin, pairTol: D.pairTol, taskH: D.taskH || 72, cashFee: D.cashFee, qpayFee: D.qpayFee / 100, by: me, at: new Date().toISOString()}); try{ db.collection('audit').add({by: me, at: new Date().toISOString(), what: 'config/recon', n: Object.keys(acc).length + '/' + Object.keys(term).length}); }catch(_){}
@@ -11667,12 +11681,13 @@ function archMerge(type, oldRows, newRows){ const cnt = L => { const M = new Map
   if (add) out.sort((a, b) => type === 'bank' ? +new Date(a.dt) - +new Date(b.dt) : (String(a.d) + String(a.t)).localeCompare(String(b.d) + String(b.t))); return {rows: out, add}; }
 async function archSave(files, src){ if (!db || !canWrite || !((window.ALLOWX || {}).rev || isOwner)) return 0; let total = 0; const now = new Date().toISOString();
   for (const f of files || []){ const key = archKeyOf(f); if (!key || !(f.rows || []).length) continue; const G = {}; for (const r of f.rows){ const ym = archYm(f.type, r); if (/^\d{4}-\d\d$/.test(ym)) (G[ym] = G[ym] || []).push(r); }
-    for (const ym of Object.keys(G).sort()){ const id = key + '_' + ym, x = ARCH.idx.find(v => v.id === id); let old = []; if (x){ try{ old = await archLoad(x); }catch(e){ console.warn('arch', e); continue; } }   // never write over a month that could not be read
+    for (const ym of Object.keys(G).sort()){ const id = key + '_' + ym, x = ARCH.idx.find(v => v.id === id); let old = []; if (x){ try{ old = await archLoad(x); }catch(e){ console.warn('arch', e); ARCH.sfail = (ARCH.sfail || 0) + 1; continue; } }   // never write over a month that could not be read
       const m0 = ym + '-01', m1 = addD(ym === '9999-12' ? m0 : (ym.slice(5) === '12' ? (+ym.slice(0, 4) + 1) + '-01-01' : ym.slice(0, 5) + String(+ym.slice(5) + 1).padStart(2, '0') + '-01'), -1);
       const pa = f.per && f.per[0] ? (f.per[0] < m0 ? m0 : f.per[0]) : '', pz = f.per && f.per[1] ? (f.per[1] > m1 ? m1 : f.per[1]) : '', per = pa && pz && pa <= pz;
-      const M = archMerge(f.type, old, G[ym]), wider = per && x && (!x.pa || pa < x.pa || pz > x.pz); if (!M.add && x && !wider) continue;
+      const gd = G[ym].map(r => f.type === 'bank' ? isoU(+new Date(r.dt)) : r.d).sort(), p0 = x ? (x.pers && x.pers.length ? x.pers.map(v => String(v).split('|')) : x.pa && x.pz ? [[x.pa, x.pz]] : x.a && x.z ? [[x.a, x.z]] : []) : [], p1 = persAdd(p0, [per ? [pa, pz] : [gd[0], gd[gd.length - 1]]]);
+      const M = archMerge(f.type, old, G[ym]), wider = x && JSON.stringify(p0) !== JSON.stringify(p1); if (!M.add && x && !wider) continue;
       const days = M.rows.map(r => f.type === 'bank' ? isoU(+new Date(r.dt)) : r.d).sort(), doc = {kind: f.type, key, ym, bank: f.bank || '', acc: f.acc || '', mid: f.mid || '', failed: !!f.failed, label: f.label || '', n: M.rows.length, a: days[0], z: days[days.length - 1],
-        pa: per ? (x && x.pa && x.pa < pa ? x.pa : pa) : (x && x.pa) || '', pz: per ? (x && x.pz && x.pz > pz ? x.pz : pz) : (x && x.pz) || '', terms: [...new Set(((x && x.terms) || []).concat(f.terms || []))].slice(0, 60),
+        pa: per ? (x && x.pa && x.pa < pa ? x.pa : pa) : (x && x.pa) || '', pz: per ? (x && x.pz && x.pz > pz ? x.pz : pz) : (x && x.pz) || '', terms: [...new Set(((x && x.terms) || []).concat(f.terms || []))].slice(0, 60), pers: p1.map(p => p[0] + '|' + p[1]).slice(0, 40),
         by: me, at: now, hist: ((x && x.hist) || []).concat([{at: now, by: me, file: String(f.file || src || '').slice(0, 80), add: M.add}]).slice(-20)};
       if (M.add || !x){ const str = JSON.stringify(archSer(M.rows)), n = Math.ceil(str.length / RAW_CHUNK) || 1; for (let i = 0; i < n; i++) await db.doc('stmtarch/' + id + '_' + i).set({part: str.slice(i * RAW_CHUNK, (i + 1) * RAW_CHUNK), i, key, ym, by: me, at: now}); doc.chunks = n; } else doc.chunks = x.chunks;
       await db.doc('stmtidx/' + id).set(doc); ARCH.cache.set(id + '|' + now, M.rows); const k = ARCH.idx.findIndex(v => v.id === id); if (k >= 0) ARCH.idx[k] = {id, ...doc}; else ARCH.idx.push({id, ...doc}); total += M.add; } }
@@ -11681,11 +11696,14 @@ async function archSave(files, src){ if (!db || !canWrite || !((window.ALLOWX ||
 async function archFiles(a, z){ const y0 = addD(a, -1).slice(0, 7), y1 = addD(z, 3).slice(0, 7), L = ARCH.idx.filter(x => x.ym >= y0 && x.ym <= y1), by = {}; ARCH.fail = [];
   const RS = await Promise.all(L.map(x => archLoad(x).catch(e => { console.warn('arch', e); ARCH.fail.push((x.label || x.key) + ' ' + x.ym); return null; })));
   for (let i = 0; i < L.length; i++){ const x = L[i], rows = RS[i]; if (!rows) continue; const o = by[x.key] = by[x.key] || {type: x.kind, bank: x.bank || null, acc: x.acc || null, mid: x.mid || null, failed: x.failed || null, label: x.label || x.key, file: 'Архив', rows: [], terms: [], per: null};
-    o.rows.push(...rows); o.terms = [...new Set(o.terms.concat(x.terms || []))]; const pa = x.pa || x.a, pz = x.pz || x.z; o.per = o.per ? [[o.per[0], pa].sort()[0], [o.per[1], pz].sort()[1]] : [pa, pz]; }
+    o.rows.push(...rows); o.terms = [...new Set(o.terms.concat(x.terms || []))]; o.pers = persAdd(o.pers, x.pers && x.pers.length ? x.pers.map(v => String(v).split('|')) : [[x.pa || x.a, x.pz || x.z]]); const pa = x.pa || x.a, pz = x.pz || x.z; o.per = o.per ? [[o.per[0], pa].sort()[0], [o.per[1], pz].sort()[1]] : [pa, pz]; }
+  for (const o of Object.values(by)) if (o.type === 'merchant'){ const key = L.find(x => (by[x.key] === o)); if (key) o.terms = [...new Set(o.terms.concat(...ARCH.idx.filter(x => x.key === key.key).map(x => x.terms || [])))]; }   // every terminal this merchant file ever showed
   return Object.values(by); }
 // one click for the history: copy the statements of every saved control into the archive
-async function archBackfill(){ if (!isOwner || ARCH.busy) return; ARCH.busy = true; const R = (S.runs || []).filter(r => r.rawN).sort((a, b) => String(a.d0).localeCompare(String(b.d0))); let add = 0, k = 0;
-  try{ for (const r of R){ k++; ARCH.note = `Хуулж байна… ${k}/${R.length} (${r.d0} – ${r.d1})`; renderStArch(); try{ add += await archSave(await loadRaw(r.rawN, r.id), 'хяналт ' + r.d0 + '–' + r.d1); }catch(e){ console.warn('backfill', r.id, e); } }
+const archBfKey = r => r.id + '|' + r.rawN + '|' + (r.savedAt || '');
+function archBfDone(){ try{ return new Set(JSON.parse(localStorage.getItem('vv_archbf') || '[]')); }catch(e){ return new Set(); } }
+async function archBackfill(auto){ if (!isOwner || ARCH.busy) return; const done = archBfDone(), R = (S.runs || []).filter(r => r.rawN && !(auto && done.has(archBfKey(r)))).sort((a, b) => String(a.d0).localeCompare(String(b.d0))); if (!R.length) return; ARCH.busy = true; let add = 0, k = 0;
+  try{ for (const r of R){ k++; ARCH.note = `Хуулж байна… ${k}/${R.length} (${r.d0} – ${r.d1})`; if (!auto) renderStArch(); try{ const f0 = ARCH.sfail || 0; add += await archSave(await loadRaw(r.rawN, r.id), 'хяналт ' + r.d0 + '–' + r.d1); if ((ARCH.sfail || 0) === f0){ done.add(archBfKey(r)); try{ localStorage.setItem('vv_archbf', JSON.stringify([...done].slice(-800))); }catch(e){} } }catch(e){ console.warn('backfill', r.id, e); } if (auto) await new Promise(q => setTimeout(q, 400)); }
     ARCH.note = `✓ ${R.length} хяналтаас ${fmt0(add)} шинэ мөр архивт орлоо.`; }
   finally{ ARCH.busy = false; renderStArch(); } }
 function renderStArch(){ const box = document.getElementById('arch-box'); if (!box) return; const card = document.getElementById('arch-card'); if (card) card.hidden = !(ARCH.loaded && (ARCH.idx.length || isOwner));
@@ -12847,7 +12865,7 @@ else VIVIFB.start(async () => {
   $('#sync-row').hidden = false; $('#sync-btn').hidden = true; syncMsg('Имэйл автоматаар шалгагдана.');
   if (ALLOW.bank) db.doc('meta/sync').onSnapshot(d => { if (!d.exists) return; const m = d.data(); if (m.lastRun) syncMsg(`Имэйл автоматаар шалгасан ${hhmm(m.lastRun)}${m.lastAdded ? ' · сүүлийн шинэ гүйлгээ ' + hhmm(m.lastAdded) : ''}`); }, onErr);
   let covOn = false; const covListen = () => { if (covOn) return; covOn = true; db.collection('stmtcov').onSnapshot(s => { DS.cov = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); DS.covOk = true; render(); }, e => { covOn = false; console.warn('stmtcov', e); }); };   // small: loaded with the revenue tab, not after the big upload log
-  LZ.runs = () => { covListen(); if (ALLOW.cash || ALLOW.rev) db.collection('stmtidx').onSnapshot(s => { ARCH.idx = s.docs.map(d => ({id: d.id, ...d.data()})); ARCH.loaded = true; render(); }, e => { ARCH.loaded = false; console.warn('stmtidx', e); });
+  LZ.runs = () => { covListen(); if (ALLOW.cash || ALLOW.rev) db.collection('stmtidx').onSnapshot(s => { ARCH.idx = s.docs.map(d => ({id: d.id, ...d.data()})); ARCH.loaded = true; render(); if (isOwner && !ARCH.bfT) ARCH.bfT = setTimeout(() => { archBackfill(true).catch(e => console.warn('auto backfill', e)); }, 25000); }, e => { ARCH.loaded = false; console.warn('stmtidx', e); });
     if (ALLOW.cash || ALLOW.rev) db.collection('cashruns').onSnapshot(s => { S.runs = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, onErr); };
   if (ALLOW.cash || ALLOW.rev) db.doc('cash/latest').onSnapshot(d => { S.cash = d.exists ? d.data() : null; render(); }, onErr);
   if (ALLOW.cash) db.collection('cashnotes').onSnapshot(s => { S.notes = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); resolveNames(Object.values(S.notes).map(n => n.by)); render(); }, onErr);
