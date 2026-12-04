@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd247</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd248</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1944,7 +1944,7 @@ const VIVI = (() => {
   const TERM_STORE = {'FOOD CITY VIVI 3':'Food city','FOOD CITY-4':'Food city','VIVI-FOOD CITY 2-2':'Food city','DRAGON VIVI 1':'Драгон','DRAGON VIVI 2':'Драгон','DRAGON VIVI 3':'Драгон','VIVI GREAT BRANDS 2':'Драгон','VIVI GREAT BRAND':'Драгон','SUNDAY VIVI':'Дархан / Сандэй плаза','FOOD CITY VIVI 1':'Food city','FOOD CITY VIVI 2':'Food city','VIVI-BGD':'Е март баянгол-3 давхар'};
   // 5403962454 (Хаан – Энхтөр): 2026-11-01 хүртэл Дархан / Сандэй плаза, түүнээс хойш Нийслэл салбарын данс (SUNDAY VIVI терминал ч мөн)
   const NS_ACC = '5403962454', NS_FROM = '2026-11-01';
-  const accSt = (acc, d) => acc === NS_ACC && d && d >= NS_FROM ? 'Нийслэл' : ACC_STORE[acc];
+  const accSt = (acc, d) => acc === NS_ACC && d && d >= NS_FROM ? 'Нийслэл' : ACC_STORE[acc] || (() => { try{ const c = RECON.CFG.acc[acc]; return c && c.st && c.st !== '*' ? c.st : undefined; }catch(e){ return undefined; } })();
   // card terminals (merchant statements): number → shop, the settlement account and the name the bank writes in the statement («SETTLEMENT - …»)
   const TERM_NO = {'70157493': {st: 'Food city', acc: '5311365725', bank: 'Khan', name: 'FOOD CITY-4'}, '70151865': {st: 'Food city', acc: '5311365725', bank: 'Khan', name: 'VIVI-FOOD CITY 2-2'},
     '70215576': {st: 'Food city', acc: '5403962396', bank: 'Khan', name: 'FOOD CITY VIVI 3'}, '15172998': {st: 'Food city', acc: '1735156519', bank: 'Golomt', mid: '000009735894057'}, '14162998': {st: 'Food city', acc: '1735156519', bank: 'Golomt', mid: '000009735894057'},
@@ -1952,10 +1952,10 @@ const VIVI = (() => {
     '14162992': {st: 'Нийслэл', acc: '1735156519', bank: 'Golomt', mid: '000009735894008'}, '15172992': {st: 'Нийслэл', acc: '1735156519', bank: 'Golomt', mid: '000009735894008'}, '70215578': {st: 'Нийслэл', acc: '5403962454', bank: 'Khan', name: 'SUNDAY VIVI'}};
   const MID_ST = {'000009735894057': 'Food city', '000009735894008': 'Нийслэл'};   // Golomt merchant → shop (both settle to 1735156519)
   const termCfgSt = (no, d) => { try{ return (d && RECON.termSt(RECON.CFG, no, d)) || ''; }catch(e){ return ''; } };
-  const termNoSt = (no, d) => { const c = termCfgSt(no, d); if (c) return c; const T = TERM_NO[no]; if (!T) return ''; return T.name === 'SUNDAY VIVI' && d && d < NS_FROM ? 'Дархан / Сандэй плаза' : T.st; };
+  const termNoSt = (no, d) => { const T = TERM_NO[no]; if (T && T.name === 'SUNDAY VIVI' && d && d < NS_FROM) return 'Дархан / Сандэй плаза'; const c = termCfgSt(no, d); if (c) return c; return T ? T.st : ''; };
   // Golomt settles per merchant: the shop of a merchant on a day = the shop its terminals stood in that day
   const midSt = (mid, d) => { for (const [no, T] of Object.entries(TERM_NO)) if (T.mid === mid){ const c = termCfgSt(no, d); if (c) return c; } return MID_ST[mid] || ''; };
-  const termSt = (term, d) => term === 'SUNDAY VIVI' && d && d >= NS_FROM ? 'Нийслэл' : TERM_STORE[term];
+  const termSt = (term, d) => { if (term === 'SUNDAY VIVI' && d && d < NS_FROM) return TERM_STORE[term]; const no = Object.keys(TERM_NO).find(n => TERM_NO[n].name === term), c = no ? termCfgSt(no, d) : ''; return c || (term === 'SUNDAY VIVI' && d && d >= NS_FROM ? 'Нийслэл' : TERM_STORE[term]); };
   const CASH_ACC = {'5403962396':'Food city','5403962410':'Драгон','5403962454':'Дархан / Сандэй плаза','5174134484':'Е март баянгол-3 давхар'};
   const NONCASH_FORMS = new Set(['ХААН банк ПОС','Хаан шилжүүлэг','Голомт банк','QPay','Social Pay','Худалдаа хөгжлийн банк']);
 
@@ -4680,10 +4680,11 @@ $('#rev-view').addEventListener('click', async () => {
   try{ const RR = await rangeRaw(a, z); const F = mergeFiles(RR.files); if (!F.some(f => f.type === 'bank')){ msg.textContent = 'Энэ хугацааны хадгалсан хуулга алга — дээр хуулгаа оруулна уу.'; return; }
     window.REV_UP = false; parsedFiles.length = 0; parsedFiles.push(...F.filter(f => f.type !== 'smart' || f.file !== 'Өдрийн тайлан')); revPerTouched = true; $('#rev-per-row').hidden = false; $('#rev-d0').value = a; $('#rev-d1').value = z;
     $('#cash-filelist').innerHTML = `<div><span class="chip c-acc">↺</span> Хадгалсан хуулга: ${F.filter(f => f.type === 'bank').length} данс${F.some(f => f.type === 'merchant') ? ', ' + F.filter(f => f.type === 'merchant').length + ' мерчант файл' : ''} (${RR.runs} хяналт${RR.arch ? ' + архив' : ''}аас)</div>`;
-    msg.textContent = 'Тооцоолж байна…'; await runRev(); if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах, «Үр дүнг хадгалах» боломжтой.`; }
-    else msg.textContent = $('#cash-msg').textContent; }
+    msg.textContent = 'Тооцоолж байна…'; REV_PRE = {a, z, fail: RR.fail || []}; await runRev(); REV_PRE = null; const bad = (RR.fail || []).length ? ' ⚠ Уншигдаагүй хуулга: ' + [...new Set(RR.fail)].slice(0, 6).join(', ') + ' — энэ хэсгийн мөнгө «дутуу» харагдаж болно, дахин «Харуулах» дарна уу.' : '';
+    if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах, «Үр дүнг хадгалах» боломжтой.` + bad; }
+    else msg.textContent = $('#cash-msg').textContent + bad; }
   catch(err){ console.error(err); msg.textContent = '⚠️ ' + String(err && (err.message || err)).slice(0, 160); }
-  finally{ pfA(); btn.disabled = false; }
+  finally{ REV_PRE = null; pfA(); btn.disabled = false; }
 });
 $('#rev-run-del').addEventListener('click', async () => {
   const r = selectedRun(); if (!r || r.id === 'latest' || !confirm(`${r.d0} – ${r.d1} хяналтыг устгах уу?`)) return;
@@ -4992,18 +4993,26 @@ function mergeFiles(list){
 // statements and merchant files kept with saved controls that touch [a, z+1]
 const RAW_CACHE = {};
 async function rangeRaw(a, z){
-  const L = (S.runs || []).filter(r => r.rawN && r.d0 <= addD(z, 1) && r.d1 >= addD(a, -1)), out = [];
-  for (const r of L){ const k = r.id + '|' + r.rawN + '|' + (r.savedAt || ''); try{ RAW_CACHE[k] = RAW_CACHE[k] || await loadRaw(r.rawN, r.id); out.push(...RAW_CACHE[k]); { const K = Object.keys(RAW_CACHE), keep = new Set(L.map(q => q.id + '|' + q.rawN + '|' + (q.savedAt || ''))); for (const o of K) if (K.length > 8 && !keep.has(o)){ delete RAW_CACHE[o]; K.length--; } } }catch(e){ console.warn('raw', r.id, e); } }
-  let nA = 0; try{ if (ARCH.loaded){ const A = await archFiles(a, z); nA = A.length; out.push(...A); } }catch(e){ console.warn('arch', e); }
-  return {files: out, runs: L.length, arch: nA};
+  const L = (S.runs || []).filter(r => r.rawN && r.d0 <= addD(z, 1) && r.d1 >= addD(a, -1)), out = [], fail = [];
+  // of a saved control only the days around [a, z] are kept in memory (its statements often hold the whole month)
+  const w0 = addD(a, -10), w1 = addD(z, Math.max(14, (+RECON.CFG.cashDays || 4) + 8)), dayOf = (f, r) => f.type === 'bank' ? isoU(+new Date(r.dt)) : String(r.d || '');
+  const trim = F => F.map(f => f.type === 'bank' || f.type === 'merchant' ? {...f, rows: f.rows.filter(r => { const d = dayOf(f, r); return d >= w0 && d <= w1; })} : f);
+  const one = async r => { const k = r.id + '|' + r.rawN + '|' + (r.savedAt || '') + '|' + w0 + '|' + w1; try{ if (!RAW_CACHE[k]) RAW_CACHE[k] = trim(await loadRaw(r.rawN, r.id)); return RAW_CACHE[k]; }catch(e){ console.warn('raw', r.id, e); fail.push('хяналт ' + r.d0 + '–' + r.d1); return []; } };
+  const pool = async () => { const res = new Array(L.length); let i = 0; const w = async () => { while (i < L.length){ const k = i++; res[k] = await one(L[k]); } }; await Promise.all([w(), w(), w()]); return res; };
+  const pA = ARCH.loaded ? archFiles(a, z).catch(e => { console.warn('arch', e); fail.push('архив'); return []; }) : Promise.resolve([]);
+  const [RW, A] = await Promise.all([pool(), pA]); for (const F of RW) out.push(...F); out.push(...A); for (const x of (ARCH.fail || [])) fail.push('архив ' + x);
+  { const keep = new Set(L.map(r => r.id + '|' + r.rawN + '|' + (r.savedAt || '') + '|' + w0 + '|' + w1)), K = Object.keys(RAW_CACHE); let n = K.length; for (const o of K) if (n > 12 && !keep.has(o)){ delete RAW_CACHE[o]; n--; } }
+  return {files: out, runs: L.length, arch: A.length, fail};
 }
+let REV_PRE = null;   // «Харуулах» has just loaded and merged the statements of this period: the calculation does not load them again
 async function runRev(){
   if (!parsedFiles.length) return;
   const d0 = $('#rev-d0').value, d1 = $('#rev-d1').value, r = stmtRange();
   await Promise.all([loadKas(d0, d1), loadRcpt(d0, d1), loadPcash(d0, shiftDay(d1, 8))]);
   $('#rev-per-note').innerHTML = r ? `Хуулга: ${r[0]} – ${r[1]}. ${r[1] <= d1 ? `<span style="color:var(--bad)">Хуулга ${addD(d1, 1)}-ний өдрийг агуулаагүй — ${d1}-ний карт, QPay, бэлэн мөнгө банкинд дутуу харагдана.</span>` : 'Карт, QPay, бэлэн мөнгө дараа өдөр нь банкинд ордог тул хуулга хяналтын сүүлийн өдрөөс нэг өдөр илүү байна.'}` : '';
   // the files uploaded now + everything kept with the saved controls of this period (statements of other accounts, merchant files)
-  const RR = await rangeRaw(d0, d1); lastFiles = mergeFiles(parsedFiles.concat(RR.files));
+  const pre = REV_PRE && REV_PRE.a === d0 && REV_PRE.z === d1 && !window.REV_UP ? REV_PRE : null; REV_PRE = null;
+  const RR = pre ? {files: [], runs: 0, arch: 0, fail: pre.fail} : await rangeRaw(d0, d1); lastFiles = mergeFiles(pre ? parsedFiles : parsedFiles.concat(RR.files)); window.REV_FAIL = RR.fail || [];
   // POS side: the daily reports («Өдрийн тайлан») for every day; an uploaded payment-form report (old Smart files) wins on its own days
   const fromDaily = dailySmartFile(lastFiles, d0, d1);
   $$('#cash-filelist .auto').forEach(x => x.remove());
@@ -11560,7 +11569,7 @@ function renderRcSet(){ try{ renderCtSet(); }catch(e){ console.warn('cts', e); }
     <datalist id="rcs-st">${stores.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="row" style="gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px"><label class="f" style="width:auto">Өдөр/хэлбэрийн босго ₮<input data-rcs="tol" inputmode="numeric" value="${D.tol}" style="width:110px"></label><label class="f" style="width:auto">Мөрийн бага зөрүү ₮<input data-rcs="rowTol" inputmode="numeric" value="${D.rowTol}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаалтын шимтгэл ₮<input data-rcs="cashFee" inputmode="numeric" value="${D.cashFee}" style="width:110px"></label><label class="f" style="width:auto">Бэлэн тушаах хугацаа (хоног)<input data-rcs="cashDays" inputmode="numeric" value="${D.cashDays}" style="width:80px"></label><label class="f" style="width:auto">ATM аваагүй мөнгөний дээд хэмжээ ₮<input data-rcs="atmRest" inputmode="numeric" value="${D.atmRest}" style="width:110px"></label><label class="f" style="width:auto">QPay шимтгэл %<input data-rcs="qpayFee" inputmode="decimal" value="${D.qpayFee}" style="width:80px"></label><label class="f" style="width:auto">«Магадгүй хос»: дүнгийн зөрүү ₮ хүртэл<input data-rcs="pairTol" inputmode="numeric" value="${D.pairTol}" style="width:110px"></label><label class="f" style="width:auto">«Магадгүй хос»: цагийн зөрүү (минут) хүртэл<input data-rcs="pairMin" inputmode="numeric" value="${D.pairMin}" style="width:80px"></label><label class="f" style="width:auto">Кассын асуудалд хариулах хугацаа (цаг)<input data-rcs="taskH" inputmode="numeric" value="${D.taskH}" style="width:80px"></label></div>
     <h3 style="margin:8px 0 4px;font-size:14.5px">Данс</h3><div class="tbl"><table><thead><tr><th>Данс</th><th>Дэлгүүр</th><th>QPay / шилжүүлэг</th><th>Бэлэн тушаалт</th><th>Картын хаалт</th><th></th></tr></thead><tbody>${D.acc.map((x, i) => `<tr><td><input data-rcs-a="${i}|a" value="${esc(x.a)}" style="width:150px"></td><td><input data-rcs-a="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td>${['qt', 'cash', 'card'].map(k => `<td><input type="checkbox" data-rcs-a="${i}|${k}" ${x[k] ? 'checked' : ''} style="width:auto"></td>`).join('')}<td><button class="btn" type="button" data-rcs-del="a|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="a" style="margin-top:6px">+ Данс</button>
-    <h3 style="margin:12px 0 4px;font-size:14.5px">Терминал</h3><p class="note" style="margin:0 0 4px">Терминалыг одоо «Орлого тулгалт» цэсний «⚙ Терминал → дэлгүүр» хэсэгт нягтлан өөрөө хөтөлнө (түүхтэй). Тэнд хадгалсан бол доорх жагсаалтаас давуу.</p><div class="tbl"><table><thead><tr><th>Терминал №</th><th>Дэлгүүр</th><th>Эхлэх</th><th>Дуусах</th><th></th></tr></thead><tbody>${D.term.map((x, i) => `<tr><td><input data-rcs-t="${i}|t" value="${esc(x.t)}" style="width:130px"></td><td><input data-rcs-t="${i}|st" list="rcs-st" value="${esc(x.st)}" style="width:170px"></td><td><input type="date" data-rcs-t="${i}|from" value="${esc(x.from)}" style="width:auto"></td><td><input type="date" data-rcs-t="${i}|to" value="${esc(x.to)}" style="width:auto"></td><td><button class="btn" type="button" data-rcs-del="t|${i}" style="padding:2px 8px">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" type="button" data-rcs-add="t" style="margin-top:6px">+ Терминал</button>
+    <h3 style="margin:12px 0 4px;font-size:14.5px">Терминал</h3><p class="note" style="margin:0 0 4px">Терминалыг зөвхөн «Орлого тулгалт» → «Тохиргоо» → «⚙ Терминал → дэлгүүр» хэсэгт өөрчилнө (түүхтэй). Доорх нь одоо мөрдөж буй жагсаалт — зөвхөн харах.</p><div class="tbl"><table><thead><tr><th>Терминал №</th><th>Дэлгүүр</th><th>Эхлэх</th><th>Дуусах</th><th></th></tr></thead><tbody>${D.term.map((x, i) => `<tr><td class="mono">${esc(x.t)}</td><td>${esc(x.st)}</td><td class="mono">${esc(x.from || '—')}</td><td class="mono">${esc(x.to || '—')}</td><td></td></tr>`).join('')}</tbody></table></div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" type="button" id="rcs-save">Хадгалах</button><button class="btn" type="button" id="rcs-reset">Анхны утга руу буцаах</button><span class="note" id="rcs-msg">${RCS.note && Date.now() - RCS.note.at < 8000 ? esc(RCS.note.t) : ''}</span></div>`;
   if (RCS.html !== h){ RCS.html = h; c.innerHTML = h; } }
 function rcsRead(){ const D = RCS.draft; if (!D) return; const c = document.getElementById('rcs-card'); c.querySelectorAll('[data-rcs]').forEach(i => { D[i.dataset.rcs] = +String(i.value).replace(',', '.').replace(/[^\d.]/g, '') || 0; });
@@ -11669,8 +11678,9 @@ async function archSave(files, src){ if (!db || !canWrite || !((window.ALLOWX ||
       await db.doc('stmtidx/' + id).set(doc); ARCH.cache.set(id + '|' + now, M.rows); const k = ARCH.idx.findIndex(v => v.id === id); if (k >= 0) ARCH.idx[k] = {id, ...doc}; else ARCH.idx.push({id, ...doc}); total += M.add; } }
   return total; }
 // the archive as files for the control of [a, z] (one day more on each side: card and cash come the next day)
-async function archFiles(a, z){ const y0 = addD(a, -1).slice(0, 7), y1 = addD(z, 3).slice(0, 7), L = ARCH.idx.filter(x => x.ym >= y0 && x.ym <= y1), by = {};
-  for (const x of L){ let rows; try{ rows = await archLoad(x); }catch(e){ console.warn('arch', e); continue; } const o = by[x.key] = by[x.key] || {type: x.kind, bank: x.bank || null, acc: x.acc || null, mid: x.mid || null, failed: x.failed || null, label: x.label || x.key, file: 'Архив', rows: [], terms: [], per: null};
+async function archFiles(a, z){ const y0 = addD(a, -1).slice(0, 7), y1 = addD(z, 3).slice(0, 7), L = ARCH.idx.filter(x => x.ym >= y0 && x.ym <= y1), by = {}; ARCH.fail = [];
+  const RS = await Promise.all(L.map(x => archLoad(x).catch(e => { console.warn('arch', e); ARCH.fail.push((x.label || x.key) + ' ' + x.ym); return null; })));
+  for (let i = 0; i < L.length; i++){ const x = L[i], rows = RS[i]; if (!rows) continue; const o = by[x.key] = by[x.key] || {type: x.kind, bank: x.bank || null, acc: x.acc || null, mid: x.mid || null, failed: x.failed || null, label: x.label || x.key, file: 'Архив', rows: [], terms: [], per: null};
     o.rows.push(...rows); o.terms = [...new Set(o.terms.concat(x.terms || []))]; const pa = x.pa || x.a, pz = x.pz || x.z; o.per = o.per ? [[o.per[0], pa].sort()[0], [o.per[1], pz].sort()[1]] : [pa, pz]; }
   return Object.values(by); }
 // one click for the history: copy the statements of every saved control into the archive
@@ -12094,6 +12104,9 @@ function blDetail(o, X){ const f = o.f, d = o.d, T = (h, b) => `<div class="tbl"
 const BL_KP = ['acc', 'in', 'out', 'acc', 'other', 'none', 'way', 'days'];
 // ===== upd243: every date range has its «Харуулах» button; loading is shown in a window in the middle of the screen =====
 const RNG = [['rx-a', 'rx-z'], ['bank-from', 'bank-to'], ['rev-d0', 'rev-d1'], ['an-a', 'an-z'], ['an-a0', 'an-z0'], ['rt-a', 'rt-b'], ['rt-pr-a', 'rt-pr-z'], ['sb-a', 'sb-z'], ['hr-att-a', 'hr-att-z'], ['ct-ha', 'ct-hz'], ['hro-a', 'hro-z'], ['hra-a', 'hra-z'], ['kt-a', 'kt-z'], ['ded-a', 'ded-z'], ['bl-a', 'bl-z'], ['apr-a', 'apr-z'], ['pm-a', 'pm-z']];
+const RNG_IDS = new Set([].concat(...RNG));
+document.addEventListener('change', e => { const t = e.target; if (!e.isTrusted || !t || t.type !== 'date') return; if (!(RNG_IDS.has(t.id) || (t.dataset && t.dataset.rcvD))) return;
+  e.stopImmediatePropagation(); const row = (t.closest('label') || t).parentNode, b = row && row.querySelector('.rng-go'); if (b) b.classList.add('rng-dirty'); }, true);
 const RNG_OWN = ['rev-view', 'dr-apply', 'pl-apply', 'pr-apply', 'fl-apply'];   // the range of these screens is confirmed by the button they always had
 const BUSY = {n: 0, t0: 0, tm: null, poll: 0};
 function busyShow(txt){ let o = document.getElementById('vv-busy'); if (!o){ o = document.createElement('div'); o.id = 'vv-busy'; o.innerHTML = '<div class="vv-busy-card"><div class="vv-busy-spin"></div><div><b id="vv-busy-t"></b><div class="note" style="margin-top:2px">Түр хүлээнэ үү</div></div></div>'; o.addEventListener('click', () => { BUSY.off = true; busyHide(true); }); document.body.appendChild(o); }
@@ -12109,7 +12122,8 @@ function busyWatch(force){ BUSY.poll = 28; BUSY.off = false; if (!BUSY.iv) BUSY.
   if (force) busyShow(); if (BUSY.iv) return; const t0 = Date.now(); BUSY.iv = setInterval(() => { const b = !BUSY.off && busyNow(); if (b) busyShow(); else if (!force || Date.now() - t0 > 700) busyHide(); if ((!b && --BUSY.poll <= 0) || Date.now() - t0 > 12000){ clearInterval(BUSY.iv); BUSY.iv = null; busyHide(true); } force = force && Date.now() - t0 <= 700; }, 250); }
 document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; const g = t.closest('[data-rng]');
   if (g){ busyWatch(true); const ids = g.dataset.rng.split(','), box = g.parentNode; const els = ids[0] === '@rcv' ? [...(g.closest('.row, .filter, div') || box).querySelectorAll('[data-rcv-d]')] : ids.map(i => document.getElementById(i)).filter(Boolean); g.classList.remove('rng-dirty');
-    setTimeout(() => { for (const el of els){ if (document.activeElement === el) el.blur(); el.dispatchEvent(new Event('change', {bubbles: true})); } }, 30); return; }
+    const want = els.map(el => ({id: el.id, k: el.dataset.rcvD || '', v: el.value}));
+    setTimeout(() => { for (const w of want){ const el = w.id ? document.getElementById(w.id) : [...document.querySelectorAll('[data-rcv-d="' + w.k + '"]')].find(x => x.offsetParent !== null); if (!el) continue; if (document.activeElement === el) el.blur(); if (el.value !== w.v) el.value = w.v; el.dispatchEvent(new Event('change', {bubbles: true})); } }, 30); return; }
   const og = t.closest('.rng-go'); if (og){ og.classList.remove('rng-dirty'); busyWatch(true); return; }
   if (t.closest('button, [role="tab"], [role="button"], a, tr[data-bl-d], .kpi')) busyWatch(false); }, true);
 document.addEventListener('input', e => { const t = e.target; if (!t || t.type !== 'date') return; const h = t.closest('label') || t, row = h.parentNode, b = row && row.querySelector('.rng-go'); if (b) b.classList.add('rng-dirty'); });
