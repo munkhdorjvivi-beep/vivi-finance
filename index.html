@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd261</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd262</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -2373,12 +2373,24 @@ const VIVI = (() => {
     const days = Object.values(day).map(o => ({...o, terms: [...o.terms].join(', '), expNet: o.bank === 'Khan' ? o.net : o.term * 0.99})).filter(o => o.d >= d0 && o.d <= d1).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.store.localeCompare(b.store) || a.bank.localeCompare(b.bank));
     return {res, days, settle, missT, unknownT, nT: TT.length, nF: F.length, nS: SC.length, cov: Object.keys(cov)};
   }
-  // a shop sells between 08:00 and midnight; a terminal-day (4+ payments) with nothing after 16:00 and a third or more before 08:00 was written in UTC → +8 h (Ulaanbaatar)
-  function termTz(files){ let n = 0; for (const f of files || []){ if (!f || f.type !== 'merchant') continue; const G = {};
-      for (const r of f.rows || []){ if (!r || r.tz || !/^\d\d:\d\d/.test(r.t || '')) continue; const k = (r.bank || '') + '|' + r.term + '|' + r.d; (G[k] = G[k] || []).push(r); }
-      for (const k in G){ const L = G[k]; if (L.length < 4) continue; const hs = L.map(r => +r.t.slice(0, 2)); if (hs.some(h => h >= 16) || hs.filter(h => h < 8).length * 3 < L.length) continue;
-        for (const r of L){ r.t = pad(+r.t.slice(0, 2) + 8) + r.t.slice(2); r.tz = 8; n++; } } } return n; }
-  function build(files, opts){ opts = opts || {}; try{ termTz(files); }catch(e){}
+  // terminal statements written in UTC (8 hours early), alone or next to the normal copy of the same statement. A shop sells between 08:00 and 22:00, so per terminal and day:
+  // 1) a payment with a twin exactly 8 hours later (same amount, card, approval) is the UTC copy of that payment → left out, like an identical second copy;
+  // 2) both copies there (3+ twins): what is left unpaired and would land after the last paired payment is UTC → +8 h;
+  // 3) no payment after 14:00 and at least one before 08:00 → the whole day is UTC → +8 h; 4) otherwise a payment before 08:00 → +8 h.
+  function termTz(files){ const G = {}, st = {n: 0, dup: 0}, hh = r => +r.t.slice(0, 2), plus = t => pad(+t.slice(0, 2) + 8) + t.slice(2), up = r => { r.t = plus(r.t); r.tz = 8; st.n++; };
+    for (const f of files || []){ if (!f || f.type !== 'merchant') continue; for (const r of f.rows || []){ if (!r || !/^\d\d:\d\d/.test(r.t || '')) continue; r.dupTz = 0; const k = (r.bank || '') + '|' + r.term + '|' + r.d; (G[k] = G[k] || []).push(r); } }
+    const key = (r, t) => [r.amt, r.card || '', r.appr || '', r.ok, r.refund || 0, t].join('|');
+    for (const k in G){ const L = G[k]; let seen = new Map();
+      for (const r of L){ const kk = key(r, r.t); if (seen.has(kk)){ r.dupTz = 1; st.dup++; } else seen.set(kk, r); }
+      let pairs = 0, T = ''; const loc = new Set();
+      for (const r of L){ if (r.dupTz || r.tz || hh(r) >= 16) continue; const o = seen.get(key(r, plus(r.t))); if (o && o !== r){ r.dupTz = 1; st.dup++; pairs++; loc.add(o); if (o.t > T) T = o.t; } }
+      const R = L.filter(r => !r.dupTz && !r.tz && !loc.has(r));
+      if (pairs >= 3) R.filter(r => hh(r) < 8 || (hh(r) < 16 && r.t <= T && plus(r.t) > T)).forEach(up);
+      else if (!pairs && R.length && !L.some(r => !r.dupTz && !r.tz && hh(r) >= 14) && R.some(r => hh(r) < 8)) R.forEach(up);
+      else R.filter(r => hh(r) < 8).forEach(up);
+      seen = new Set(); for (const r of L){ if (r.dupTz) continue; const kk = key(r, r.t); if (seen.has(kk)){ r.dupTz = 1; st.dup++; } else seen.add(kk); } }
+    return st; }
+  function build(files, opts){ opts = opts || {}; let tzSt = null; try{ tzSt = termTz(files); if (tzSt.dup) files = files.map(f => f && f.type === 'merchant' ? Object.assign({}, f, {rows: (f.rows || []).filter(r => !r.dupTz)}) : f); }catch(e){} if (typeof window !== 'undefined') window.VV_TZ = tzSt;
     // several POS files may overlap (e.g. 01–30 and 01–05): every day is taken from ONE file — the last one that has it
     const smF = files.filter(f=>f.type==='smart'), dayF = {}; smF.forEach((f, i) => { for (const r of f.rows) dayF[r.d] = i; });
     const smart = smF.flatMap((f, i) => f.rows.filter(r => dayF[r.d] === i));
@@ -4697,7 +4709,7 @@ $('#rev-view').addEventListener('click', async () => {
     $('#cash-filelist').innerHTML = `<div><span class="chip c-acc">↺</span> Хадгалсан хуулга: ${F.filter(f => f.type === 'bank').length} данс${F.some(f => f.type === 'merchant') ? ', ' + F.filter(f => f.type === 'merchant').length + ' мерчант файл' : ''} (${RR.runs} хяналт${RR.arch ? ' + архив' : ''}аас)</div>`;
     msg.textContent = 'Тооцоолж байна…'; REV_PRE = {a, z, fail: RR.fail || []}; await runRev(); REV_PRE = null; vvT('$'); const tEnd = performance.now(); const bad = (RR.fail || []).length ? ' ⚠ Уншигдаагүй хуулга: ' + [...new Set(RR.fail)].slice(0, 6).join(', ') + ' — энэ хэсгийн мөнгө «дутуу» харагдаж болно, дахин «Харуулах» дарна уу.' : '';
     const mem = isOwner && performance && performance.memory ? ' · ой ' + Math.round(performance.memory.usedJSHeapSize / 1e6) + ' MB · уншсан хяналт ' + RR.runs + ' (' + (RR.rawN || 0) + ' хэсэг), архивт орсон тул алгассан ' + (RR.skipped || 0) + ', архивт хуулаагүй ' + (RR.left || 0) + ', нийт хадгалсан ' + (S.runs || []).length + ', архив ' + ARCH.cache.size + ' сар (энэ компьютерээс ' + window.ARCH_STAT.loc + ', татсан ' + window.ARCH_STAT.net + ')' + vvTtxt() + ' · хуулгын мөр ' + (window.VV_T.rows || 0) + ', POS баримт ' + (typeof DR !== 'undefined' && DR.rc ? Object.keys(DR.rc).filter(d => d >= a && d <= z).reduce((n, d) => n + ((DR.rc[d] || []).length || 0), 0) : 0) + (window.ARCH_STAT.rw ? ' · архив: унших ' + Math.round((window.ARCH_STAT.rd || 0) / 100) / 10 + ' с, задлах ' + Math.round((window.ARCH_STAT.ps || 0) / 100) / 10 + ' с, ' + Math.round((window.ARCH_STAT.ch || 0) / 1e5) / 10 + ' MB, ' + window.ARCH_STAT.rw + ' мөр' : '') : '';
-    if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах боломжтой. Хадгалах бол: «Хуулга» цэс → доор «Үр дүнг хадгалж нягтланд харуулах».` + bad + mem; if (mem) setTimeout(() => { const x = performance.now() - tEnd; if (x > 1500 && msg.textContent.startsWith('✓ ' + a)) msg.textContent += ' · мэдээллийн дараа дэлгэц ' + Math.round(x / 100) / 10 + ' с'; }, 0); srvCompare(pendingRun, a, z).catch(e => console.warn('srv compare', e)); }
+    if (pendingRun){ pendingRun.view = true; msg.textContent = `✓ ${a} – ${z}. Excel татах боломжтой. Хадгалах бол: «Хуулга» цэс → доор «Үр дүнг хадгалж нягтланд харуулах».` + (window.VV_TZ && (window.VV_TZ.n || window.VV_TZ.dup) ? ` 🕗 Терминалын хуулга: ${window.VV_TZ.n} гүйлгээний цаг 8 цагаар зөрүүтэй байсныг засав, давхар орсон ${window.VV_TZ.dup} гүйлгээг хасав.` : '') + bad + mem; if (mem) setTimeout(() => { const x = performance.now() - tEnd; if (x > 1500 && msg.textContent.startsWith('✓ ' + a)) msg.textContent += ' · мэдээллийн дараа дэлгэц ' + Math.round(x / 100) / 10 + ' с'; }, 0); srvCompare(pendingRun, a, z).catch(e => console.warn('srv compare', e)); }
     else msg.textContent = $('#cash-msg').textContent + bad; }
   catch(err){ console.error(err); msg.textContent = '⚠️ ' + String(err && (err.message || err)).slice(0, 160); }
   finally{ REV_PRE = null; pfA(); btn.disabled = false; setTimeout(() => vvBc('done'), 4000); }
@@ -5010,7 +5022,7 @@ function mergeFiles(list){
 }
 // statements and merchant files kept with saved controls that touch [a, z+1]
 const RAW_CACHE = {};
-function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd261'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
+function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd262'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
 try{ const o = JSON.parse(localStorage.getItem('vv_bc') || 'null'); if (o && o.s && o.s !== 'done' && Date.now() - o.at < 7 * 864e5) window.VV_BCMSG = `⚠ Өмнөх «Харуулах» (${o.a} – ${o.z}) дуусаагүй тасарсан. Сүүлийн алхам: ${o.s} · санах ой ${o.m} / ${o.lim} MB · ${o.v || ''}. Энэ мөрийг зургаар илгээнэ үү.`; localStorage.removeItem('vv_bc'); if (window.VV_BCMSG) setTimeout(() => { try{ const d = document.createElement('div'); d.id = 'vv-bcmsg'; d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff3cd;color:#5c4400;border:1px solid #e0b100;border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.25)'; d.textContent = window.VV_BCMSG + '  ✕'; d.title = 'Дарж хаана'; d.onclick = () => d.remove(); document.body.appendChild(d); }catch(e){} }, 2500); }catch(e){}
 const vvHeap = () => { try{ return performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; }catch(e){ return 0; } };
 function vvFree(all){ try{ RR_CACHE = null; RAW_STR.clear(); for (const k of Object.keys(RAW_CACHE)) delete RAW_CACHE[k]; for (const k of Object.keys(DETC)) delete DETC[k]; if (all){ ARCH.cache.clear(); if (typeof DR !== 'undefined') DR.rc = {}; if (typeof BL !== 'undefined'){ BL.arch = null; BL.archKey = ''; } } }catch(e){ console.warn('free', e); } }
@@ -5236,7 +5248,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 21;
+const CALC_V = 22;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
