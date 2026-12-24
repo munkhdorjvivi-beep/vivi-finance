@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd259</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd260</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -5005,7 +5005,7 @@ function mergeFiles(list){
 }
 // statements and merchant files kept with saved controls that touch [a, z+1]
 const RAW_CACHE = {};
-function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd259'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
+function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd260'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
 try{ const o = JSON.parse(localStorage.getItem('vv_bc') || 'null'); if (o && o.s && o.s !== 'done' && Date.now() - o.at < 7 * 864e5) window.VV_BCMSG = `⚠ Өмнөх «Харуулах» (${o.a} – ${o.z}) дуусаагүй тасарсан. Сүүлийн алхам: ${o.s} · санах ой ${o.m} / ${o.lim} MB · ${o.v || ''}. Энэ мөрийг зургаар илгээнэ үү.`; localStorage.removeItem('vv_bc'); if (window.VV_BCMSG) setTimeout(() => { try{ const d = document.createElement('div'); d.id = 'vv-bcmsg'; d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff3cd;color:#5c4400;border:1px solid #e0b100;border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.25)'; d.textContent = window.VV_BCMSG + '  ✕'; d.title = 'Дарж хаана'; d.onclick = () => d.remove(); document.body.appendChild(d); }catch(e){} }, 2500); }catch(e){}
 const vvHeap = () => { try{ return performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; }catch(e){ return 0; } };
 function vvFree(all){ try{ RR_CACHE = null; RAW_STR.clear(); for (const k of Object.keys(RAW_CACHE)) delete RAW_CACHE[k]; for (const k of Object.keys(DETC)) delete DETC[k]; if (all){ ARCH.cache.clear(); if (typeof DR !== 'undefined') DR.rc = {}; if (typeof BL !== 'undefined'){ BL.arch = null; BL.archKey = ''; } } }catch(e){ console.warn('free', e); } }
@@ -11797,6 +11797,8 @@ const rcnKey = r => 'R|' + [r.st, r.d, r.t || '', r.amt != null ? r.amt : '', r.
 const rcnCh = g => g === 'card' ? 'pos' : g === 'qt' ? 'qpay' : g || '';
 const rcnFixes = key => FIX.list.filter(x => x.run === 'row' && x.key === key && x.status !== 'rejected');
 const rcnDone = r => rcnFixes(rcnKey(r)).some(fixOn) && !rcnResid(r);
+// what is still open of a difference: the rest of a paired receipt, otherwise the whole difference
+const rcnOpenDiff = r => rcnResid(r) || (r.diff || 0);
 // how much of a form's day difference the decided payments explain (signed like the difference)
 function rcnRowOn(f){ let s = 0; for (const x of FIX.list){ if (x.run !== 'row' || !fixOn(x) || x.store !== f.store || x.d !== f.d) continue; const v = (Math.sign(+x.diff) || -1) * (+x.mv || +x.amt || 0); if (x.ch === f.ch) s += v; else if (x.ch2 === f.ch) s -= v; } return s; }
 // the grid: card and QPay/transfer cells take POS and bank totals from the payment-by-payment result (same day, 2 000 ₮ tolerance)
@@ -12029,8 +12031,8 @@ function rvCells(run){ const R = run && run.recon; if (!R || !(R.days || []).len
   for (const k in CB){ const i = k.lastIndexOf('|'), v = CB[k], o = get(k.slice(0, i), k.slice(i + 1)), df = v[1] - v[0]; o.f.cash = v;
     if (v[2] === 'short' || v[2] === 'till'){ o.bad++; o.shortA += df; o.bank += v[1]; } else if (v[2] === 'none'){ o.bad++; o.shortA -= v[0]; } else if (v[2] === 'more'){ o.more++; o.moreA += df; o.bank += v[1]; }
     else if (v[2] === 'wait' || v[2] === 'late'){ o.nWait++; o.waitA -= v[0]; o.wCash = (o.wCash || 0) - v[0]; } else if (v[2] === 'rest'){ o.nWait++; o.waitA += df; o.wRest = (o.wRest || 0) + df; o.bank += v[1]; } else o.bank += v[1]; }
-  for (const r of R.rows || []){ if (!r.cat) continue; const o = get(r.st, r.d); if (rcnDone(r)){ o.fixed++; continue; } o.cat[r.cat] = (o.cat[r.cat] || 0) + 1; if (!r.diff || r.cat === 'Х') continue;
-    if (r.cat === 'Т'){ o.nNo++; o.noA += r.diff; o.wStmt = (o.wStmt || 0) + r.diff; } else if (r.diff < 0){ o.bad++; o.shortA += r.diff; } else { o.more++; o.moreA += r.diff; } }
+  for (const r of R.rows || []){ if (!r.cat) continue; const o = get(r.st, r.d); if (rcnDone(r)){ o.fixed++; continue; } o.cat[r.cat] = (o.cat[r.cat] || 0) + 1; if (!r.diff || r.cat === 'Х') continue; const dv = rcnOpenDiff(r);
+    if (r.cat === 'Т'){ o.nNo++; o.noA += r.diff; o.wStmt = (o.wStmt || 0) + r.diff; } else if (dv < 0){ o.bad++; o.shortA += dv; } else { o.more++; o.moreA += dv; } }
   for (const o of Object.values(cell)){ o.st = o.bad ? 'bad' : o.nNo ? 'nostmt' : o.more ? 'more' : o.nWait ? 'wait' : 'ok'; o.wait = o.st === 'wait';
     o.left = o.st === 'bad' ? o.shortA : o.st === 'nostmt' ? o.noA : o.st === 'more' ? o.moreA : o.waitA; }
   let gmax = ''; for (const r of ((run.check && run.check.rows) || [])) if (r.z && r.z > gmax) gmax = r.z;
@@ -12593,7 +12595,7 @@ function renderRcn(){ try{ renderRct(); }catch(e){ console.warn('rct', e); } try
   let box = document.getElementById('rv-recon'); if (!box){ const body = document.querySelector('.rv-body'); if (!body) return; box = document.createElement('div'); box.id = 'rv-recon'; box.className = 'rv-recon rvv rvv-nc rvv-ca rvv-po'; const cb = document.getElementById('rv-cardbox'); (cb || body).after(box); }
   const R = run && run.recon; if (!R){ if (RCN.html !== ''){ RCN.html = ''; box.innerHTML = ''; } box.hidden = true; return; } box.hidden = false;
   const all = (R.rows || []).filter(r => typeof RV === 'undefined' || !RV.store || r.st === RV.store), sel = rcnSel(), L = reconRows(run);
-  const cnt = {}; for (const r of (sel && sel[0] && sel[1] ? all.filter(r => r.st === sel[0] && r.d === sel[1]) : all).filter(r => !RCF.open || !rcnDone(r))){ const c = cnt[r.cat] = cnt[r.cat] || {n: 0, a: 0}; c.n++; c.a += r.diff || 0; }
+  const cnt = {}; for (const r of (sel && sel[0] && sel[1] ? all.filter(r => r.st === sel[0] && r.d === sel[1]) : all).filter(r => !RCF.open || !rcnDone(r))){ const c = cnt[r.cat] = cnt[r.cat] || {n: 0, a: 0}; c.n++; c.a += rcnOpenDiff(r); }
   const W = []; for (const a in R.gaps || {}) for (const d in R.gaps[a]) W.push(`📄 Хуулга дутуу байж болзошгүй: ${esc(a)} · ${esc(d)} — ${esc(R.gaps[a][d])}. Тэр өдрийн хосгүй мөрийг «ороогүй» гэж дүгнэхгүй.`);
   for (const w of R.warn || []) if (w.k === 'term') W.push(`⚠ Бүртгэлгүй терминал ${esc(w.term)} — ${w.n} гүйлгээ. Аль дэлгүүрийнх болохыг тохиргоонд нэмнэ.`);
   { const np = (R.days || []).filter(d => d.s === 'nopos'); if (np.length) W.push(`ℹ POS-ын өгөгдөлгүй өдөр (${np.length}): ${esc(np.slice(0, 8).map(d => d.st + ' ' + d.d.slice(5)).join(', '))}${np.length > 8 ? ' …' : ''} — дансанд мөнгө орсон, POS тайлан алга.`); }
