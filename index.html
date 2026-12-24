@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd262</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd263</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -5022,7 +5022,7 @@ function mergeFiles(list){
 }
 // statements and merchant files kept with saved controls that touch [a, z+1]
 const RAW_CACHE = {};
-function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd262'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
+function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd263'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
 try{ const o = JSON.parse(localStorage.getItem('vv_bc') || 'null'); if (o && o.s && o.s !== 'done' && Date.now() - o.at < 7 * 864e5) window.VV_BCMSG = `⚠ Өмнөх «Харуулах» (${o.a} – ${o.z}) дуусаагүй тасарсан. Сүүлийн алхам: ${o.s} · санах ой ${o.m} / ${o.lim} MB · ${o.v || ''}. Энэ мөрийг зургаар илгээнэ үү.`; localStorage.removeItem('vv_bc'); if (window.VV_BCMSG) setTimeout(() => { try{ const d = document.createElement('div'); d.id = 'vv-bcmsg'; d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff3cd;color:#5c4400;border:1px solid #e0b100;border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.25)'; d.textContent = window.VV_BCMSG + '  ✕'; d.title = 'Дарж хаана'; d.onclick = () => d.remove(); document.body.appendChild(d); }catch(e){} }, 2500); }catch(e){}
 const vvHeap = () => { try{ return performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; }catch(e){ return 0; } };
 function vvFree(all){ try{ RR_CACHE = null; RAW_STR.clear(); for (const k of Object.keys(RAW_CACHE)) delete RAW_CACHE[k]; for (const k of Object.keys(DETC)) delete DETC[k]; if (all){ ARCH.cache.clear(); if (typeof DR !== 'undefined') DR.rc = {}; if (typeof BL !== 'undefined'){ BL.arch = null; BL.archKey = ''; } } }catch(e){ console.warn('free', e); } }
@@ -5069,7 +5069,8 @@ async function rangeRaw(a, z){
   const take = F => { const N = []; for (const f of F){ if (f.type !== 'bank' && f.type !== 'merchant'){ const k = sigF(f); if (seenF.has(k)) continue; seenF.add(k); } N.push(f); } out = mergeFiles(out.concat(N)); };
   vvBc('1 архив уншиж байна', a, z); vvT('архив');
   if (ARCH.loaded){ try{ const A = await archFiles(a, z); nA = A.length; vvBc('2 архив уншсан: ' + A.length + ' файл, ' + A.reduce((n, f) => n + f.rows.length, 0) + ' мөр'); take(A); for (const x of (ARCH.fail || [])) fail.push('архив ' + x); }catch(e){ console.warn('arch', e); fail.push('архив'); } }
-  vvT('хадгалсан хяналт'); let i = 0, full = false, nO = 0, nR = 0, cR = 0; const w = async () => { while (i < L.length){ const r = L[i++]; if (full || vvHeap() > 3000){ if (!full){ full = true; fail.push('санах ой дүүрсэн — ' + (L.length - i + 1) + ' хяналтын хуулга уншаагүй; хуудсаа шинэчлээд богино хугацаа сонгоно уу'); } continue; } vvBc('3 хадгалсан хяналт ' + i + '/' + L.length + ' (' + r.d0 + ', ' + r.rawN + ' хэсэг)'); if (!inArch(r) && r.rawN > RAW_HUGE){ fail.push('хяналт ' + r.d0 + '–' + r.d1 + ' хэт том (' + Math.round(r.rawN * 0.3) + ' MB) тул уншаагүй'); continue; } try{ if (inArch(r)){ take(r.arch2 ? await loadRaw(r.rawN, r.id) : await loadRawOther(r)); nO++; continue; } take(trim(await loadRaw(r.rawN, r.id))); nR++; cR += (+r.rawN || 0); RAW_STR.clear(); }catch(e){ console.warn('raw', r.id, e); fail.push('хяналт ' + r.d0 + '–' + r.d1); } } };
+  vvT('хадгалсан хяналт'); let i = 0, full = false, nO = 0, nR = 0, cR = 0; const w = async () => { while (i < L.length){ const r = L[i++]; if (full || vvHeap() > 3000){ if (!full){ full = true; fail.push('санах ой дүүрсэн — ' + (L.length - i + 1) + ' хяналтын хуулга уншаагүй; хуудсаа шинэчлээд богино хугацаа сонгоно уу'); } continue; } vvBc('3 хадгалсан хяналт ' + i + '/' + L.length + ' (' + r.d0 + ', ' + r.rawN + ' хэсэг)'); if (!inArch(r) && r.rawN > RAW_HUGE){ fail.push('хяналт ' + r.d0 + '–' + r.d1 + ' хэт том (' + Math.round(r.rawN * 0.3) + ' MB) тул уншаагүй'); continue; } try{ if (inArch(r)){ if (r.arch2 && (r.rawK === 0 || (r.rawK == null && r.d0 >= '2026-11-13'))){ nO++; continue; }   // nothing but the rebuilt POS copy is kept with it
+        take(r.arch2 ? await loadRaw(r.rawN, r.id) : await loadRawOther(r)); nO++; continue; } take(trim(await loadRaw(r.rawN, r.id))); nR++; cR += (+r.rawN || 0); RAW_STR.clear(); }catch(e){ console.warn('raw', r.id, e); fail.push('хяналт ' + r.d0 + '–' + r.d1); } } };
   try{ await w(); }finally{ window.REV_BUSY = false; } try{ RAW_STR.clear(); }catch(e){} vvBc('4 хуулга нэгтгэсэн: ' + out.reduce((n, f) => n + (f.rows || []).length, 0) + ' мөр');
   vvT('нэгтгэл'); const res = {files: out, runs: nR, arch: nA, fail, skipped: L0.length - L.length + nO, rawN: cR, left: (S.runs || []).filter(r => r.rawN && !inArch(r)).length}; RR_CACHE = {sig, res}; return res;
 }
@@ -5336,7 +5337,7 @@ $('#cash-save').addEventListener('click', async () => {
   $('#cash-save').disabled = true;
   try{ $('#cash-msg').textContent = 'Хадгалж байна…'; const id = pendingRun.d0 + '_' + pendingRun.d1; let a2 = false; try{ if (ARCH.loaded && canWrite && ((window.ALLOWX || {}).rev || isOwner)){ const f0 = ARCH.sfail || 0; await archSave((lastFiles || []).filter(f => f.type === 'bank' || f.type === 'merchant'), 'хадгалсан хяналт ' + id); a2 = (ARCH.sfail || 0) === f0; } }catch(e){ console.warn('arch at save', e); a2 = false; }
     const rawN = await saveRaw(lastFiles || [], id, pendingRun.d0, pendingRun.d1, a2);
-    const doc = {...pendingRun, rawN, arch2: a2, savedAt: new Date().toISOString(), by: me}; delete doc.arch; await db.doc('cashruns/' + id).set(doc);
+    const doc = {...pendingRun, rawN, arch2: a2, savedAt: new Date().toISOString(), by: me}; if (a2) doc.rawK = rawKeepN(lastFiles); delete doc.arch; await db.doc('cashruns/' + id).set(doc);
     if (!S.cash || String(S.cash.d1 || '') <= pendingRun.d1) await db.doc('cash/latest').set({...doc, runId: id});   // «Бэлэн мөнгө» follows the newest period
     window.REV_UP = false; revSel = id; pendingRun = null; parsedFiles.length = 0; lastFiles = null; revPerTouched = false; $('#rev-per-row').hidden = true; $('#cash-filelist').innerHTML = ''; $('#cash-msg').textContent = 'Хадгаллаа.'; render(); }
   catch(err){ $('#cash-msg').textContent = err && err.code === 'quota_exceeded' ? 'Өгөгдлийн сангийн хэмжээ хэтэрлээ.' : 'Хадгалж чадсангүй.'; $('#cash-save').disabled = false; }
@@ -5418,7 +5419,8 @@ function loadStyledXLSX(){
 // the saved control keeps its statements (in chunks), so anyone who can see it can download the full Excel later
 const RAW_CHUNK = 300000;
 const rawSer = files => files.map(f => ({type: f.type, bank: f.bank || null, acc: f.acc || null, per: f.per || null, pers: f.pers || null, terms: f.terms || null, mid: f.mid || null, failed: f.failed || null, label: f.label, file: f.file || '', rows: f.rows.map(r => r.dt instanceof Date ? {...r, dt: +r.dt} : r)}));
-async function saveRaw(files, id, d0, d1, otherOnly){ if (otherOnly) files = files.filter(f => f.type !== 'bank' && f.type !== 'merchant');
+const rawKeepN = files => (files || []).filter(f => (f.type === 'smart' && f.file !== 'Өдрийн тайлан') || f.type === 'refund').length;
+async function saveRaw(files, id, d0, d1, otherOnly){ if (otherOnly) files = files.filter(f => f.type !== 'bank' && f.type !== 'merchant' && f.file !== 'Өдрийн тайлан');
   const w0 = d0 ? addD(d0, -10) : '', w1 = d1 ? addD(d1, 22) : '\uffff', inW = (f, r) => { if (!d0) return true; const d = f.type === 'bank' ? isoU(+new Date(r.dt)) : String(r.d || ''); return !d || (d >= w0 && d <= w1); };
   const keep = rawSer(files.filter(f => f.type === 'bank' || f.type === 'smart' || f.type === 'merchant' || f.type === 'refund').map(f => f.type === 'bank' || f.type === 'merchant' ? {...f, rows: f.rows.filter(r => inW(f, r))} : f));
   const str = JSON.stringify(keep), n = Math.ceil(str.length / RAW_CHUNK) || 1;
@@ -12019,8 +12021,8 @@ const RC_UNIT = st => { const u = (typeof POS_UNIT !== 'undefined' && POS_UNIT[s
 async function loadRcpt(a, z){
   if (typeof DR === 'undefined' || !db || !a || !z) return; DR.rc = DR.rc || {};
   const need = []; for (let t = new Date(a + 'T00:00:00Z'); isoU(+t) <= z; t.setUTCDate(t.getUTCDate() + 1)){ const d = isoU(+t); if (d >= '2026-11-13' && !(d in DR.rc)) need.push(d); }
-  const one = async d => { try{ const x = await db.doc('posrcpt/' + d).get(); if (!x.exists){ DR.rc[d] = null; return; } const m = x.data(); let j = m.j || '';
-      for (let i = 1; i < (+m.n || 1); i++){ const p = await db.doc('posrcpt/' + d + '_' + i).get(); j += p.exists ? p.data().j || '' : ''; }
+  const one = async d => { try{ const x = await db.doc('posrcpt/' + d).get(); if (!x.exists){ DR.rc[d] = null; return; } const m = x.data(); let j = m.j || ''; const Pp = []; for (let i = 1; i < (+m.n || 1); i++) Pp.push(db.doc('posrcpt/' + d + '_' + i).get());
+      for (const p of await Promise.all(Pp)) j += p.exists ? p.data().j || '' : '';
       const L = JSON.parse(j); DR.rc[d] = Array.isArray(L) ? L : null; }catch(e){ DR.rc[d] = null; console.warn('posrcpt', d, e); } };
   for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(one));
 }
