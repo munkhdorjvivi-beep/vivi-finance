@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd265</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd266</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1796,6 +1796,11 @@ const RECON = (() => {
       if (b.m && (b.m.k === 'K7' || b.m.k === 'WS' || b.m.k === 'OL')) st = pById[b.m.p].st;
       cell(st, b.m && b.m.k === 'OL' ? pById[b.m.p].d : b.d).bank[b.g] += b.amt - (b.m && b.m.k === 'OV' ? (pById[b.m.p].m.over || 0) : 0); }   // an early online payment counts on the receipt's day
     for (const p of P) if (p.m && p.m.k === 'OL' && p.m.pre) cell(p.st, p.d).bank.qt += p.m.pre.amt;
+    // look-alikes: an unpaired receipt and an unpaired payment of the same shop, day and kind, close in time and amount → both get a line
+    const nearP = new Set(), nearB = new Set(); { const pm = (+cfg.pairMin || 0) * 60, pt = +cfg.pairTol || 0;
+      if (pm > 0 && pt > 0){ const FB = B.filter(b => !b.m && b.st !== '*' && b.st !== '?' && b.s != null);
+        for (const p of P){ if (p.m || !(p.amt > 0) || (p.g !== 'card' && p.g !== 'qt') || p.s == null) continue;
+          for (const b of FB){ if (b.st !== p.st || b.d !== p.d || b.g !== p.g) continue; const da = Math.abs(b.amt - p.amt); if (da < 1 || da > pt || Math.abs(b.s - p.s) > pm) continue; nearP.add(p.i); nearB.add(b.i); } } } }
     // ---- rows: exactly one category per line ----
     const rows = [], bOf = p => (p.m && p.m.b || []).map(i => bById[i]);
     const freeP = {}; for (const p of P) if (free(p) && p.amt > 0 && (p.g === 'card' || p.g === 'qt')){ const k = p.st + '|' + p.d; (freeP[k] = freeP[k] || []).push(p); }
@@ -1814,13 +1819,13 @@ const RECON = (() => {
       const diff = c.bank[p.g] - c.pos[p.g];
       if (gapDay(p.st, p.d) && p.g === 'qt') rows.push(Object.assign(base, {cat: 'Т', diff: -p.amt, why: 'хуулга дутуу — дахин оруулах'}));
       else if (p.g === 'card' && !cardCov(p.st, p.d)) rows.push(Object.assign(base, {cat: 'Т', diff: -p.amt, why: 'терминалын (мерчант) хуулга энэ өдрөөр алга — оруулах'}));
-      else if (diff <= -cfg.tol) rows.push(Object.assign(base, {cat: (freeP[p.st + '|' + p.d] || []).length >= cfg.bulk ? 'Б' : 'А', diff: -p.amt, why: 'банк/терминалд олдсонгүй' + (p.hint ? ' · ' + p.hint : '')}));
+      else if (diff <= -cfg.tol || nearP.has(p.i)) rows.push(Object.assign(base, {cat: diff <= -cfg.tol && (freeP[p.st + '|' + p.d] || []).length >= cfg.bulk ? 'Б' : 'А', diff: -p.amt, why: 'банк/терминалд олдсонгүй' + (nearP.has(p.i) ? ' · ойролцоо цагт өөр дүнтэй орлого байна — «Магадгүй хос»-ыг шалгана уу' : '') + (p.hint ? ' · ' + p.hint : '')}));
       else if (opt && opt.all) rows.push(Object.assign(base, {cat: '', pass: '', diff: 0, why: 'хосгүй, өдрийн дүн таарсан'}));
     }
     const noPos = {};
     for (const b of B){ if (b.m) continue; if (b.st === '*'){ continue; } const c = cells[b.st + '|' + b.d]; if (!c){ if (b.st !== '?') (noPos[b.st + '|' + b.d] = noPos[b.st + '|' + b.d] || {st: b.st, d: b.d, card: 0, qt: 0, n: 0}, noPos[b.st + '|' + b.d][b.g] += b.amt, noPos[b.st + '|' + b.d].n++); continue; }
       if (!(c.pos[b.g] > 0)) continue;                       // no POS data for this form that day → day flag «POS өгөгдөл алга», not a line per payment
-      const diff = c.bank[b.g] - c.pos[b.g]; if (diff >= cfg.tol) rows.push({cat: 'И', st: b.st, d: b.d, g: b.g, bank: b.src === 'term' ? b.bank + ' ' + b.term : b.acc, bt: b.t, bamt: b.raw, bkind: b.src === 'term' ? 'card' : b.kind, appr: b.appr || '', desc: b.desc, diff: b.amt, why: 'дансанд/терминалд орсон, POS-д бүртгэлгүй' + (ON > 0 && b.src === 'acc' && isOn(b.st) && b.d >= dBack(d1 === '9999' ? b.d : d1, ON) ? ' · онлайн: урьдчилж төлсөн байж болно — баримт ' + ON + ' хоногийн дотор гарах ёстой' : '')}); }
+      const diff = c.bank[b.g] - c.pos[b.g]; if (diff >= cfg.tol || nearB.has(b.i)) rows.push({cat: 'И', st: b.st, d: b.d, g: b.g, bank: b.src === 'term' ? b.bank + ' ' + b.term : b.acc, bt: b.t, bamt: b.raw, bkind: b.src === 'term' ? 'card' : b.kind, appr: b.appr || '', desc: b.desc, diff: b.amt, why: 'дансанд/терминалд орсон, POS-д бүртгэлгүй' + (ON > 0 && b.src === 'acc' && isOn(b.st) && b.d >= dBack(d1 === '9999' ? b.d : d1, ON) ? ' · онлайн: урьдчилж төлсөн байж болно — баримт ' + ON + ' хоногийн дотор гарах ёстой' : '')}); }
     // ---- cash: every deposit belongs to the sales days written in its description (ATM / no date → the day before); several days = one group
     const cash = (() => { const pd = opt && opt.parseDates, prev = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
       const dayN = (a, b) => a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 864e5) : 0;
@@ -5033,7 +5038,7 @@ function mergeFiles(list){
 }
 // statements and merchant files kept with saved controls that touch [a, z+1]
 const RAW_CACHE = {};
-function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd265'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
+function vvBc(s, a, z){ try{ const o = s === 'done' ? {s} : {s, a: a || (window.VV_BC || {}).a || '', z: z || (window.VV_BC || {}).z || '', m: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, lim: performance && performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1e6) : 0, at: Date.now(), v: 'upd266'}; window.VV_BC = o; localStorage.setItem('vv_bc', JSON.stringify(o)); clearTimeout(window.__bcT); if (s !== 'done') window.__bcT = setTimeout(() => vvBc('done'), 20000); }catch(e){} }
 try{ const o = JSON.parse(localStorage.getItem('vv_bc') || 'null'); if (o && o.s && o.s !== 'done' && Date.now() - o.at < 7 * 864e5) window.VV_BCMSG = `⚠ Өмнөх «Харуулах» (${o.a} – ${o.z}) дуусаагүй тасарсан. Сүүлийн алхам: ${o.s} · санах ой ${o.m} / ${o.lim} MB · ${o.v || ''}. Энэ мөрийг зургаар илгээнэ үү.`; localStorage.removeItem('vv_bc'); if (window.VV_BCMSG) setTimeout(() => { try{ const d = document.createElement('div'); d.id = 'vv-bcmsg'; d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff3cd;color:#5c4400;border:1px solid #e0b100;border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.25)'; d.textContent = window.VV_BCMSG + '  ✕'; d.title = 'Дарж хаана'; d.onclick = () => d.remove(); document.body.appendChild(d); }catch(e){} }, 2500); }catch(e){}
 const vvHeap = () => { try{ return performance.memory ? performance.memory.usedJSHeapSize / 1e6 : 0; }catch(e){ return 0; } };
 function vvFree(all){ try{ RR_CACHE = null; RAW_STR.clear(); for (const k of Object.keys(RAW_CACHE)) delete RAW_CACHE[k]; for (const k of Object.keys(DETC)) delete DETC[k]; if (all){ ARCH.cache.clear(); if (typeof DR !== 'undefined') DR.rc = {}; if (typeof BL !== 'undefined'){ BL.arch = null; BL.archKey = ''; } } }catch(e){ console.warn('free', e); } }
@@ -5260,7 +5265,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 23;
+const CALC_V = 24;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
