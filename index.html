@@ -422,7 +422,7 @@ tr.xh-foot td{font-weight:700;background:var(--sunk)}
       <h1><span class="logo">VIVI</span> Санхүүгийн хяналт</h1>
       <div class="sub">Төлбөрийн хүсэлт, банкны гүйлгээ, бэлэн мөнгө, дансны үлдэгдэл</div>
     </div>
-    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd272</span></div>
+    <div class="row"><span class="role" id="role">Ачаалж байна…</span><button class="btn" id="push-btn" title="Утсан дээр мэдэгдэл авах">🔔 Мэдэгдэл асаах</button><button class="btn" id="sign-out" title="Гарах">Гарах</button><span class="note" title="Хувилбар" style="margin-left:6px">upd273</span></div>
   </header>
 
   <div id="offline" class="banner bad" hidden>Өгөгдлийн сантай холбогдож чадсангүй. firebase-config.js файлыг шалгана уу.</div>
@@ -1619,6 +1619,7 @@ const RECON = (() => {
       '5403962410': {st: 'Драгон', k: ['qt', 'cash', 'card']}, '5175278095': {st: 'Драгон', k: ['card']},
       '5403962454': {st: 'Нийслэл', k: ['qt', 'cash', 'card']},
       '405095875': {st: 'Онлайн дэлгүүр', k: ['qt']}, '5175306920': {st: 'Онлайн дэлгүүр', k: ['qt']},
+      '5253256038': {st: 'Поп-ап (түр цэг)', k: ['qt']},   // the mobile till's own account (QPay + transfers), since the end of 2026
       '5224167095': {st: '*', k: ['qt']}                  // collecting account: money from outside = a shop's transfer income, «EB-Шилжүүлэг 7095» = internal
     },
     term: {                                               // terminal → shop, with validity
@@ -1628,6 +1629,7 @@ const RECON = (() => {
       '70215581': [{st: 'Драгон'}], '70215580': [{st: 'Драгон'}], '70215579': [{st: 'Драгон'}], '70236119': [{st: 'Драгон'}],
       '70215578': [{st: 'Нийслэл'}]
     },
+    pk: ['5124051798'],                                   // Pocket pays from this account; since 2026-11-16 most of its transfers say only a date («2026/11/18 2026-11-18 11:42»)
     own: []                                               // own accounts (a credit from one of them is an internal transfer)
   };
   const R = n => Math.round(+n || 0), pad = n => String(n).padStart(2, '0');
@@ -1651,6 +1653,7 @@ const RECON = (() => {
     if (/данс хооронд|eb-шилжүүлэг 70|шилжүүлэг 7095|шилжүүлэг 7073/.test(s) || (cp && (own.has(cp) || own.has(cp.slice(-10))))) return {k: 'internal'};
     if (/settlement|мерчант хаалт|картын хаалт/.test(s)) return {k: 'settle'};
     if (/зээл олгол|зээл олгов/.test(s)) return {k: 'other'};
+    if (cp && (cfg.pk || []).includes(cp.slice(-10))) return {k: 'credit'};
     if (/store\s*pay|стор\s*пэй|sp manual|покет|pocket/.test(s + ' ' + String(t.cpName || '').toLowerCase())) return {k: 'credit'};
     if (/qpay/.test(s)){                                   // the customer paid gross; the account gets gross − 1 %. «CHARGE: x» confirms it, but the bank cuts the description («CHA», «CHARGE: 46»)
       const g1 = t.cr / (1 - cfg.qpayFee), m = String(t.desc).match(/CHARGE:\s*([\d.,]+)(?=\s*$)/i), ch = m ? parseFloat(m[1].replace(/,/g, '')) || 0 : 0;
@@ -1928,7 +1931,8 @@ const RECON = (() => {
   }
   const CFG0 = JSON.parse(JSON.stringify(CFG));            // the built-in settings; the owner's settings (config/recon) replace them
   function setCfg(o){ const d = JSON.parse(JSON.stringify(CFG0)); for (const k of Object.keys(CFG)) delete CFG[k]; Object.assign(CFG, d); if (!o || o.reset) return CFG;
-    if (o.acc && Object.keys(o.acc).length){ CFG.acc = {}; for (const a in o.acc){ const v = o.acc[a]; if (v && v.st){ CFG.acc[String(a)] = {st: String(v.st), k: Array.isArray(v.k) ? v.k.slice() : []}; const V = (Array.isArray(v.v) ? v.v : []).filter(x => x && x.st).map(x => ({st: String(x.st), k: Array.isArray(x.k) ? x.k.slice() : [], ...(x.from ? {from: x.from} : {}), ...(x.to ? {to: x.to} : {})})); if (V.length) CFG.acc[String(a)].v = V; } } }
+    if (o.acc && Object.keys(o.acc).length){ CFG.acc = {}; for (const a in o.acc){ const v = o.acc[a]; if (v && v.st){ CFG.acc[String(a)] = {st: String(v.st), k: Array.isArray(v.k) ? v.k.slice() : []}; const V = (Array.isArray(v.v) ? v.v : []).filter(x => x && x.st).map(x => ({st: String(x.st), k: Array.isArray(x.k) ? x.k.slice() : [], ...(x.from ? {from: x.from} : {}), ...(x.to ? {to: x.to} : {})})); if (V.length) CFG.acc[String(a)].v = V; } }
+      if (!o.acc['5253256038'] && !(+o.av >= 273)) CFG.acc['5253256038'] = JSON.parse(JSON.stringify(CFG0.acc['5253256038'])); }
     if (o.term && Object.keys(o.term).length){ CFG.term = {}; for (const t in o.term){ const L = (Array.isArray(o.term[t]) ? o.term[t] : [o.term[t]]).filter(v => v && v.st).map(v => ({st: String(v.st), ...(v.from ? {from: v.from} : {}), ...(v.to ? {to: v.to} : {})})); if (L.length) CFG.term[String(t)] = L; } }
     for (const k of ['tol', 'rowTol', 'cashFee', 'qpayFee', 'cashDays', 'atmRest', 'pairMin', 'pairTol', 'taskH', 'onlDays', 'splitMin']) if (isFinite(+o[k]) && +o[k] >= 0 && o[k] !== '' && o[k] != null) CFG[k] = +o[k]; if (!(CFG.qpayFee < 0.2)) CFG.qpayFee = CFG0.qpayFee; return CFG; }
   // ---------- posrcpt (VIVI POS → one row per receipt): payment rows for the matching + the control lists ----------
@@ -1987,8 +1991,8 @@ const RECON = (() => {
 })();
 
 const VIVI = (() => {
-  const OWN = new Set(['4003978523','4002598034','1825100856','5175306931','5175306920','5175278095','5174134484','5174134473','405095875','405095876','405095877','405096869','405096868','5174135239','5311365725','2106025813','5174139482','5403962410','5403962396','5403962454','5224167095','5224167073','1735156519','1735159300','1735159334','1735159299','405097294','4002622637','405097565','4002594661','4002639706','4002636496','4002599151','5310744690','405102965']);
-  const ACC_STORE = {'5403962396':'Food city','5311365725':'Food city','1735156519':'Food city','5403962410':'Драгон','5174139482':'Драгон','5175278095':'Драгон','5310744690':'Драгон','5403962454':'Дархан / Сандэй плаза','5174134484':'Е март баянгол-3 давхар','405095875':'ХХБ 405095875 (Эрдэнэт, Хан-Уул, онлайн)','5175306920':'Онлайн дэлгүүр'};
+  const OWN = new Set(['4003978523','4002598034','1825100856','5175306931','5175306920','5175278095','5174134484','5174134473','405095875','405095876','405095877','405096869','405096868','5174135239','5311365725','2106025813','5174139482','5403962410','5403962396','5403962454','5253256038','5224167095','5224167073','1735156519','1735159300','1735159334','1735159299','405097294','4002622637','405097565','4002594661','4002639706','4002636496','4002599151','5310744690','405102965']);
+  const ACC_STORE = {'5403962396':'Food city','5311365725':'Food city','1735156519':'Food city','5403962410':'Драгон','5174139482':'Драгон','5175278095':'Драгон','5310744690':'Драгон','5403962454':'Дархан / Сандэй плаза','5253256038':'Поп-ап (түр цэг)','5174134484':'Е март баянгол-3 давхар','405095875':'ХХБ 405095875 (Эрдэнэт, Хан-Уул, онлайн)','5175306920':'Онлайн дэлгүүр'};
   const TERM_STORE = {'FOOD CITY VIVI 3':'Food city','FOOD CITY-4':'Food city','VIVI-FOOD CITY 2-2':'Food city','DRAGON VIVI 1':'Драгон','DRAGON VIVI 2':'Драгон','DRAGON VIVI 3':'Драгон','VIVI GREAT BRANDS 2':'Драгон','VIVI GREAT BRAND':'Драгон','SUNDAY VIVI':'Дархан / Сандэй плаза','FOOD CITY VIVI 1':'Food city','FOOD CITY VIVI 2':'Food city','VIVI-BGD':'Е март баянгол-3 давхар'};
   // 5403962454 (Хаан – Энхтөр): 2026-11-01 хүртэл Дархан / Сандэй плаза, түүнээс хойш Нийслэл салбарын данс (SUNDAY VIVI терминал ч мөн)
   const NS_ACC = '5403962454', NS_FROM = '2026-11-01';
@@ -2238,7 +2242,7 @@ const VIVI = (() => {
     if (/зээл олгол|зээл олгов|згбөо/.test(s)) return {ch:'loan'};
     const who = (s + ' ' + String(t.cpName || '') + ' ' + String(t.cp || '')).toLowerCase();   // the payer's name / account (TDB gives «СТОР ПЭЙ ББСБ ХХК», MN…4002281424)
     if (/sp manual/.test(s) || /store\s*pay|стор\s*пэй|сторпэй|4002281424/.test(who)) return {ch:'storepay'};
-    if (/покет|pocket/.test(who)) return {ch:'pocket'};
+    if (/покет|pocket/.test(who) || RECON.CFG.pk.includes(cpn.slice(-10))) return {ch:'pocket'};
     let m = t.desc.match(/(\d\d)\/(\d\d)\/(\d{4}) SETTLEMENT - (.*)$/);
     if (m){ const term = m[4].trim(), sd = mk(+m[3],+m[2],+m[1]); return {ch:'pos', store: termSt(term, sd) || accSt(t.acc, sd) || '?', sd, g: t.cr/0.995, term}; }
     m = t.desc.match(/хаалт:\s*(\d+):(\d{4})(\d\d)(\d\d)/i);
@@ -2627,7 +2631,7 @@ const VIVI = (() => {
     '5174134484':'VIVI Khan Бэлэн/Пос','5174134473':'VIVI Khan EUR','405095875':'VIVI TDB QPay online','405095876':'VIVI TDB USD','405095877':'VIVI TDB EUR',
     '405096869':'VIVI TDB Хоум (Энхбаатар орлого)','405096868':'VIVI TDB цалин','5174135239':'VIVI Khan USD','5311365725':'Энхбаатар POS FC',
     '2106025813':'VIVI Arig (УИД)','5174139482':'Мөнхдорж Khan','5403962410':'Энхтөр Dragon','5403962396':'Энхтөр Food City','5403962454':'Энхтөр Нийслэл (өмнө Darkhan/Sunday)',
-    '5224167095':'Энхбаатар 7095','5224167073':'Энхбаатар цалин 7073','1735156519':'Энхбаатар Golomt','1735159300':'VIVI Golomt цалин',
+    '5253256038':'Явуулын касс 6038','5224167095':'Энхбаатар 7095','5224167073':'Энхбаатар цалин 7073','1735156519':'Энхбаатар Golomt','1735159300':'VIVI Golomt цалин',
     '1735159334':'VIVI Golomt','1735159299':'VIVI Golomt','405097294':'Мөнхдорж TDB (хувийн)','4002622637':'Мөнхдорж TDB (хувийн)','4003978523':'Мөнхдорж TDB USD (хувийн)','405097565':'Энхбаатар TDB Хэрэглээ',
     '5310744690':'Энхбаатар Khan','405102965':'VIVI TDB'};
   for (const [nw, old] of Object.entries({'4002594661':'405095875','4002639706':'405096869','4002636496':'405096868','4002599151':'405095877','4002598034':'405095876'})) ACC_NAME[old] = (ACC_NAME[old] || 'TDB') + ' (шинэ ' + nw + ')';
@@ -4323,7 +4327,7 @@ const parseAmt = v => { const x = parseFloat(String(v == null ? '' : v).replace(
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const normAcc = a => { let s = String(a||'').replace(/\D/g,''); if (s.length >= 18) s = s.slice(-10); return s.replace(/^0+/,''); };
 const FROM_ACCS = [
-  ['5403962396','Хаан – Энхтөр (Фүүд сити) 5403962396'],['5403962410','Хаан – Энхтөр (Драгон) 5403962410'],['5403962454','Хаан – Энхтөр (Нийслэл) 5403962454'],
+  ['5403962396','Хаан – Энхтөр (Фүүд сити) 5403962396'],['5403962410','Хаан – Энхтөр (Драгон) 5403962410'],['5403962454','Хаан – Энхтөр (Нийслэл) 5403962454'],['5253256038','Хаан – Явуулын касс 5253256038'],
   ['5224167095','Хаан – Энхбаатар 5224167095'],['5224167073','Хаан – Энхбаатар (цалин) 5224167073'],['1735156519','Голомт – Энхбаатар (Эрка) 1735156519'],
   ['405095875','ХХБ – Вивекавикториа 405095875'],['405096869','ХХБ – Вивекавикториа 405096869'],['1825100856','Голомт – Вивекавикториа 1825100856'],
   ['1735159300','Голомт – Вивекавикториа (цалин) 1735159300'],['5174139482','Хаан – Мөнхдорж 5174139482'],['5175278095','Хаан – Вивекавикториа (POS Драгон) 5175278095'],['2106025813','Ариг – Вивекавикториа 2106025813']];
@@ -5290,7 +5294,7 @@ document.addEventListener('click', async e => {
   catch(err){ alert('Уншиж чадсангүй: ' + (err.message || err)); } finally { b.disabled = false; }
 });
 // bumped when the calculation itself changes (e.g. cash by the sales day of the bank description): older saved controls are recomputed from their saved files once
-const CALC_V = 26;
+const CALC_V = 27;
 async function refreshRunKas(run, manual){
   if (!run || !run.rawN || !db || (!manual && KAS_TRIED[run.id])) return;
   const full = manual || (run.calcV || 0) < CALC_V;   // the button recomputes everything (e.g. after the daily Smart report was uploaded again with customer names)
@@ -11713,7 +11717,7 @@ document.addEventListener('click', async e => { const c = e.target.closest('#rcs
       const td = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10); for (const a in G){ const L = G[a].sort((p, q) => (p.from || '0').localeCompare(q.from || '0')), cur = L.find(v => (!v.from || td >= v.from) && (!v.to || td <= v.to)) || L[L.length - 1]; acc[a] = L.length === 1 && !L[0].from && !L[0].to ? {st: L[0].st, k: L[0].k} : {st: cur.st, k: cur.k, v: L}; } }
     for (const x of D.term){ const t = String(x.t).replace(/\s/g, ''); if (!t && !x.st) continue; if (!t || !x.st){ msg('Терминал бүрт дугаар, дэлгүүр хэрэгтэй.'); return; } if (x.from && x.to && x.to < x.from){ msg('Терминал ' + t + ': дуусах огноо эхлэхээс өмнө байна.'); return; } const v = {st: x.st}; if (x.from) v.from = x.from; if (x.to) v.to = x.to; (term[t] = term[t] || []).push(v); }
     if (!Object.keys(acc).length){ msg('Дор хаяж нэг данс хэрэгтэй.'); return; }
-    try{ await db.doc('config/recon').set({acc, term, tol: D.tol, rowTol: D.rowTol, cashDays: D.cashDays, atmRest: D.atmRest, pairMin: D.pairMin, pairTol: D.pairTol, taskH: D.taskH || 72, splitMin: Math.max(0, Math.min(120, isFinite(+D.splitMin) && D.splitMin !== '' && D.splitMin != null ? Math.round(+D.splitMin) : 15)), onlDays: Math.max(0, Math.min(10, isFinite(+D.onlDays) && D.onlDays !== '' && D.onlDays != null ? Math.round(+D.onlDays) : 4)), srvDays: Math.max(3, Math.min(60, D.srvDays || 14)), chkMin: Math.max(0, Math.round(+D.chkMin || 0)), cashFee: D.cashFee, qpayFee: D.qpayFee / 100, by: me, at: new Date().toISOString()}); try{ db.collection('audit').add({by: me, at: new Date().toISOString(), what: 'config/recon', n: Object.keys(acc).length + '/' + Object.keys(term).length}); }catch(_){}
+    try{ await db.doc('config/recon').set({av: 273, acc, term, tol: D.tol, rowTol: D.rowTol, cashDays: D.cashDays, atmRest: D.atmRest, pairMin: D.pairMin, pairTol: D.pairTol, taskH: D.taskH || 72, splitMin: Math.max(0, Math.min(120, isFinite(+D.splitMin) && D.splitMin !== '' && D.splitMin != null ? Math.round(+D.splitMin) : 15)), onlDays: Math.max(0, Math.min(10, isFinite(+D.onlDays) && D.onlDays !== '' && D.onlDays != null ? Math.round(+D.onlDays) : 4)), srvDays: Math.max(3, Math.min(60, D.srvDays || 14)), chkMin: Math.max(0, Math.round(+D.chkMin || 0)), cashFee: D.cashFee, qpayFee: D.qpayFee / 100, by: me, at: new Date().toISOString()}); try{ db.collection('audit').add({by: me, at: new Date().toISOString(), what: 'config/recon', n: Object.keys(acc).length + '/' + Object.keys(term).length}); }catch(_){}
       document.activeElement.blur(); RCS.draft = null; RCS.html = ''; msg('✓ Хадгаллаа. Хяналтыг дахин тооцоолоход шинэ тохиргоо үйлчилнэ.'); }catch(err){ msg(err && err.code === 'permission-denied' ? 'Эрх алга.' : 'Хадгалж чадсангүй.'); } } });
 
 // ---- 4) transfers that only the uploaded statements show (no bank e-mail): into «Банкны гүйлгээ» and the supplier settlements ----
